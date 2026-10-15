@@ -1,0 +1,69 @@
+{
+  "input": {
+    "contractId": "c1",
+    "policy": {
+      "schemaVersion": 1,
+      "name": "Prueba",
+      "rates": {
+        "hour": 2500
+      },
+      "cascade": false,
+      "minimum": {
+        "unit": "hour",
+        "value": 4
+      },
+      "rounding": "prorate"
+    },
+    "machines": [
+      {
+        "machineId": "m1",
+        "name": "Retro 3",
+        "onRentAt": "2026-10-05T00:00:00-06:00",
+        "offRentAt": "2026-10-11T00:00:00-06:00"
+      }
+    ],
+    "period": {
+      "start": "2026-10-01T06:00:00.000Z",
+      "end": "2026-11-01T06:00:00.000Z"
+    },
+    "timezone": "America/El_Salvador",
+    "readings": [
+      {
+        "machineId": "m1",
+        "readAt": "2026-10-05T07:00:00-06:00",
+        "hourMeter": 1000
+      },
+      {
+        "machineId": "m1",
+        "readAt": "2026-10-10T18:00:00-06:00",
+        "hourMeter": 1012.5
+      }
+    ]
+  },
+  "result": {
+    "contractId": "c1",
+    "period": {
+      "start": "2026-10-01T06:00:00.000Z",
+      "end": "2026-11-01T06:00:00.000Z"
+    },
+    "lines": [
+      {
+        "code": "usage",
+        "machineId": "m1",
+        "quantity": 12.5,
+        "unit": "hour",
+        "unitPriceCents": 2500,
+        "amountCents": 31250,
+        "explanation_es": "Uso Retro 3: 12.5 horas según horómetro (1000 → 1012.5) × $25.00/hora",
+        "explanation_en": "Usage Retro 3: 12.5 hours per hour meter (1000 → 1012.5) × $25.00/hour"
+      }
+    ],
+    "subtotalCents": 31250,
+    "taxCents": 4063,
+    "totalCents": 35313,
+    "taxRatePct": 13,
+    "pricesIncludeTax": false,
+    "warnings": [],
+    "engineVersion": "1.0.0"
+  }
+}

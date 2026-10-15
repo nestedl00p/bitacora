@@ -1,0 +1,72 @@
+{
+  "input": {
+    "contractId": "c1",
+    "policy": {
+      "schemaVersion": 1,
+      "name": "Prueba",
+      "rates": {
+        "day": 10000
+      },
+      "cascade": false
+    },
+    "machines": [
+      {
+        "machineId": "m1",
+        "name": "Retro 3",
+        "onRentAt": "2026-10-05T00:00:00-06:00",
+        "offRentAt": "2026-10-11T00:00:00-06:00"
+      }
+    ],
+    "period": {
+      "start": "2026-10-01T06:00:00.000Z",
+      "end": "2026-11-01T06:00:00.000Z"
+    },
+    "timezone": "America/El_Salvador",
+    "downtime": [
+      {
+        "id": "e1",
+        "machineId": "m1",
+        "startedAt": "2026-10-06T00:00:00-06:00",
+        "endedAt": "2026-10-08T00:00:00-06:00",
+        "reasonCode": "repair",
+        "customerStatus": "confirmed"
+      }
+    ]
+  },
+  "result": {
+    "contractId": "c1",
+    "period": {
+      "start": "2026-10-01T06:00:00.000Z",
+      "end": "2026-11-01T06:00:00.000Z"
+    },
+    "lines": [
+      {
+        "code": "rental",
+        "machineId": "m1",
+        "quantity": 6,
+        "unit": "day",
+        "unitPriceCents": 10000,
+        "amountCents": 60000,
+        "explanation_es": "Alquiler Retro 3 (5–10 oct): 6 días × $100.00/día",
+        "explanation_en": "Rental Retro 3 (Oct 5–10): 6 days × $100.00/day"
+      },
+      {
+        "code": "downtime_credit",
+        "machineId": "m1",
+        "quantity": 2,
+        "unit": "day",
+        "unitPriceCents": 0,
+        "amountCents": -20000,
+        "explanation_es": "Crédito Retro 3: 2 días por reparación (6–7 oct)",
+        "explanation_en": "Credit Retro 3: 2 days for repair (Oct 6–7)"
+      }
+    ],
+    "subtotalCents": 40000,
+    "taxCents": 5200,
+    "totalCents": 45200,
+    "taxRatePct": 13,
+    "pricesIncludeTax": false,
+    "warnings": [],
+    "engineVersion": "1.0.0"
+  }
+}
