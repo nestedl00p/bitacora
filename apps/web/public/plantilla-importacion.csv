@@ -1,0 +1,4 @@
+﻿Contrato,Cliente,Teléfono,NIT,Máquina,Serie,Categoría,Inicio,Fin,Tarifa día,Tarifa semana,Tarifa mes,Notas
+C-001,Constructora El Roble,7000-0001,0614-010190-101-1,Retro 3,CAT416-0003,Retroexcavadoras,05/10/2026,,150,750,2400,Obra Santa Tecla
+C-001,Constructora El Roble,7000-0001,0614-010190-101-1,Compactadora 1,BW211-0001,Compactadoras,12/10/2026,24/10/2026,90,,,
+C-002,Ing. Martínez,7000-0002,,Retro 5,CAT416-0005,Retroexcavadoras,01/09/2026,30/09/2026,,,,

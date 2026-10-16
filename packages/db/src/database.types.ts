@@ -113,14 +113,14 @@ isOneToOne: false
                   ]
                 },"contract_machines": {
                   Row: {
-                    "contract_id": string,"id": string,"machine_id": string,"off_rent_at": string | null,"on_rent_at": string,"org_id": string,"rate_overrides": Json | null,"slot": string | null
+                    "contract_id": string,"id": string,"machine_id": string,"off_rent_at": string | null,"on_rent_at": string,"org_id": string,"policy_snapshot": Json | null,"rate_overrides": Json | null,"slot": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "contract_id": string,"id"?: string,"machine_id": string,"off_rent_at"?: string | null,"on_rent_at": string,"org_id": string,"rate_overrides"?: Json | null,"slot"?: string | null
+                    "contract_id": string,"id"?: string,"machine_id": string,"off_rent_at"?: string | null,"on_rent_at": string,"org_id": string,"policy_snapshot"?: Json | null,"rate_overrides"?: Json | null,"slot"?: string | null
                   }
                   Update: {
-                    "contract_id"?: string,"id"?: string,"machine_id"?: string,"off_rent_at"?: string | null,"on_rent_at"?: string,"org_id"?: string,"rate_overrides"?: Json | null,"slot"?: string | null
+                    "contract_id"?: string,"id"?: string,"machine_id"?: string,"off_rent_at"?: string | null,"on_rent_at"?: string,"org_id"?: string,"policy_snapshot"?: Json | null,"rate_overrides"?: Json | null,"slot"?: string | null
                   }
                   Relationships: [
                     {
@@ -139,14 +139,14 @@ isOneToOne: false
                   ]
                 },"contracts": {
                   Row: {
-                    "created_at": string,"customer_id": string,"end_at": string | null,"id": string,"notes": string | null,"org_id": string,"policy_snapshot": NonNullable<Json>,"policy_version_id": string,"start_at": string,"status": Database["public"]['Enums']["contract_status"]
+                    "created_at": string,"customer_id": string,"end_at": string | null,"id": string,"notes": string | null,"org_id": string,"policy_snapshot": NonNullable<Json>,"policy_version_id": string,"reference": string | null,"start_at": string,"status": Database["public"]['Enums']["contract_status"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"customer_id": string,"end_at"?: string | null,"id"?: string,"notes"?: string | null,"org_id": string,"policy_snapshot": NonNullable<Json>,"policy_version_id": string,"start_at": string,"status"?: Database["public"]['Enums']["contract_status"]
+                    "created_at"?: string,"customer_id": string,"end_at"?: string | null,"id"?: string,"notes"?: string | null,"org_id": string,"policy_snapshot": NonNullable<Json>,"policy_version_id": string,"reference"?: string | null,"start_at": string,"status"?: Database["public"]['Enums']["contract_status"]
                   }
                   Update: {
-                    "created_at"?: string,"customer_id"?: string,"end_at"?: string | null,"id"?: string,"notes"?: string | null,"org_id"?: string,"policy_snapshot"?: NonNullable<Json>,"policy_version_id"?: string,"start_at"?: string,"status"?: Database["public"]['Enums']["contract_status"]
+                    "created_at"?: string,"customer_id"?: string,"end_at"?: string | null,"id"?: string,"notes"?: string | null,"org_id"?: string,"policy_snapshot"?: NonNullable<Json>,"policy_version_id"?: string,"reference"?: string | null,"start_at"?: string,"status"?: Database["public"]['Enums']["contract_status"]
                   }
                   Relationships: [
                     {
@@ -451,8 +451,26 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "create_org":
+            "add_contract_machine":
+{ Args: { "p_contract": string,"p_machine": string,"p_on_rent": string,"p_rate_overrides"?: Json,"p_replaces"?: string }; Returns: string
+                           },
+"close_contract":
+{ Args: { "p_contract": string,"p_end_at": string }; Returns: undefined
+                           },
+"create_contract":
+{ Args: { "p": Json,"p_org": string }; Returns: string
+                           },
+"create_org":
 { Args: { "p_display_name"?: string,"p_name": string,"p_policies"?: Json }; Returns: string
+                           },
+"import_schedule":
+{ Args: { "p": Json,"p_org": string }; Returns: Json
+                           },
+"save_policy":
+{ Args: { "p_config": Json,"p_name": string,"p_org": string,"p_policy": string }; Returns: string
+                           },
+"sign_contract":
+{ Args: { "p_contract": string }; Returns: undefined
                            }
           }
           Enums: {

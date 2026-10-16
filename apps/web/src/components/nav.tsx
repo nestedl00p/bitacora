@@ -20,7 +20,7 @@ export function Nav() {
     <nav className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-surface md:static md:border-t-0 md:bg-transparent">
       <ul className="mx-auto flex max-w-3xl justify-around md:justify-start md:gap-1">
         {ITEMS.map((item) => {
-          const active = pathname.startsWith(item.href);
+          const active = pathname.startsWith(item.href) || (item.href === "/contratos" && pathname.startsWith("/clientes"));
           return (
             <li key={item.href}>
               <Link

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { Badge, Card, PageTitle } from "@/components/ui";
+import Link from "next/link";
+import { Badge, Card, LinkButton, PageTitle, SectionTitle } from "@/components/ui";
 import { requireMembership } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 
@@ -9,6 +10,7 @@ export const metadata: Metadata = { title: "Ajustes" };
 export default async function SettingsPage() {
   const m = await requireMembership();
   const t = await getTranslations("settings");
+  const tp = await getTranslations("policies");
   const supabase = await createClient();
 
   const [machines, members, policies, org, holidays] = await Promise.all([
@@ -58,17 +60,21 @@ export default async function SettingsPage() {
         </Card>
 
         <Card>
-          <h2 className="mb-2 font-medium">{t("policies")}</h2>
+          <SectionTitle action={m.role === "owner" && <LinkButton href="/ajustes/politicas/nueva">{tp("new")}</LinkButton>}>
+            {t("policies")}
+          </SectionTitle>
           <ul className="divide-y divide-border">
             {policies.data?.map((p) => (
-              <li key={p.id} className="flex items-center justify-between gap-2 py-2">
-                <span>
-                  {p.name}{" "}
-                  <span className="text-sm text-muted">
-                    · {t("version", { version: p.billing_policy_versions?.version ?? 1 })}
+              <li key={p.id}>
+                <Link href={`/ajustes/politicas/${p.id}`} className="flex items-center justify-between gap-2 py-2 hover:text-accent">
+                  <span>
+                    {p.name}{" "}
+                    <span className="text-sm text-muted">
+                      · {t("version", { version: p.billing_policy_versions?.version ?? 1 })}
+                    </span>
                   </span>
-                </span>
-                {org.data?.default_policy_id === p.id && <Badge tone="good">{t("default")}</Badge>}
+                  {org.data?.default_policy_id === p.id && <Badge tone="good">{t("default")}</Badge>}
+                </Link>
               </li>
             ))}
           </ul>

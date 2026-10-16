@@ -9,3 +9,24 @@ export function formatDateTime(iso: string, timeZone: string): string {
     new Date(iso),
   );
 }
+
+const isLocalMidnight = (iso: string, timeZone: string) =>
+  new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone }).format(new Date(iso)) === "00:00";
+
+/**
+ * The last day of something that ends at `iso`: an end at local midnight means the previous
+ * day was the last one ("through Oct 24"), so it shows that day.
+ */
+export function formatEndDate(iso: string, timeZone: string): string {
+  const ms = Date.parse(iso);
+  return formatDate(new Date(isLocalMidnight(iso, timeZone) ? ms - 1 : ms).toISOString(), timeZone);
+}
+
+/**
+ * A start or end instant the way people say it: just the date when it falls at midnight
+ * (an end at midnight shows the last full day), otherwise date and time.
+ */
+export function formatMoment(iso: string, timeZone: string, kind: "start" | "end" = "start"): string {
+  if (!isLocalMidnight(iso, timeZone)) return formatDateTime(iso, timeZone);
+  return kind === "end" ? formatEndDate(iso, timeZone) : formatDate(iso, timeZone);
+}

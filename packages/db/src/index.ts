@@ -1,6 +1,6 @@
-import type { Database } from "./database.types";
+import type { Database, Json } from "./database.types";
 
-export type { Database };
+export type { Database, Json };
 
 type PublicSchema = Database["public"];
 export type Tables<T extends keyof PublicSchema["Tables"]> = PublicSchema["Tables"][T]["Row"];
@@ -30,4 +30,17 @@ export const ORG_TABLES = [
 ] as const satisfies readonly (keyof PublicSchema["Tables"])[];
 
 /** Hints raised by database triggers (see supabase/migrations/*_security.sql). */
-export type DbRuleHint = "immutable" | "last_owner" | "plan_limit:machines" | "plan_limit:users";
+export type DbRuleHint =
+  | "immutable"
+  | "last_owner"
+  | "plan_limit:machines"
+  | "plan_limit:users"
+  | "machine_overlap"
+  | "policy_missing"
+  | "no_machines"
+  | "not_draft"
+  | "not_active"
+  | "contract_closed"
+  | "end_before_on_rent";
+
+export { loadBillingInput, toBillingInput, type BillingSources } from "./billing";

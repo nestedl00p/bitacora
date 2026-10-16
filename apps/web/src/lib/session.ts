@@ -66,3 +66,6 @@ export const requireMembership = cache(async (): Promise<Membership> => {
     },
   };
 });
+
+/** One clock reading per request, so every component on a page agrees on "now". */
+export const requestTime = cache((): number => Date.now());
