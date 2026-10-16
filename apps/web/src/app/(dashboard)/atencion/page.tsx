@@ -45,7 +45,7 @@ export default async function AttentionPage() {
                     <p className="font-medium">{e.machines?.name}</p>
                     <p className="text-sm text-muted">
                       {formatDateTime(e.started_at, m.timezone)}
-                      {e.ended_at ? ` – ${formatDateTime(e.ended_at, m.timezone)}` : ""} · {e.reason_code}
+                      {e.ended_at ? ` – ${formatDateTime(e.ended_at, m.timezone)}` : ""} · {t.has(`reasons.${e.reason_code}`) ? t(`reasons.${e.reason_code}`) : e.reason_code}
                     </p>
                     {e.notes && <p className="text-sm">{e.notes}</p>}
                   </Card>

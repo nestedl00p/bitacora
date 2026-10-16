@@ -49,7 +49,14 @@
     "openDowntime": "Paros abiertos",
     "pendingConfirmation": "Paros sin confirmar",
     "disputed": "Paros en disputa",
-    "allClear": "Nada pendiente."
+    "allClear": "Nada pendiente.",
+    "reasons": {
+      "repair": "Reparación",
+      "parts": "Espera de repuestos",
+      "customer_damage": "Daño del cliente",
+      "weather": "Clima",
+      "other": "Otro"
+    }
   },
   "contracts": {
     "title": "Contratos",
