@@ -32,7 +32,15 @@ export function dbErrorKey(error: DbError): { key: string; values?: Record<strin
       return { key: "endBeforeOnRent" };
     case "last_owner":
       return { key: "lastOwner" };
+    case "pin_format":
+      return { key: "pinFormat" };
+    case "pin_weak":
+      return { key: "pinWeak" };
+    case "pin_taken":
+      return { key: "pinTaken" };
   }
+  if (error.message.includes("downtime_one_open_per_machine")) return { key: "downtimeOpen" };
+  if (error.message.includes("downtime_no_overlap")) return { key: "downtimeOverlap" };
   switch (error.code) {
     case "42501":
       return { key: "forbidden" };

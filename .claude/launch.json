@@ -8,6 +8,14 @@
       "runtimeArgs": ["run", "dev"],
       "port": 3000,
       "autoPort": false
+    },
+    {
+      "name": "web-prod",
+      "cwd": "apps/web",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["next", "start", "-p", "3100"],
+      "port": 3100,
+      "autoPort": false
     }
   ]
 }

@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ActionButton } from "@/components/action-button";
 import { BillTable, billLabels } from "@/components/bill-table";
+import { DowntimeRow } from "@/components/downtime-row";
 import { Badge, Card, Field, Notice, PageTitle, SectionTitle, type Tone } from "@/components/ui";
 import { draftBill } from "@/lib/billing/draft";
 import { formatDate, formatMoment } from "@/lib/format";
@@ -50,6 +51,7 @@ export default async function ContractPage({
   const tb = await getTranslations("contracts.bill");
   const tx = await getTranslations("contracts.extras");
   const tc = await getTranslations("common");
+  const td = await getTranslations("downtime");
   const supabase = await createClient();
 
   const { data: c } = await supabase
@@ -72,11 +74,16 @@ export default async function ContractPage({
   const period = defaultPeriod(c.start_at, c.end_at, m.timezone);
   const from = isLocalDate(query.desde) ? query.desde : period.from;
   const to = isLocalDate(query.hasta) && query.hasta >= from ? query.hasta : from > period.to ? from : period.to;
-  const [bill, { data: available }] = await Promise.all([
+  const [bill, { data: available }, { data: downtime }] = await Promise.all([
     draftBill(supabase, m.orgId, c.id, from, to, m.timezone),
     open
       ? supabase.from("machines").select("id, name, status").eq("org_id", m.orgId).neq("status", "retired").order("name")
       : Promise.resolve({ data: [] }),
+    supabase
+      .from("downtime_events")
+      .select("id, started_at, ended_at, reason_code, customer_status, source, notes, machines(name)")
+      .eq("contract_id", c.id)
+      .order("started_at", { ascending: false }),
   ]);
 
   const rateText = (r: unknown) =>
@@ -194,6 +201,18 @@ export default async function ContractPage({
               </div>
             </details>
           )}
+        </section>
+
+        <section>
+          <SectionTitle>{td("title")}</SectionTitle>
+          {!downtime?.length && <p className="text-sm text-muted">{td("empty")}</p>}
+          <ul className="space-y-2">
+            {downtime?.map((e) => (
+              <li key={e.id}>
+                <DowntimeRow event={e} timezone={m.timezone} now={now} showMachine />
+              </li>
+            ))}
+          </ul>
         </section>
 
         <section id="cuenta">

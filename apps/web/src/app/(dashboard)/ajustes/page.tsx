@@ -1,21 +1,25 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
-import { Badge, Card, LinkButton, PageTitle, SectionTitle } from "@/components/ui";
-import { requireMembership } from "@/lib/session";
+import { ActionButton } from "@/components/action-button";
+import { Badge, Card, Field, LinkButton, PageTitle, SectionTitle } from "@/components/ui";
+import { formatDate } from "@/lib/format";
+import { requireMembership, requireUser } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
+import { removePin, setPin } from "./actions";
 
 export const metadata: Metadata = { title: "Ajustes" };
 
 export default async function SettingsPage() {
-  const m = await requireMembership();
+  const [m, user] = await Promise.all([requireMembership(), requireUser()]);
   const t = await getTranslations("settings");
   const tp = await getTranslations("policies");
+  const tc = await getTranslations("common");
   const supabase = await createClient();
 
   const [machines, members, policies, org, holidays] = await Promise.all([
     supabase.from("machines").select("id", { count: "exact", head: true }).eq("org_id", m.orgId).neq("status", "retired"),
-    supabase.from("org_members").select("user_id, role, display_name").eq("org_id", m.orgId).order("created_at"),
+    supabase.from("org_members").select("user_id, role, display_name, pin_set_at").eq("org_id", m.orgId).order("created_at"),
     supabase
       .from("billing_policies")
       .select("id, name, billing_policy_versions!billing_policies_org_id_current_version_id_fkey(version)")
@@ -48,14 +52,46 @@ export default async function SettingsPage() {
         </Card>
 
         <Card>
-          <h2 className="mb-2 font-medium">{t("members")}</h2>
+          <h2 className="font-medium">{t("members")}</h2>
+          <p className="mb-2 text-sm text-muted">{t("pinIntro")}</p>
           <ul className="divide-y divide-border">
-            {members.data?.map((member) => (
-              <li key={member.user_id} className="flex items-center justify-between py-2">
-                <span>{member.display_name ?? "—"}</span>
-                <Badge>{t(`roles.${member.role}`)}</Badge>
-              </li>
-            ))}
+            {members.data?.map((member) => {
+              const self = member.user_id === user.id;
+              return (
+                <li key={member.user_id} className="space-y-1 py-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span>
+                      {member.display_name ?? "—"} {self && <span className="text-sm text-muted">{t("you")}</span>}
+                    </span>
+                    <Badge>{t(`roles.${member.role}`)}</Badge>
+                  </div>
+                  <p className="text-sm text-muted">
+                    {member.pin_set_at ? t("pinSet", { date: formatDate(member.pin_set_at, m.timezone) }) : t("pinMissing")}
+                  </p>
+                  {(self || m.role === "owner") && (
+                    <details>
+                      <summary className="cursor-pointer text-sm text-accent">{member.pin_set_at ? t("changePin") : t("setPin")}</summary>
+                      <div className="mt-2 flex flex-wrap items-start gap-3">
+                        <ActionButton action={setPin.bind(null, member.user_id)} label={tc("save")} variant="primary">
+                          <Field
+                            label={t("pinLabel")}
+                            name="pin"
+                            type="password"
+                            inputMode="numeric"
+                            autoComplete="new-password"
+                            pattern="\d{4,6}"
+                            maxLength={6}
+                            required
+                            hint={t("pinHint")}
+                          />
+                        </ActionButton>
+                        {member.pin_set_at && <ActionButton action={removePin.bind(null, member.user_id)} label={t("removePin")} variant="danger" />}
+                      </div>
+                    </details>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         </Card>
 

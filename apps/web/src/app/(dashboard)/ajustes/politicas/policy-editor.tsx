@@ -6,11 +6,11 @@ import { type ReactNode, useActionState, useState } from "react";
 import { BillTable, billLabels } from "@/components/bill-table";
 import { Button, Card, Checkbox, ErrorText, Field, Notice, Select } from "@/components/ui";
 import { centsToInput, parseDollars } from "@/lib/money";
+import { REASON_CODES } from "@/lib/qr/types";
 import { savePolicy } from "./actions";
 import { nextMonday, previewSample } from "./preview";
 
 const TIERS = ["hour", "day", "week", "month"] as const;
-const REASONS = ["repair", "parts", "customer_damage", "weather", "other"] as const;
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
 
 type RateText = Record<(typeof TIERS)[number], string>;
@@ -288,7 +288,7 @@ export function PolicyEditor({
           </div>
           <div>
             <p className="text-sm text-muted">{t("reasonsCredited")}</p>
-            {REASONS.map((r) => (
+            {REASON_CODES.map((r) => (
               <Checkbox
                 key={r}
                 label={t(`reasons.${r}`)}

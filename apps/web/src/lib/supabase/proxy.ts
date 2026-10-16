@@ -5,8 +5,17 @@ import { SUPABASE_KEY, SUPABASE_URL } from "./env";
 
 const PUBLIC_PATHS = ["/login", "/auth"];
 
+/**
+ * The QR reporter and its PWA files are used in the field without an account (a staff PIN
+ * authorizes each report), so they skip the session entirely.
+ */
+const NO_SESSION_PATHS = ["/m/", "/api/qr/", "/sw.js", "/manifest.webmanifest"];
+
 /** Refreshes the auth session cookie on every request and sends signed-out users to /login. */
 export async function updateSession(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+  if (NO_SESSION_PATHS.some((p) => pathname.startsWith(p))) return NextResponse.next();
+
   let response = NextResponse.next({ request });
   const supabase = createServerClient<Database>(SUPABASE_URL, SUPABASE_KEY, {
     cookies: {
@@ -23,7 +32,6 @@ export async function updateSession(request: NextRequest) {
   // Verifies the JWT; don't run code between client creation and this call.
   const { data } = await supabase.auth.getClaims();
   const signedIn = !!data?.claims;
-  const { pathname } = request.nextUrl;
 
   if (!signedIn && !PUBLIC_PATHS.some((p) => pathname.startsWith(p))) {
     const url = request.nextUrl.clone();

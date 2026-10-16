@@ -67,3 +67,13 @@ export async function saveCategory(_: ActionState, form: FormData): Promise<Acti
   revalidatePath("/flota", "layout");
   return { ok: true };
 }
+
+/** Issues a new QR code for a machine; the printed label stops working. Owners only (checked in the database). */
+export async function newQrCode(id: string): Promise<ActionState> {
+  await requireMembership();
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("regenerate_qr_token", { p_machine: id });
+  if (error) return dbFailure(error);
+  revalidatePath(`/flota/${id}`);
+  return { ok: true };
+}
