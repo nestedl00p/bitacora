@@ -1,0 +1,81 @@
+{
+  "app": {
+    "name": "Bitácora",
+    "tagline": "Alquiler de maquinaria, paros y cobros en un solo lugar"
+  },
+  "auth": {
+    "signInTitle": "Iniciar sesión",
+    "signUpTitle": "Crear cuenta",
+    "email": "Correo electrónico",
+    "password": "Contraseña",
+    "signIn": "Entrar",
+    "signUp": "Crear cuenta",
+    "toSignUp": "¿No tienes cuenta? Crea una",
+    "toSignIn": "¿Ya tienes cuenta? Inicia sesión",
+    "signOut": "Cerrar sesión",
+    "invalidCredentials": "Correo o contraseña incorrectos.",
+    "signUpFailed": "No se pudo crear la cuenta: {message}",
+    "passwordTooShort": "La contraseña debe tener al menos 8 caracteres."
+  },
+  "onboarding": {
+    "title": "Tu empresa",
+    "intro": "Crea tu empresa para empezar. Agregaremos las cuatro políticas de cobro de ejemplo y los feriados de El Salvador; puedes editarlos después.",
+    "orgName": "Nombre de la empresa",
+    "yourName": "Tu nombre",
+    "submit": "Crear empresa",
+    "failed": "No se pudo crear la empresa: {message}"
+  },
+  "nav": {
+    "fleet": "Flota",
+    "attention": "Atención",
+    "contracts": "Contratos",
+    "billing": "Cobros",
+    "settings": "Ajustes"
+  },
+  "fleet": {
+    "title": "Flota",
+    "empty": "Aún no hay máquinas.",
+    "status": {
+      "available": "Disponible",
+      "rented": "Alquilada",
+      "down": "Detenida",
+      "retired": "Retirada"
+    },
+    "customer": "Cliente",
+    "since": "Desde {date}"
+  },
+  "attention": {
+    "title": "Requiere atención",
+    "openDowntime": "Paros abiertos",
+    "pendingConfirmation": "Paros sin confirmar",
+    "disputed": "Paros en disputa",
+    "allClear": "Nada pendiente."
+  },
+  "contracts": {
+    "title": "Contratos",
+    "active": "{count, plural, =0 {Sin contratos activos} one {# contrato activo} other {# contratos activos}}"
+  },
+  "billing": {
+    "title": "Cobros",
+    "comingSoon": "Las corridas de cobro y los pagos llegan en la fase 6."
+  },
+  "settings": {
+    "title": "Ajustes",
+    "org": "Empresa",
+    "timezone": "Zona horaria",
+    "plan": "Plan",
+    "machinesUsed": "Máquinas activas: {used} de {max}",
+    "usersUsed": "Usuarios: {used} de {max}",
+    "unlimited": "sin límite",
+    "members": "Equipo",
+    "roles": { "owner": "Dueño", "staff": "Personal" },
+    "policies": "Políticas de cobro",
+    "default": "Predeterminada",
+    "version": "versión {version}",
+    "holidays": "Feriados",
+    "holidaysCount": "{count} feriados registrados"
+  },
+  "phase": {
+    "next": "Disponible en la fase {phase}."
+  }
+}

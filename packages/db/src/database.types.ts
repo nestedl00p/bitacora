@@ -1,0 +1,578 @@
+
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
+
+export type Database = {
+  
+  "public": {
+          Tables: {
+            "adjustments": {
+                  Row: {
+                    "amount_cents": number,"billing_run_id": string,"created_at": string,"created_by": string | null,"id": string,"org_id": string,"reason": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_cents": number,"billing_run_id": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"org_id": string,"reason": string
+                  }
+                  Update: {
+                    "amount_cents"?: number,"billing_run_id"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"org_id"?: string,"reason"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "adjustments_org_id_billing_run_id_fkey"
+      columns: ["org_id","billing_run_id"]
+isOneToOne: false
+      referencedRelation: "billing_runs"
+      referencedColumns: ["org_id","id"]
+    }
+                  ]
+                },"audit_log": {
+                  Row: {
+                    "action": string,"actor": string,"at": string,"diff": Json | null,"entity": string,"entity_id": string | null,"id": number,"org_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action": string,"actor": string,"at"?: string,"diff"?: Json | null,"entity": string,"entity_id"?: string | null,"id"?: never,"org_id": string
+                  }
+                  Update: {
+                    "action"?: string,"actor"?: string,"at"?: string,"diff"?: Json | null,"entity"?: string,"entity_id"?: string | null,"id"?: never,"org_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "audit_log_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "orgs"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"billing_policies": {
+                  Row: {
+                    "created_at": string,"current_version_id": string | null,"id": string,"is_preset": boolean,"name": string,"org_id": string,"preset_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"current_version_id"?: string | null,"id"?: string,"is_preset"?: boolean,"name": string,"org_id": string,"preset_id"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"current_version_id"?: string | null,"id"?: string,"is_preset"?: boolean,"name"?: string,"org_id"?: string,"preset_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "billing_policies_org_id_current_version_id_fkey"
+      columns: ["org_id","current_version_id"]
+isOneToOne: false
+      referencedRelation: "billing_policy_versions"
+      referencedColumns: ["org_id","id"]
+    },{
+      foreignKeyName: "billing_policies_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "orgs"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"billing_policy_versions": {
+                  Row: {
+                    "config": NonNullable<Json>,"created_at": string,"created_by": string | null,"id": string,"org_id": string,"policy_id": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "config": NonNullable<Json>,"created_at"?: string,"created_by"?: string | null,"id"?: string,"org_id": string,"policy_id": string,"version": number
+                  }
+                  Update: {
+                    "config"?: NonNullable<Json>,"created_at"?: string,"created_by"?: string | null,"id"?: string,"org_id"?: string,"policy_id"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "billing_policy_versions_org_id_policy_id_fkey"
+      columns: ["org_id","policy_id"]
+isOneToOne: false
+      referencedRelation: "billing_policies"
+      referencedColumns: ["org_id","id"]
+    }
+                  ]
+                },"billing_runs": {
+                  Row: {
+                    "contract_id": string,"created_at": string,"due_on": string | null,"engine_version": string,"id": string,"input": NonNullable<Json>,"issued_at": string | null,"org_id": string,"period_end": string,"period_start": string,"result": NonNullable<Json>,"status": Database["public"]['Enums']["billing_run_status"],"total_cents": number,"void_reason": string | null,"voided_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "contract_id": string,"created_at"?: string,"due_on"?: string | null,"engine_version": string,"id"?: string,"input": NonNullable<Json>,"issued_at"?: string | null,"org_id": string,"period_end": string,"period_start": string,"result": NonNullable<Json>,"status"?: Database["public"]['Enums']["billing_run_status"],"total_cents": number,"void_reason"?: string | null,"voided_at"?: string | null
+                  }
+                  Update: {
+                    "contract_id"?: string,"created_at"?: string,"due_on"?: string | null,"engine_version"?: string,"id"?: string,"input"?: NonNullable<Json>,"issued_at"?: string | null,"org_id"?: string,"period_end"?: string,"period_start"?: string,"result"?: NonNullable<Json>,"status"?: Database["public"]['Enums']["billing_run_status"],"total_cents"?: number,"void_reason"?: string | null,"voided_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "billing_runs_org_id_contract_id_fkey"
+      columns: ["org_id","contract_id"]
+isOneToOne: false
+      referencedRelation: "contracts"
+      referencedColumns: ["org_id","id"]
+    }
+                  ]
+                },"contract_machines": {
+                  Row: {
+                    "contract_id": string,"id": string,"machine_id": string,"off_rent_at": string | null,"on_rent_at": string,"org_id": string,"rate_overrides": Json | null,"slot": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "contract_id": string,"id"?: string,"machine_id": string,"off_rent_at"?: string | null,"on_rent_at": string,"org_id": string,"rate_overrides"?: Json | null,"slot"?: string | null
+                  }
+                  Update: {
+                    "contract_id"?: string,"id"?: string,"machine_id"?: string,"off_rent_at"?: string | null,"on_rent_at"?: string,"org_id"?: string,"rate_overrides"?: Json | null,"slot"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "contract_machines_org_id_contract_id_fkey"
+      columns: ["org_id","contract_id"]
+isOneToOne: false
+      referencedRelation: "contracts"
+      referencedColumns: ["org_id","id"]
+    },{
+      foreignKeyName: "contract_machines_org_id_machine_id_fkey"
+      columns: ["org_id","machine_id"]
+isOneToOne: false
+      referencedRelation: "machines"
+      referencedColumns: ["org_id","id"]
+    }
+                  ]
+                },"contracts": {
+                  Row: {
+                    "created_at": string,"customer_id": string,"end_at": string | null,"id": string,"notes": string | null,"org_id": string,"policy_snapshot": NonNullable<Json>,"policy_version_id": string,"start_at": string,"status": Database["public"]['Enums']["contract_status"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"customer_id": string,"end_at"?: string | null,"id"?: string,"notes"?: string | null,"org_id": string,"policy_snapshot": NonNullable<Json>,"policy_version_id": string,"start_at": string,"status"?: Database["public"]['Enums']["contract_status"]
+                  }
+                  Update: {
+                    "created_at"?: string,"customer_id"?: string,"end_at"?: string | null,"id"?: string,"notes"?: string | null,"org_id"?: string,"policy_snapshot"?: NonNullable<Json>,"policy_version_id"?: string,"start_at"?: string,"status"?: Database["public"]['Enums']["contract_status"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "contracts_org_id_customer_id_fkey"
+      columns: ["org_id","customer_id"]
+isOneToOne: false
+      referencedRelation: "customers"
+      referencedColumns: ["org_id","id"]
+    },{
+      foreignKeyName: "contracts_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "orgs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "contracts_org_id_policy_version_id_fkey"
+      columns: ["org_id","policy_version_id"]
+isOneToOne: false
+      referencedRelation: "billing_policy_versions"
+      referencedColumns: ["org_id","id"]
+    }
+                  ]
+                },"customers": {
+                  Row: {
+                    "created_at": string,"email": string | null,"id": string,"name": string,"notes": string | null,"org_id": string,"phone_whatsapp": string | null,"tax_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"email"?: string | null,"id"?: string,"name": string,"notes"?: string | null,"org_id": string,"phone_whatsapp"?: string | null,"tax_id"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"email"?: string | null,"id"?: string,"name"?: string,"notes"?: string | null,"org_id"?: string,"phone_whatsapp"?: string | null,"tax_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "customers_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "orgs"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"downtime_events": {
+                  Row: {
+                    "contract_id": string | null,"created_at": string,"customer_status": Database["public"]['Enums']["confirmation_status"],"ended_at": string | null,"id": string,"machine_id": string,"notes": string | null,"org_id": string,"photo_path": string | null,"reason_code": string,"received_at": string,"reported_by": string | null,"source": Database["public"]['Enums']["downtime_source"],"started_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "contract_id"?: string | null,"created_at"?: string,"customer_status"?: Database["public"]['Enums']["confirmation_status"],"ended_at"?: string | null,"id"?: string,"machine_id": string,"notes"?: string | null,"org_id": string,"photo_path"?: string | null,"reason_code": string,"received_at"?: string,"reported_by"?: string | null,"source"?: Database["public"]['Enums']["downtime_source"],"started_at": string
+                  }
+                  Update: {
+                    "contract_id"?: string | null,"created_at"?: string,"customer_status"?: Database["public"]['Enums']["confirmation_status"],"ended_at"?: string | null,"id"?: string,"machine_id"?: string,"notes"?: string | null,"org_id"?: string,"photo_path"?: string | null,"reason_code"?: string,"received_at"?: string,"reported_by"?: string | null,"source"?: Database["public"]['Enums']["downtime_source"],"started_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "downtime_events_org_id_contract_id_fkey"
+      columns: ["org_id","contract_id"]
+isOneToOne: false
+      referencedRelation: "contracts"
+      referencedColumns: ["org_id","id"]
+    },{
+      foreignKeyName: "downtime_events_org_id_machine_id_fkey"
+      columns: ["org_id","machine_id"]
+isOneToOne: false
+      referencedRelation: "machines"
+      referencedColumns: ["org_id","id"]
+    }
+                  ]
+                },"extras": {
+                  Row: {
+                    "charged_at": string | null,"code": string,"contract_id": string,"id": string,"kind": Database["public"]['Enums']["extra_kind"],"label": string | null,"machine_id": string | null,"org_id": string,"quantity": number | null,"unit": Database["public"]['Enums']["extra_unit"] | null,"unit_price_cents": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "charged_at"?: string | null,"code": string,"contract_id": string,"id"?: string,"kind": Database["public"]['Enums']["extra_kind"],"label"?: string | null,"machine_id"?: string | null,"org_id": string,"quantity"?: number | null,"unit"?: Database["public"]['Enums']["extra_unit"] | null,"unit_price_cents"?: number | null
+                  }
+                  Update: {
+                    "charged_at"?: string | null,"code"?: string,"contract_id"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["extra_kind"],"label"?: string | null,"machine_id"?: string | null,"org_id"?: string,"quantity"?: number | null,"unit"?: Database["public"]['Enums']["extra_unit"] | null,"unit_price_cents"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "extras_org_id_contract_id_fkey"
+      columns: ["org_id","contract_id"]
+isOneToOne: false
+      referencedRelation: "contracts"
+      referencedColumns: ["org_id","id"]
+    },{
+      foreignKeyName: "extras_org_id_machine_id_fkey"
+      columns: ["org_id","machine_id"]
+isOneToOne: false
+      referencedRelation: "machines"
+      referencedColumns: ["org_id","id"]
+    }
+                  ]
+                },"holidays": {
+                  Row: {
+                    "date": string,"name": string,"org_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "date": string,"name": string,"org_id": string
+                  }
+                  Update: {
+                    "date"?: string,"name"?: string,"org_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "holidays_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "orgs"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"machine_categories": {
+                  Row: {
+                    "default_policy_id": string | null,"id": string,"name": string,"org_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "default_policy_id"?: string | null,"id"?: string,"name": string,"org_id": string
+                  }
+                  Update: {
+                    "default_policy_id"?: string | null,"id"?: string,"name"?: string,"org_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "machine_categories_org_id_default_policy_id_fkey"
+      columns: ["org_id","default_policy_id"]
+isOneToOne: false
+      referencedRelation: "billing_policies"
+      referencedColumns: ["org_id","id"]
+    },{
+      foreignKeyName: "machine_categories_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "orgs"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"machines": {
+                  Row: {
+                    "category_id": string | null,"created_at": string,"id": string,"name": string,"org_id": string,"qr_token": string,"serial": string | null,"status": Database["public"]['Enums']["machine_status"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "category_id"?: string | null,"created_at"?: string,"id"?: string,"name": string,"org_id": string,"qr_token"?: string,"serial"?: string | null,"status"?: Database["public"]['Enums']["machine_status"]
+                  }
+                  Update: {
+                    "category_id"?: string | null,"created_at"?: string,"id"?: string,"name"?: string,"org_id"?: string,"qr_token"?: string,"serial"?: string | null,"status"?: Database["public"]['Enums']["machine_status"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "machines_org_id_category_id_fkey"
+      columns: ["org_id","category_id"]
+isOneToOne: false
+      referencedRelation: "machine_categories"
+      referencedColumns: ["org_id","id"]
+    },{
+      foreignKeyName: "machines_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "orgs"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"notifications": {
+                  Row: {
+                    "attempts": number,"channel": Database["public"]['Enums']["notification_channel"],"created_at": string,"id": string,"last_error": string | null,"org_id": string,"payload": NonNullable<Json>,"related_id": string | null,"send_after": string,"sent_at": string | null,"status": Database["public"]['Enums']["notification_status"],"template": string,"to": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempts"?: number,"channel": Database["public"]['Enums']["notification_channel"],"created_at"?: string,"id"?: string,"last_error"?: string | null,"org_id": string,"payload"?: NonNullable<Json>,"related_id"?: string | null,"send_after"?: string,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["notification_status"],"template": string,"to": string
+                  }
+                  Update: {
+                    "attempts"?: number,"channel"?: Database["public"]['Enums']["notification_channel"],"created_at"?: string,"id"?: string,"last_error"?: string | null,"org_id"?: string,"payload"?: NonNullable<Json>,"related_id"?: string | null,"send_after"?: string,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["notification_status"],"template"?: string,"to"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notifications_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "orgs"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"org_members": {
+                  Row: {
+                    "created_at": string,"display_name": string | null,"org_id": string,"pin_hash": string | null,"role": Database["public"]['Enums']["member_role"],"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"display_name"?: string | null,"org_id": string,"pin_hash"?: string | null,"role"?: Database["public"]['Enums']["member_role"],"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"display_name"?: string | null,"org_id"?: string,"pin_hash"?: string | null,"role"?: Database["public"]['Enums']["member_role"],"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "org_members_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "orgs"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"orgs": {
+                  Row: {
+                    "country": string,"created_at": string,"currency": string,"default_policy_id": string | null,"id": string,"locale": string,"name": string,"plan_id": string,"timezone": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "country"?: string,"created_at"?: string,"currency"?: string,"default_policy_id"?: string | null,"id"?: string,"locale"?: string,"name": string,"plan_id"?: string,"timezone"?: string
+                  }
+                  Update: {
+                    "country"?: string,"created_at"?: string,"currency"?: string,"default_policy_id"?: string | null,"id"?: string,"locale"?: string,"name"?: string,"plan_id"?: string,"timezone"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "orgs_id_default_policy_id_fkey"
+      columns: ["id","default_policy_id"]
+isOneToOne: false
+      referencedRelation: "billing_policies"
+      referencedColumns: ["org_id","id"]
+    },{
+      foreignKeyName: "orgs_plan_id_fkey"
+      columns: ["plan_id"]
+isOneToOne: false
+      referencedRelation: "plans"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"payments": {
+                  Row: {
+                    "amount_cents": number,"billing_run_id": string | null,"contract_id": string,"created_at": string,"id": string,"method": Database["public"]['Enums']["payment_method"],"org_id": string,"paid_at": string,"recorded_by": string | null,"reference": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_cents": number,"billing_run_id"?: string | null,"contract_id": string,"created_at"?: string,"id"?: string,"method": Database["public"]['Enums']["payment_method"],"org_id": string,"paid_at": string,"recorded_by"?: string | null,"reference"?: string | null
+                  }
+                  Update: {
+                    "amount_cents"?: number,"billing_run_id"?: string | null,"contract_id"?: string,"created_at"?: string,"id"?: string,"method"?: Database["public"]['Enums']["payment_method"],"org_id"?: string,"paid_at"?: string,"recorded_by"?: string | null,"reference"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "payments_org_id_billing_run_id_fkey"
+      columns: ["org_id","billing_run_id"]
+isOneToOne: false
+      referencedRelation: "billing_runs"
+      referencedColumns: ["org_id","id"]
+    },{
+      foreignKeyName: "payments_org_id_contract_id_fkey"
+      columns: ["org_id","contract_id"]
+isOneToOne: false
+      referencedRelation: "contracts"
+      referencedColumns: ["org_id","id"]
+    }
+                  ]
+                },"plans": {
+                  Row: {
+                    "agents": (string)[],"id": string,"max_machines": number | null,"max_users": number | null,"monthly_ai_tokens": number,"name": string,"price_cents": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "agents"?: (string)[],"id": string,"max_machines"?: number | null,"max_users"?: number | null,"monthly_ai_tokens"?: number,"name": string,"price_cents": number
+                  }
+                  Update: {
+                    "agents"?: (string)[],"id"?: string,"max_machines"?: number | null,"max_users"?: number | null,"monthly_ai_tokens"?: number,"name"?: string,"price_cents"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"usage_readings": {
+                  Row: {
+                    "contract_id": string | null,"hour_meter": number,"id": string,"machine_id": string,"org_id": string,"read_at": string,"recorded_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "contract_id"?: string | null,"hour_meter": number,"id"?: string,"machine_id": string,"org_id": string,"read_at": string,"recorded_by"?: string | null
+                  }
+                  Update: {
+                    "contract_id"?: string | null,"hour_meter"?: number,"id"?: string,"machine_id"?: string,"org_id"?: string,"read_at"?: string,"recorded_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "usage_readings_org_id_contract_id_fkey"
+      columns: ["org_id","contract_id"]
+isOneToOne: false
+      referencedRelation: "contracts"
+      referencedColumns: ["org_id","id"]
+    },{
+      foreignKeyName: "usage_readings_org_id_machine_id_fkey"
+      columns: ["org_id","machine_id"]
+isOneToOne: false
+      referencedRelation: "machines"
+      referencedColumns: ["org_id","id"]
+    }
+                  ]
+                }
+          }
+          Views: {
+            [_ in never]: never
+          }
+          Functions: {
+            "create_org":
+{ Args: { "p_display_name"?: string,"p_name": string,"p_policies"?: Json }; Returns: string
+                           }
+          }
+          Enums: {
+            "billing_run_status": "draft"|"issued"|"void","confirmation_status": "pending"|"confirmed"|"disputed","contract_status": "draft"|"active"|"closed"|"cancelled","downtime_source": "qr"|"dashboard"|"whatsapp"|"import","extra_kind": "delivery"|"pickup"|"operator"|"fuel"|"other","extra_unit": "flat"|"per_day"|"per_unit","machine_status": "available"|"rented"|"down"|"retired","member_role": "owner"|"staff","notification_channel": "whatsapp"|"email","notification_status": "queued"|"sending"|"sent"|"failed"|"cancelled","payment_method": "cash"|"transfer"|"check"|"card"|"other"
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        }
+}
+
+type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+  ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+  ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+  : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+  ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+  : never
+
+export const Constants = {
+  "public": {
+          Enums: {
+            "billing_run_status": ["draft", "issued", "void"],"confirmation_status": ["pending", "confirmed", "disputed"],"contract_status": ["draft", "active", "closed", "cancelled"],"downtime_source": ["qr", "dashboard", "whatsapp", "import"],"extra_kind": ["delivery", "pickup", "operator", "fuel", "other"],"extra_unit": ["flat", "per_day", "per_unit"],"machine_status": ["available", "rented", "down", "retired"],"member_role": ["owner", "staff"],"notification_channel": ["whatsapp", "email"],"notification_status": ["queued", "sending", "sent", "failed", "cancelled"],"payment_method": ["cash", "transfer", "check", "card", "other"]
+          }
+        }
+} as const

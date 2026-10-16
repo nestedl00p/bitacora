@@ -1,9 +1,23 @@
 {
   "name": "bitacora",
   "private": true,
-  "workspaces": ["packages/*", "apps/*"],
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
   "scripts": {
-    "test": "npm run test --workspaces --if-present",
-    "typecheck": "npm run typecheck --workspaces --if-present"
+    "dev": "npm run dev -w @bitacora/web",
+    "build": "npm run build -w @bitacora/web",
+    "test": "npm run test -w @bitacora/billing",
+    "test:db": "supabase test db && npm run test -w @bitacora/db",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "db:start": "supabase start",
+    "db:stop": "supabase stop",
+    "db:reset": "supabase db reset",
+    "db:types": "supabase gen types typescript --local --schema public > packages/db/src/database.types.ts",
+    "env:local": "node scripts/env-local.mjs"
+  },
+  "devDependencies": {
+    "supabase": "^2.121.0"
   }
 }

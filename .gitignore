@@ -3,3 +3,6 @@ dist/
 coverage/
 .env*
 !.env.example
+.next/
+next-env.d.ts
+*.tsbuildinfo
