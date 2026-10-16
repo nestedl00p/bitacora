@@ -191,14 +191,14 @@ isOneToOne: false
                   ]
                 },"downtime_events": {
                   Row: {
-                    "contract_id": string | null,"created_at": string,"customer_status": Database["public"]['Enums']["confirmation_status"],"ended_at": string | null,"id": string,"machine_id": string,"notes": string | null,"org_id": string,"photo_path": string | null,"reason_code": string,"received_at": string,"reported_by": string | null,"source": Database["public"]['Enums']["downtime_source"],"started_at": string
+                    "contract_id": string | null,"created_at": string,"customer_status": Database["public"]['Enums']["confirmation_status"],"ended_at": string | null,"ended_by": string | null,"ended_received_at": string | null,"id": string,"machine_id": string,"notes": string | null,"org_id": string,"photo_path": string | null,"reason_code": string,"received_at": string,"reported_by": string | null,"source": Database["public"]['Enums']["downtime_source"],"started_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "contract_id"?: string | null,"created_at"?: string,"customer_status"?: Database["public"]['Enums']["confirmation_status"],"ended_at"?: string | null,"id"?: string,"machine_id": string,"notes"?: string | null,"org_id": string,"photo_path"?: string | null,"reason_code": string,"received_at"?: string,"reported_by"?: string | null,"source"?: Database["public"]['Enums']["downtime_source"],"started_at": string
+                    "contract_id"?: string | null,"created_at"?: string,"customer_status"?: Database["public"]['Enums']["confirmation_status"],"ended_at"?: string | null,"ended_by"?: string | null,"ended_received_at"?: string | null,"id"?: string,"machine_id": string,"notes"?: string | null,"org_id": string,"photo_path"?: string | null,"reason_code": string,"received_at"?: string,"reported_by"?: string | null,"source"?: Database["public"]['Enums']["downtime_source"],"started_at": string
                   }
                   Update: {
-                    "contract_id"?: string | null,"created_at"?: string,"customer_status"?: Database["public"]['Enums']["confirmation_status"],"ended_at"?: string | null,"id"?: string,"machine_id"?: string,"notes"?: string | null,"org_id"?: string,"photo_path"?: string | null,"reason_code"?: string,"received_at"?: string,"reported_by"?: string | null,"source"?: Database["public"]['Enums']["downtime_source"],"started_at"?: string
+                    "contract_id"?: string | null,"created_at"?: string,"customer_status"?: Database["public"]['Enums']["confirmation_status"],"ended_at"?: string | null,"ended_by"?: string | null,"ended_received_at"?: string | null,"id"?: string,"machine_id"?: string,"notes"?: string | null,"org_id"?: string,"photo_path"?: string | null,"reason_code"?: string,"received_at"?: string,"reported_by"?: string | null,"source"?: Database["public"]['Enums']["downtime_source"],"started_at"?: string
                   }
                   Relationships: [
                     {
@@ -335,14 +335,14 @@ isOneToOne: false
                   ]
                 },"org_members": {
                   Row: {
-                    "created_at": string,"display_name": string | null,"org_id": string,"pin_hash": string | null,"role": Database["public"]['Enums']["member_role"],"user_id": string
+                    "created_at": string,"display_name": string | null,"org_id": string,"pin_set_at": string | null,"role": Database["public"]['Enums']["member_role"],"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"display_name"?: string | null,"org_id": string,"pin_hash"?: string | null,"role"?: Database["public"]['Enums']["member_role"],"user_id": string
+                    "created_at"?: string,"display_name"?: string | null,"org_id": string,"pin_set_at"?: string | null,"role"?: Database["public"]['Enums']["member_role"],"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"display_name"?: string | null,"org_id"?: string,"pin_hash"?: string | null,"role"?: Database["public"]['Enums']["member_role"],"user_id"?: string
+                    "created_at"?: string,"display_name"?: string | null,"org_id"?: string,"pin_set_at"?: string | null,"role"?: Database["public"]['Enums']["member_role"],"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -466,8 +466,23 @@ isOneToOne: false
 "import_schedule":
 { Args: { "p": Json,"p_org": string }; Returns: Json
                            },
+"qr_attach_photo":
+{ Args: { "p_path": string,"p_report": string }; Returns: undefined
+                           },
+"qr_machine":
+{ Args: { "p_token": string }; Returns: Json
+                           },
+"qr_report":
+{ Args: { "p": Json,"p_ip": string,"p_pin": string,"p_token": string }; Returns: Json
+                           },
+"regenerate_qr_token":
+{ Args: { "p_machine": string }; Returns: string
+                           },
 "save_policy":
 { Args: { "p_config": Json,"p_name": string,"p_org": string,"p_policy": string }; Returns: string
+                           },
+"set_member_pin":
+{ Args: { "p_org": string,"p_pin": string,"p_user": string }; Returns: undefined
                            },
 "sign_contract":
 { Args: { "p_contract": string }; Returns: undefined

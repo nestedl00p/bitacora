@@ -3,6 +3,8 @@
 --   owner@demo.test / staff@demo.test  → Alquileres Demo (Pro)
 --   owner@otra.test                    → Otra Empresa (Básico)
 -- Password for all three: demo-password-123
+-- QR reporter PINs (Alquileres Demo): Carlos 1470, Mario 2580
+-- QR reporter PINs (Alquileres Demo): Carlos 1470, Mario 2580
 
 -- ── Users ─────────────────────────────────────────────────────────────────────
 insert into auth.users (
@@ -34,6 +36,19 @@ insert into public.org_members (org_id, user_id, role, display_name) values
   ('a1000000-0000-4000-a000-000000000001', 'a0000000-0000-4000-a000-000000000001', 'owner', 'Carlos'),
   ('a1000000-0000-4000-a000-000000000001', 'a0000000-0000-4000-a000-000000000002', 'staff', 'Mario'),
   ('b1000000-0000-4000-a000-000000000001', 'b0000000-0000-4000-a000-000000000001', 'owner', 'Ana');
+
+-- Staff PINs for the QR reporter (hashes live in private.member_pins).
+insert into private.member_pins (org_id, user_id, pin_hash) values
+  ('a1000000-0000-4000-a000-000000000001', 'a0000000-0000-4000-a000-000000000001', extensions.crypt('1470', extensions.gen_salt('bf', 8))),
+  ('a1000000-0000-4000-a000-000000000001', 'a0000000-0000-4000-a000-000000000002', extensions.crypt('2580', extensions.gen_salt('bf', 8)));
+update public.org_members set pin_set_at = now()
+where org_id = 'a1000000-0000-4000-a000-000000000001';
+
+-- QR reporter PINs (the hashes live in private.member_pins).
+insert into private.member_pins (org_id, user_id, pin_hash) values
+  ('a1000000-0000-4000-a000-000000000001', 'a0000000-0000-4000-a000-000000000001', extensions.crypt('1470', extensions.gen_salt('bf', 8))),
+  ('a1000000-0000-4000-a000-000000000001', 'a0000000-0000-4000-a000-000000000002', extensions.crypt('2580', extensions.gen_salt('bf', 8)));
+update public.org_members set pin_set_at = now() where org_id = 'a1000000-0000-4000-a000-000000000001';
 
 select private.seed_sv_holidays('a1000000-0000-4000-a000-000000000001');
 select private.seed_sv_holidays('b1000000-0000-4000-a000-000000000001');

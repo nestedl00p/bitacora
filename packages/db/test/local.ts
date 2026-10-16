@@ -31,3 +31,13 @@ export async function signIn(email: string): Promise<SupabaseClient<Database>> {
 }
 
 export const anonClient = () => createClient<Database>(stack.url, stack.key, { auth: { persistSession: false } });
+
+/** Service-role client, as the QR reporter's server route uses it. Local stack only. */
+export function serviceClient(): SupabaseClient<Database> {
+  const out = execSync("npx supabase status -o json", { cwd: repoRoot, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+  const s = JSON.parse(out.slice(out.indexOf("{"))) as Record<string, string>;
+  return createClient<Database>(stack.url, s.SECRET_KEY ?? s.SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+}
+
+/** Seeded QR reporter PIN of staff@demo.test (supabase/seed.sql). */
+export const STAFF_PIN = "2580";

@@ -41,6 +41,9 @@ export type DbRuleHint =
   | "not_draft"
   | "not_active"
   | "contract_closed"
-  | "end_before_on_rent";
+  | "end_before_on_rent"
+  | "pin_format"
+  | "pin_weak"
+  | "pin_taken";
 
 export { loadBillingInput, toBillingInput, type BillingSources } from "./billing";

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { Badge, Card, PageTitle } from "@/components/ui";
-import { formatDateTime } from "@/lib/format";
-import { requireMembership } from "@/lib/session";
+import { DowntimeRow } from "@/components/downtime-row";
+import { Badge, PageTitle } from "@/components/ui";
+import { requestTime, requireMembership } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Requiere atención" };
@@ -13,14 +13,20 @@ export default async function AttentionPage() {
   const supabase = await createClient();
   const { data: events } = await supabase
     .from("downtime_events")
-    .select("id, started_at, ended_at, reason_code, customer_status, notes, machines(name)")
+    .select("id, started_at, ended_at, reason_code, customer_status, source, notes, machines(name), contracts(customers(name))")
     .eq("org_id", m.orgId)
     .or("ended_at.is.null,customer_status.neq.confirmed")
     .order("started_at", { ascending: false });
+  const now = requestTime();
 
+  // Each event shows once, in the most urgent group it belongs to.
   const groups = [
     { title: t("disputed"), tone: "bad" as const, items: events?.filter((e) => e.customer_status === "disputed") ?? [] },
-    { title: t("openDowntime"), tone: "warn" as const, items: events?.filter((e) => e.ended_at === null) ?? [] },
+    {
+      title: t("openDowntime"),
+      tone: "warn" as const,
+      items: events?.filter((e) => e.ended_at === null && e.customer_status !== "disputed") ?? [],
+    },
     {
       title: t("pendingConfirmation"),
       tone: "neutral" as const,
@@ -41,14 +47,7 @@ export default async function AttentionPage() {
             <ul className="space-y-2">
               {g.items.map((e) => (
                 <li key={e.id}>
-                  <Card>
-                    <p className="font-medium">{e.machines?.name}</p>
-                    <p className="text-sm text-muted">
-                      {formatDateTime(e.started_at, m.timezone)}
-                      {e.ended_at ? ` – ${formatDateTime(e.ended_at, m.timezone)}` : ""} · {t.has(`reasons.${e.reason_code}`) ? t(`reasons.${e.reason_code}`) : e.reason_code}
-                    </p>
-                    {e.notes && <p className="text-sm">{e.notes}</p>}
-                  </Card>
+                  <DowntimeRow event={e} timezone={m.timezone} now={now} showMachine />
                 </li>
               ))}
             </ul>

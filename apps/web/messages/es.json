@@ -62,7 +62,12 @@
     "duplicate": "Ya existe un registro con ese nombre.",
     "inUse": "No se puede borrar porque tiene contratos u otros registros asociados.",
     "invalid": "Algún dato no es válido.",
-    "unexpected": "Algo salió mal: {message}"
+    "unexpected": "Algo salió mal: {message}",
+    "downtimeOpen": "La máquina ya tiene un paro abierto. Ciérralo antes de abrir otro.",
+    "downtimeOverlap": "Ese horario se cruza con otro paro de la misma máquina.",
+    "pinFormat": "El PIN son 4 a 6 dígitos.",
+    "pinWeak": "Ese PIN es muy fácil de adivinar (como 1234 o 1111). Elige otro.",
+    "pinTaken": "Ese PIN no está disponible. Elige otro."
   },
   "fleet": {
     "title": "Flota",
@@ -90,7 +95,14 @@
     "history": "Contratos",
     "noHistory": "Sin contratos todavía.",
     "showRetired": "Mostrar retiradas ({count})",
-    "onContract": "En contrato con {customer}"
+    "onContract": "En contrato con {customer}",
+    "qr": "Código QR",
+    "qrHint": "Pega la etiqueta en la máquina. Al escanearla, el personal reporta si se detiene o vuelve a operar, con su PIN y sin iniciar sesión.",
+    "labelPdf": "Etiqueta (PDF)",
+    "labelsPdf": "Etiquetas QR",
+    "openReporter": "Abrir página de reporte",
+    "newQr": "Cambiar código QR",
+    "newQrConfirm": "La etiqueta actual dejará de funcionar y tendrás que imprimir y pegar otra. ¿Seguir?"
   },
   "categories": {
     "title": "Categorías",
@@ -329,7 +341,15 @@
       "day": "días"
     },
     "weekdays": "Días que se cobran",
-    "weekdayNames": ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"],
+    "weekdayNames": [
+      "Dom",
+      "Lun",
+      "Mar",
+      "Mié",
+      "Jue",
+      "Vie",
+      "Sáb"
+    ],
     "weekdaysHint": "Los feriados de la empresa tampoco se cobran.",
     "usage": "Límite de horas de uso",
     "usageOn": "Incluye un máximo de horas; el exceso se cobra como hora extra",
@@ -380,14 +400,7 @@
     "openDowntime": "Paros abiertos",
     "pendingConfirmation": "Paros sin confirmar",
     "disputed": "Paros en disputa",
-    "allClear": "Nada pendiente.",
-    "reasons": {
-      "repair": "Reparación",
-      "parts": "Espera de repuestos",
-      "customer_damage": "Daño del cliente",
-      "weather": "Clima",
-      "other": "Otro"
-    }
+    "allClear": "Nada pendiente."
   },
   "billing": {
     "title": "Cobros",
@@ -402,14 +415,161 @@
     "usersUsed": "Usuarios: {used} de {max}",
     "unlimited": "sin límite",
     "members": "Equipo",
-    "roles": { "owner": "Dueño", "staff": "Personal" },
+    "roles": {
+      "owner": "Dueño",
+      "staff": "Personal"
+    },
     "policies": "Políticas de cobro",
     "default": "Predeterminada",
     "version": "versión {version}",
     "holidays": "Feriados",
-    "holidaysCount": "{count} feriados registrados"
+    "holidaysCount": "{count} feriados registrados",
+    "pinIntro": "Cada persona usa su PIN para reportar paros desde el código QR de la máquina, sin iniciar sesión.",
+    "you": "(tú)",
+    "pinSet": "PIN asignado el {date}",
+    "pinMissing": "Sin PIN: no puede reportar desde el QR.",
+    "setPin": "Asignar PIN",
+    "changePin": "Cambiar PIN",
+    "removePin": "Quitar PIN",
+    "pinLabel": "PIN nuevo",
+    "pinHint": "4 a 6 dígitos, distinto al de los demás. Evita 1234 o 1111."
   },
   "phase": {
     "next": "Disponible en la fase {phase}."
+  },
+  "downtime": {
+    "title": "Paros",
+    "reasons": {
+      "repair": "Reparación",
+      "parts": "Espera de repuestos",
+      "customer_damage": "Daño del cliente",
+      "weather": "Clima",
+      "other": "Otro"
+    },
+    "sources": {
+      "qr": "QR",
+      "dashboard": "Panel",
+      "whatsapp": "WhatsApp",
+      "import": "Importación"
+    },
+    "customerStatus": {
+      "pending": "Sin confirmar",
+      "confirmed": "Confirmado",
+      "disputed": "En disputa"
+    },
+    "open": "Abierto",
+    "ongoing": "sigue detenida",
+    "openSince": "Detenida desde {date}",
+    "empty": "Sin paros registrados.",
+    "new": "Registrar paro",
+    "startedAt": "Se detuvo",
+    "endedAt": "Volvió a operar",
+    "endedAtHint": "Vacío si sigue detenida.",
+    "reason": "Causa",
+    "pickReason": "Elige la causa",
+    "notes": "Notas",
+    "close": "Cerrar paro",
+    "closeNow": "Ya opera: cerrar paro ahora",
+    "closeNowHint": "Para otra hora, abre el paro y ciérralo desde ahí.",
+    "closeAt": "Volvió a operar",
+    "alreadyClosed": "Este paro ya estaba cerrado.",
+    "edit": "Editar",
+    "delete": "Borrar paro",
+    "confirmation": "Confirmación del cliente",
+    "confirmationHint": "El cliente la responderá por WhatsApp (fase 5). Cámbiala si te confirmó por otro medio.",
+    "ownerOnlyConfirmation": "Solo el dueño puede cambiar la confirmación del cliente.",
+    "resetNote": "Si cambias las horas o la causa, el paro vuelve a quedar sin confirmar.",
+    "reportedBy": "Lo reportó {name} por {source} · recibido el {date}",
+    "endedBy": "Lo cerró {name} · recibido el {date}",
+    "late": "(enviado sin señal, llegó después)",
+    "someone": "alguien",
+    "system": "Sistema",
+    "noContract": "Sin contrato: la máquina no estaba alquilada.",
+    "photo": "Foto",
+    "photoAlt": "Foto del paro de {machine}",
+    "future": "La hora no puede ser en el futuro.",
+    "endBeforeStart": "Volvió a operar debe ser después de que se detuvo.",
+    "history": "Historial de cambios",
+    "changed": "cambió {fields}",
+    "actions": {
+      "insert": "lo registró",
+      "delete": "lo borró"
+    },
+    "fields": {
+      "started_at": "inicio",
+      "ended_at": "fin",
+      "reason_code": "causa",
+      "notes": "notas",
+      "customer_status": "confirmación",
+      "photo_path": "foto",
+      "contract_id": "contrato",
+      "ended_by": "quién lo cerró",
+      "ended_received_at": "recibido"
+    }
+  },
+  "qr": {
+    "notFound": "Este código QR no es válido. Puede que la etiqueta se haya cambiado por una nueva; pide la nueva en la oficina.",
+    "retired": "Esta máquina está retirada.",
+    "withCustomer": "En obra con {customer}",
+    "inYard": "Sin contrato activo",
+    "downSince": "Desde {date} · {reason}",
+    "down": "Máquina detenida",
+    "up": "Máquina operando",
+    "downTitle": "¿Por qué se detuvo?",
+    "upTitle": "¿La máquina ya opera?",
+    "when": "¿Cuándo?",
+    "now": "Ahora",
+    "earlier": "Antes",
+    "whenDown": "Hora en que se detuvo",
+    "whenUp": "Hora en que volvió a operar",
+    "badTime": "La hora no puede ser en el futuro ni de hace más de 7 días.",
+    "note": "Nota (opcional)",
+    "notePlaceholder": "Qué pasó, qué repuesto falta…",
+    "photo": "Foto (opcional)",
+    "photoFailed": "No se pudo usar esa foto. Prueba con otra o envía sin foto.",
+    "pin": "Tu PIN",
+    "pinHint": "4 a 6 dígitos. Te lo da el dueño de la empresa.",
+    "sendDown": "Reportar paro",
+    "sendUp": "Confirmar que opera",
+    "sending": "Enviando…",
+    "cancel": "Cancelar",
+    "pickReason": "Elige la causa.",
+    "badPinFormat": "El PIN son 4 a 6 dígitos.",
+    "results": {
+      "opened": "Paro registrado. Gracias.",
+      "closed": "Listo: la máquina quedó operando.",
+      "already_open": "Esta máquina ya tenía un paro abierto desde {date}. No se registró otro.",
+      "not_open": "Esta máquina no tenía un paro abierto. No se cambió nada.",
+      "stale": "Ya había registros más recientes de esta máquina, así que este reporte no cambió nada. Si algo no cuadra, avisa a la oficina."
+    },
+    "adjusted": "La hora del teléfono estaba adelantada; se usó la hora del servidor.",
+    "queued": "Sin señal: el reporte quedó guardado en este teléfono y se enviará solo cuando vuelva la señal (con esta página abierta). No borres los datos del navegador.",
+    "notDurable": "Este navegador no puede guardar reportes sin conexión. Deja esta página abierta hasta que se envíe.",
+    "errors": {
+      "not_found": "Este código QR ya no es válido.",
+      "bad_pin": "PIN incorrecto.",
+      "invalid": "Faltan datos o no son válidos.",
+      "retired": "Esta máquina está retirada.",
+      "too_old": "El reporte tiene más de 7 días. Regístralo desde la oficina.",
+      "rate_limited": "Demasiados intentos con PIN incorrecto. Espera 15 minutos.",
+      "server": "El servidor no respondió. Se reintentará.",
+      "network": "Sin señal. Se enviará al volver la señal."
+    },
+    "done": "Entendido",
+    "offline": "Sin conexión · datos de {time}",
+    "pending": "{count, plural, one {# reporte por enviar} other {# reportes por enviar}}",
+    "pendingItem": "{kind} · {machine} · {time}",
+    "kinds": {
+      "down": "Detenida",
+      "up": "Operando"
+    },
+    "pendingStatus": "Reporte guardado en este teléfono, pendiente de envío",
+    "retry": "Reintentar ahora",
+    "fixPin": "Enviar con este PIN",
+    "discard": "Descartar",
+    "confirmDiscard": "¿Descartar este reporte? No se enviará.",
+    "labels": {
+      "hint": "Escanea para reportar si la máquina se detiene"
+    }
   }
 }

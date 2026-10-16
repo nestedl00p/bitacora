@@ -6,6 +6,6 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Everything except static assets. The QR reporter (/m/…) will be added to the public paths in Phase 4.
+  // Everything except static assets. The QR reporter skips the session in updateSession.
   matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
 };

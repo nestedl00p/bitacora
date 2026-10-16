@@ -31,6 +31,11 @@ export default async function FleetPage({ searchParams }: { searchParams: Promis
         action={
           <>
             <LinkButton href="/flota/categorias">{t("categories")}</LinkButton>
+            {!!machines?.length && (
+              <LinkButton href="/flota/etiquetas" prefetch={false} target="_blank">
+                {t("labelsPdf")}
+              </LinkButton>
+            )}
             <LinkButton href="/flota/nueva" variant="primary">
               {t("add")}
             </LinkButton>

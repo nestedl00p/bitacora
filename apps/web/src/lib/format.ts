@@ -30,3 +30,14 @@ export function formatMoment(iso: string, timeZone: string, kind: "start" | "end
   if (!isLocalMidnight(iso, timeZone)) return formatDateTime(iso, timeZone);
   return kind === "end" ? formatEndDate(iso, timeZone) : formatDate(iso, timeZone);
 }
+
+/** How long something lasted, as people say it: "45 min", "3 h 20 min", "2 d 6 h". */
+export function formatDuration(ms: number): string {
+  const minutes = Math.max(0, Math.round(ms / 60_000));
+  const d = Math.floor(minutes / 1440);
+  const h = Math.floor((minutes % 1440) / 60);
+  const min = minutes % 60;
+  if (d > 0) return h > 0 ? `${d} d ${h} h` : `${d} d`;
+  if (h > 0) return min > 0 ? `${h} h ${min} min` : `${h} h`;
+  return `${min} min`;
+}
