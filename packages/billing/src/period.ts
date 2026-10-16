@@ -1,4 +1,4 @@
-import { addDays, startOfLocalDay } from "./time.js";
+import { addDays, startOfLocalDay } from "./time";
 
 /** Billing period covering local dates `from` through `to` inclusive, as ISO instants. */
 export function localPeriod(from: string, to: string, tz: string): { start: string; end: string } {

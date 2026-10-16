@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { calculate, PRESETS, presetPolicy } from "../src/index.js";
-import { input, sv } from "./helpers.js";
+import { calculate, PRESETS, presetPolicy } from "../src/index";
+import { input, sv } from "./helpers";
 
 // Two weeks plus three days, Mon Oct 5 → Wed Oct 21 (Sundays 11 and 18 not billed): 15 billable days.
 const machines = [{ machineId: "m1", name: "Retro 3", onRentAt: sv("2026-10-05 00:00"), offRentAt: sv("2026-10-22 00:00") }];

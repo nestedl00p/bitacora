@@ -1,5 +1,5 @@
-import type { ContractMachine } from "./schema.js";
-import { addDays, intersect, type Interval, localDate, localDatesIn, localDayInterval, toMs, weekdayOf } from "./time.js";
+import type { ContractMachine } from "./schema";
+import { addDays, intersect, type Interval, localDate, localDatesIn, localDayInterval, toMs, weekdayOf } from "./time";
 
 /** Step 1 — clip a machine's on/off-rent times to the billing period. */
 export function onRentWindow(machine: ContractMachine, period: Interval): Interval | null {

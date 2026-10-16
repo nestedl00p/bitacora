@@ -1,4 +1,4 @@
-import { type Policy, type PolicyInput, PolicySchema, type Rates } from "./schema.js";
+import { type Policy, type PolicyInput, PolicySchema, type Rates } from "./schema";
 
 export type PresetId = "por_dia" | "mejor_tarifa" | "por_horas" | "turno_horas_extra";
 

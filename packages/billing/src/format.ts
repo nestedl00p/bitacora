@@ -1,4 +1,4 @@
-import { localDate } from "./time.js";
+import { localDate } from "./time";
 
 export type Lang = "es" | "en";
 

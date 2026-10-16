@@ -1,8 +1,8 @@
-import { billableDaysInMonth, billableIntervals, type CalendarRules, onRentWindow } from "./calendar.js";
-import { assessDowntime, type DowntimeAssessment } from "./downtime.js";
-import { dateRange, money, num, qtyUnit, reasonLabel, unitName } from "./format.js";
-import { type PricedTier, priceMinutes, tierDefs } from "./pricing.js";
-import { roundElapsed, roundMetered } from "./rounding.js";
+import { billableDaysInMonth, billableIntervals, type CalendarRules, onRentWindow } from "./calendar";
+import { assessDowntime, type DowntimeAssessment } from "./downtime";
+import { dateRange, money, num, qtyUnit, reasonLabel, unitName } from "./format";
+import { cheapestBetween, type PricedTier, priceMinutes, tierDefs } from "./pricing";
+import { roundElapsed, roundMetered } from "./rounding";
 import {
   type BillingInput,
   BillingInputSchema,
@@ -14,7 +14,7 @@ import {
   type LineUnit,
   type Policy,
   type Rates,
-} from "./schema.js";
+} from "./schema";
 import {
   DAY_MINUTES,
   dayMinutes,
@@ -25,8 +25,8 @@ import {
   roundCents,
   subtract,
   toMs,
-} from "./time.js";
-import { allowanceHours, baseHourlyCents, meterUsage } from "./usage.js";
+} from "./time";
+import { allowanceHours, baseHourlyCents, meterUsage } from "./usage";
 
 export const ENGINE_VERSION = "1.0.0";
 
@@ -206,15 +206,18 @@ function billSlot(machines: ContractMachine[], ctx: Ctx): SlotResult {
   const defs = tierDefs(rates, weekDays, monthDays);
   const grossPrice = priceMinutes(gross, defs, policy.cascade);
   const minPrice = priceMinutes(grossWithMinimum, defs, policy.cascade);
-  let netPrice = priceMinutes(billedMinutes, defs, policy.cascade);
-  if (netPrice.amountCents > minPrice.amountCents) {
+  // Credit never raises the bill: charge the cheapest price for any time between net and gross.
+  const netPrice =
+    creditedMinutes > 0
+      ? cheapestBetween(billedMinutes, grossWithMinimum, defs, policy.cascade)
+      : { ...minPrice, minutes: grossWithMinimum };
+  if (netPrice.minutes > billedMinutes) {
     ctx.warnings.push({
-      code: "CREDIT_LIMITED_TO_GROSS",
+      code: "CREDIT_PRICE_LIMITED",
       machineId,
-      message_es: `${name}: el tiempo neto costaba más que el bruto con esta política; se cobró el bruto.`,
-      message_en: `${name}: net time priced higher than gross under this policy; gross was charged.`,
+      message_es: `${name}: con esta política, ${qtyUnit(days(billedMinutes), "day", "es")} costaban más que ${qtyUnit(days(netPrice.minutes), "day", "es")}; se cobró el precio menor. Revisar la política.`,
+      message_en: `${name}: under this policy, ${qtyUnit(days(billedMinutes), "day", "en")} priced higher than ${qtyUnit(days(netPrice.minutes), "day", "en")}; the lower price was charged. Review the policy.`,
     });
-    netPrice = minPrice;
   }
 
   const span = dateRange(billable[0]!.start, billable.at(-1)!.end, ctx.tz, "es");

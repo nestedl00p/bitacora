@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { billableDaysInMonth, billableIntervals, onRentWindow } from "../src/calendar.js";
-import { assessDowntime } from "../src/downtime.js";
-import { priceMinutes, tierDefs } from "../src/pricing.js";
-import { roundElapsed, roundMetered } from "../src/rounding.js";
-import { PolicySchema } from "../src/schema.js";
-import { dayMinutes } from "../src/time.js";
-import { allowanceHours, baseHourlyCents, meterUsage } from "../src/usage.js";
-import { policy, repair, sv, TZ } from "./helpers.js";
+import { billableDaysInMonth, billableIntervals, onRentWindow } from "../src/calendar";
+import { assessDowntime } from "../src/downtime";
+import { priceMinutes, tierDefs } from "../src/pricing";
+import { roundElapsed, roundMetered } from "../src/rounding";
+import { PolicySchema } from "../src/schema";
+import { dayMinutes } from "../src/time";
+import { allowanceHours, baseHourlyCents, meterUsage } from "../src/usage";
+import { policy, repair, sv, TZ } from "./helpers";
 
 const t = (s: string) => Date.parse(sv(s));
 const OCT = { start: t("2026-10-01 00:00"), end: t("2026-11-01 00:00") };

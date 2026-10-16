@@ -1,4 +1,4 @@
-import { type BillingInputRaw, localPeriod, type PolicyInput } from "../src/index.js";
+import { type BillingInputRaw, localPeriod, type PolicyInput } from "../src/index";
 
 export const TZ = "America/El_Salvador";
 

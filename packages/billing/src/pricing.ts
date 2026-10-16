@@ -1,5 +1,5 @@
-import type { Rates } from "./schema.js";
-import { roundCents } from "./time.js";
+import type { Rates } from "./schema";
+import { roundCents } from "./time";
 
 export type Tier = "hour" | "day" | "week" | "month";
 
@@ -101,4 +101,23 @@ function fill(minutes: number, defs: TierDef[], cascade: boolean): PricedTier[] 
   // Best rate: never worse than ignoring this tier (guards against a week priced above W days).
   const without = fill(minutes, rest, cascade);
   return sum(without) < sum(out) ? without : out;
+}
+
+/**
+ * The cheapest price for any amount of billable time in [lo, hi], so less time never costs more.
+ * Without the cascade (or with an uncapped hour tier), greedy pricing can charge 1 day + 23 hours
+ * above 2 days; billing credited downtime must never raise the bill that way.
+ * Every tier except the shortest is a whole number of days, so the price only drops at day
+ * boundaries: checking `lo` and each whole day up to `hi` finds the minimum.
+ */
+export function cheapestBetween(lo: number, hi: number, defs: TierDef[], cascade: boolean): PriceResult & { minutes: number } {
+  let best = { ...priceMinutes(lo, defs, cascade), minutes: lo };
+  const candidates: number[] = [];
+  for (let t = (Math.floor(lo / 1440) + 1) * 1440; t <= hi; t += 1440) candidates.push(t);
+  if (hi > lo) candidates.push(hi);
+  for (const t of candidates) {
+    const p = priceMinutes(t, defs, cascade);
+    if (p.amountCents < best.amountCents) best = { ...p, minutes: t };
+  }
+  return best;
 }

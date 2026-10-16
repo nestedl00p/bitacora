@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { type BillingInputRaw, type BillingResult, calculate } from "../src/index.js";
-import { input, NOV, OCT, policy, repair, sv } from "./helpers.js";
+import { type BillingInputRaw, type BillingResult, calculate } from "../src/index";
+import { input, NOV, OCT, policy, repair, sv } from "./helpers";
 
 // October 2026: Thu 1, Sundays 4/11/18/25. Policies default to Mon–Sat, 4 h grace,
 // half-day rounding, 1-day minimum, 13% IVA added on top.
@@ -234,6 +234,27 @@ describe("engine behaviour", () => {
       ["downtime_info", 0],
     ]);
     expect(r.lines[1]!.explanation_es).toContain("redondeo");
+  });
+
+  it("more credited downtime never raises the bill, even without the cascade", () => {
+    // Found by the property tests. Day $150 + hour $25, no cascade: 2 days 23 h prices greedily
+    // at $875, above 3 days ($450). A 1-day repair bills 3 days; adding a 1-hour repair must not
+    // push the bill up — it is charged at the cheapest time between net and gross (3 days).
+    const raw = input({
+      policy: policy({
+        rates: { day: 15_000, hour: 2_500 },
+        rounding: "prorate",
+        billableWeekdays: [0, 1, 2, 3, 4, 5, 6],
+        downtime: { graceHours: 0 },
+      }),
+      machines: [{ machineId: "m1", name: "Retro 3", onRentAt: sv("2026-10-05 00:00"), offRentAt: sv("2026-10-09 00:00") }],
+      downtime: [repair("a", "2026-10-06 00:00", "2026-10-07 00:00")],
+    });
+    const oneEvent = calculate(raw);
+    const twoEvents = calculate({ ...raw, downtime: [...raw.downtime!, repair("b", "2026-10-08 10:00", "2026-10-08 11:00")] });
+    expect(oneEvent.subtotalCents).toBe(45_000);
+    expect(twoEvents.subtotalCents).toBe(45_000);
+    expect(twoEvents.warnings.map((w) => w.code)).toEqual(["CREDIT_PRICE_LIMITED"]);
   });
 
   it("credits downtime on top of the minimum charge", () => {

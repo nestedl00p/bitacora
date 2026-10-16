@@ -1,6 +1,6 @@
-import type { Policy, UsageReading } from "./schema.js";
-import type { PricedTier, Tier } from "./pricing.js";
-import { type Interval, toMs } from "./time.js";
+import type { Policy, UsageReading } from "./schema";
+import type { PricedTier, Tier } from "./pricing";
+import { type Interval, toMs } from "./time";
 
 export type MeterUsage =
   | { ok: true; hours: number; from: number; to: number }

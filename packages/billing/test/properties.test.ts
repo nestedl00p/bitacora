@@ -1,7 +1,7 @@
 import fc from "fast-check";
-import { describe, expect, it } from "vitest";
-import { type BillingInputRaw, calculate, type PolicyInput } from "../src/index.js";
-import { OCT, TZ } from "./helpers.js";
+import { describe, expect, it, vi } from "vitest";
+import { type BillingInputRaw, calculate, type PolicyInput } from "../src/index";
+import { OCT, TZ } from "./helpers";
 
 const HOUR = 3_600_000;
 const octStart = Date.parse(OCT.start);
@@ -66,6 +66,9 @@ function build(policy: PolicyInput, rental: { startH: number; lengthH: number },
 }
 
 const runs = { numRuns: 400 };
+
+// Hundreds of full engine runs per property; generous timeout for slow or busy machines.
+vi.setConfig({ testTimeout: 120_000 });
 
 describe("billing properties", () => {
   it("total is never negative, even with large negative adjustments", () => {

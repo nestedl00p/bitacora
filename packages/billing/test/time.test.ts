@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { dateRange, money } from "../src/format.js";
-import { dayMinutes, localDate, normalize, roundCents, subtract } from "../src/time.js";
-import { sv, TZ } from "./helpers.js";
+import { dateRange, money } from "../src/format";
+import { dayMinutes, localDate, normalize, roundCents, subtract } from "../src/time";
+import { sv, TZ } from "./helpers";
 
 const t = (s: string) => Date.parse(sv(s));
 

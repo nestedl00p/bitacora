@@ -1,4 +1,4 @@
-import type { Policy } from "./schema.js";
+import type { Policy } from "./schema";
 
 const ceilTo = (minutes: number, step: number) => Math.ceil(minutes / step) * step;
 

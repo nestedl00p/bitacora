@@ -1,5 +1,5 @@
-import type { DowntimeEvent, Policy } from "./schema.js";
-import { type Interval, toMs } from "./time.js";
+import type { DowntimeEvent, Policy } from "./schema";
+import { type Interval, toMs } from "./time";
 
 export type DowntimeStatus =
   | "credited"
