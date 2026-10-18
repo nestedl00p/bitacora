@@ -101,8 +101,8 @@ export function Importer({
   if (result && "stats" in result) {
     const s = result.stats;
     return (
-      <Card className="space-y-3">
-        <h2 className="font-medium">{t("done")}</h2>
+      <Card className="space-y-3 border-l-4 border-good">
+        <h2 className="text-lg font-bold">{t("done")}</h2>
         <ul className="space-y-1 text-sm">
           <li>{t("result.contracts", { created: s.contracts_created, skipped: s.contracts_skipped })}</li>
           <li>{t("result.customers", { created: s.customers_created, matched: s.customers_matched })}</li>
@@ -125,16 +125,16 @@ export function Importer({
     <div className="space-y-4">
       <Card className="space-y-3">
         <p className="text-sm text-muted">{t("intro")}</p>
-        <label className="block space-y-1">
-          <span className="text-sm text-muted">{t("file")}</span>
+        <label className="block space-y-1.5">
+          <span className="block text-sm font-semibold">{t("file")}</span>
           <input
             type="file"
             accept=".xlsx,.csv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
             onChange={(e) => onFile(e.target.files?.[0])}
-            className="block w-full text-sm file:mr-3 file:rounded-lg file:border file:border-border file:bg-surface file:px-3 file:py-2 file:text-foreground"
+            className="block w-full text-sm file:mr-3 file:min-h-11 file:rounded-xl file:border-2 file:border-border-strong/60 file:bg-surface file:px-4 file:font-semibold file:text-foreground"
           />
         </label>
-        <a href="/plantilla-importacion.csv" download className="inline-block text-sm text-accent underline">
+        <a href="/plantilla-importacion.csv" download className="inline-flex min-h-10 items-center text-sm font-semibold text-accent underline">
           {t("template")}
         </a>
         <ErrorText>{readError}</ErrorText>
@@ -144,7 +144,7 @@ export function Importer({
         <>
           <Card className="space-y-3">
             <div>
-              <h2 className="font-medium">{t("mapping")}</h2>
+              <h2 className="text-base font-bold">{t("mapping")}</h2>
               <p className="text-sm text-muted">{t("sheet", { name: sheet.name, count: sheet.rows.length })}</p>
               <p className="text-sm text-muted">{t("mappingHint")}</p>
             </div>
@@ -168,7 +168,7 @@ export function Importer({
           </Card>
 
           <Card className="space-y-3">
-            <h2 className="font-medium">{t("options")}</h2>
+            <h2 className="text-base font-bold">{t("options")}</h2>
             <Select label={t("dateOrder")} value={dateOrder} onChange={(e) => setDateOrder(e.target.value as DateOrder)}>
               <option value="dmy">{t("dmy")}</option>
               <option value="mdy">{t("mdy")}</option>
@@ -188,7 +188,7 @@ export function Importer({
           ) : (
             plan && (
               <Card className="space-y-3">
-                <h2 className="font-medium">{t("preview")}</h2>
+                <h2 className="text-base font-bold">{t("preview")}</h2>
                 <p className="font-medium">
                   {t("summary", {
                     contracts: plan.payload.contracts.length,
@@ -229,7 +229,7 @@ export function Importer({
                             </p>
                           )}
                           {r.issues.map((i, k) => (
-                            <p key={k} className={i.level === "error" ? "text-red-700 dark:text-red-400" : "text-amber-700 dark:text-amber-400"}>
+                            <p key={k} className={`font-medium ${i.level === "error" ? "text-bad" : "text-warn"}`}>
                               {t(`issues.${i.code}`, { detail: i.detail ?? "" })}
                             </p>
                           ))}

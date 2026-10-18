@@ -52,7 +52,7 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
   return (
     <Card className="space-y-3">
       <div>
-        <h2 className="font-medium">{title}</h2>
+        <h2 className="text-base font-bold">{title}</h2>
         {hint && <p className="text-sm text-muted">{hint}</p>}
       </div>
       {children}
@@ -146,7 +146,7 @@ export function PolicyEditor({
     set("extras", policy.extras.map((x, j) => (j === i ? { ...x, ...patch } : x)));
 
   return (
-    <form action={action} className="space-y-4 pb-16">
+    <form action={action} className="space-y-4 pb-20">
       {policyId && <input type="hidden" name="policyId" value={policyId} />}
       <input type="hidden" name="config" value={valid ? JSON.stringify(valid) : ""} />
       {readOnly && <Notice tone="info">{t("readOnly")}</Notice>}
@@ -159,9 +159,9 @@ export function PolicyEditor({
                 key={p.id}
                 type="button"
                 onClick={() => applyPreset(p.id)}
-                className="rounded-lg border border-border p-3 text-left hover:border-accent"
+                className="min-h-16 rounded-xl border-2 border-border p-3.5 text-left hover:border-accent hover:bg-accent-soft/40 active:scale-[0.99]"
               >
-                <p className="font-medium">{p.name_es}</p>
+                <p className="font-semibold">{p.name_es}</p>
                 <p className="text-sm text-muted">{p.description_es}</p>
               </button>
             ))}
@@ -233,7 +233,7 @@ export function PolicyEditor({
                   type="button"
                   aria-pressed={on}
                   onClick={() => toggleWeekday(d)}
-                  className={`rounded-lg border px-3 py-2 text-sm ${on ? "border-accent bg-accent/10 text-accent" : "border-border text-muted"}`}
+                  className={`min-h-11 min-w-11 rounded-xl border-2 px-3 text-sm font-semibold ${on ? "border-accent bg-accent-soft text-accent" : "border-border text-muted hover:border-border-strong"}`}
                 >
                   {weekdayNames[d]}
                 </button>
@@ -287,7 +287,7 @@ export function PolicyEditor({
             </Select>
           </div>
           <div>
-            <p className="text-sm text-muted">{t("reasonsCredited")}</p>
+            <p className="text-sm font-semibold">{t("reasonsCredited")}</p>
             {REASON_CODES.map((r) => (
               <Checkbox
                 key={r}
@@ -359,8 +359,8 @@ export function PolicyEditor({
         </Section>
       </fieldset>
 
-      <Card id="preview" className="space-y-3">
-        <h2 className="font-medium">{t("preview")}</h2>
+      <Card id="preview" className="scroll-mt-4 space-y-3 border-l-4 border-accent">
+        <h2 className="text-base font-bold">{t("preview")}</h2>
         <p className="text-sm text-muted">
           {t("previewSample", { start: start.split("-").reverse().join("/"), days: sample.days, downtimeDays: sample.downtimeDays })}
         </p>
@@ -408,10 +408,10 @@ export function PolicyEditor({
       {preview && (
         <a
           href="#preview"
-          className="fixed inset-x-0 bottom-16 z-10 mx-auto flex max-w-3xl justify-between border-t border-border bg-surface/95 px-4 py-2 text-sm backdrop-blur md:bottom-0"
+          className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 mx-auto flex max-w-3xl items-center justify-between border-t-2 border-border bg-surface/95 px-4 py-2.5 text-sm backdrop-blur md:bottom-0"
         >
-          <span className="text-muted">{t("preview")}</span>
-          <span className="font-semibold">{money(preview.totalCents)}</span>
+          <span className="font-semibold text-muted">{t("preview")}</span>
+          <span className="text-lg font-bold tabular-nums">{money(preview.totalCents)}</span>
         </a>
       )}
     </form>

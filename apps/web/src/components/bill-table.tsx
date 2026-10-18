@@ -20,7 +20,7 @@ export function BillTable({ result, labels }: { result: BillingResult; labels: B
           {result.lines.map((l, i) => (
             <li key={i} className="flex justify-between gap-3 py-2 text-sm">
               <span className={l.amountCents === 0 ? "text-muted" : ""}>{l.explanation_es}</span>
-              <span className={`shrink-0 tabular-nums ${l.amountCents < 0 ? "text-emerald-700 dark:text-emerald-400" : ""}`}>
+              <span className={`shrink-0 font-medium tabular-nums ${l.amountCents < 0 ? "text-good" : ""}`}>
                 {money(l.amountCents)}
               </span>
             </li>
@@ -36,9 +36,9 @@ export function BillTable({ result, labels }: { result: BillingResult; labels: B
           <dt className="text-muted">{labels.tax}</dt>
           <dd className="tabular-nums">{money(result.taxCents)}</dd>
         </div>
-        <div className="flex justify-between text-base font-semibold">
+        <div className="mt-1 flex items-baseline justify-between border-t-2 border-foreground pt-2 text-base font-bold">
           <dt>{labels.total}</dt>
-          <dd className="tabular-nums">{money(result.totalCents)}</dd>
+          <dd className="text-xl tabular-nums">{money(result.totalCents)}</dd>
         </div>
       </dl>
       {result.warnings.length > 0 && (

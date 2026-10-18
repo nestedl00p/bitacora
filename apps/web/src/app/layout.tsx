@@ -11,7 +11,13 @@ export const metadata: Metadata = {
   description: "Alquiler de maquinaria, paros y cobros en un solo lugar",
 };
 
-export const viewport: Viewport = { themeColor: "#b45309" };
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#1c1917" },
+  ],
+  viewportFit: "cover",
+};
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const locale = await getLocale();

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { ActionButton } from "@/components/action-button";
-import { Badge, Card, Field, LinkButton, PageTitle, SectionTitle } from "@/components/ui";
+import { Badge, Card, Chevron, Field, LinkButton, PageTitle, SectionTitle } from "@/components/ui";
 import { formatDate } from "@/lib/format";
 import { requireMembership, requireUser } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
@@ -36,32 +36,31 @@ export default async function SettingsPage() {
       <PageTitle>{t("title")}</PageTitle>
       <div className="space-y-4">
         <Card className="space-y-1">
-          <h2 className="font-medium">{t("org")}</h2>
-          <p>{m.orgName}</p>
+          <SectionTitle>{t("org")}</SectionTitle>
+          <p className="text-lg font-bold">{m.orgName}</p>
           <p className="text-sm text-muted">
             {t("timezone")}: {m.timezone}
           </p>
         </Card>
 
         <Card className="space-y-1">
-          <h2 className="font-medium">
-            {t("plan")}: {m.plan.name}
-          </h2>
+          <SectionTitle>{t("plan")}</SectionTitle>
+          <p className="text-lg font-bold">{m.plan.name}</p>
           <p className="text-sm">{t("machinesUsed", { used: machines.count ?? 0, max: limit(m.plan.maxMachines) })}</p>
           <p className="text-sm">{t("usersUsed", { used: members.data?.length ?? 0, max: limit(m.plan.maxUsers) })}</p>
         </Card>
 
         <Card>
-          <h2 className="font-medium">{t("members")}</h2>
+          <SectionTitle>{t("members")}</SectionTitle>
           <p className="mb-2 text-sm text-muted">{t("pinIntro")}</p>
           <ul className="divide-y divide-border">
             {members.data?.map((member) => {
               const self = member.user_id === user.id;
               return (
-                <li key={member.user_id} className="space-y-1 py-2">
+                <li key={member.user_id} className="space-y-1 py-3">
                   <div className="flex items-center justify-between gap-2">
-                    <span>
-                      {member.display_name ?? "—"} {self && <span className="text-sm text-muted">{t("you")}</span>}
+                    <span className="font-semibold">
+                      {member.display_name ?? "—"} {self && <span className="text-sm font-normal text-muted">{t("you")}</span>}
                     </span>
                     <Badge>{t(`roles.${member.role}`)}</Badge>
                   </div>
@@ -69,8 +68,13 @@ export default async function SettingsPage() {
                     {member.pin_set_at ? t("pinSet", { date: formatDate(member.pin_set_at, m.timezone) }) : t("pinMissing")}
                   </p>
                   {(self || m.role === "owner") && (
-                    <details>
-                      <summary className="cursor-pointer text-sm text-accent">{member.pin_set_at ? t("changePin") : t("setPin")}</summary>
+                    <details className="group">
+                      <summary className="inline-flex min-h-10 cursor-pointer list-none items-center gap-1 text-sm font-semibold text-accent hover:underline [&::-webkit-details-marker]:hidden">
+                        {member.pin_set_at ? t("changePin") : t("setPin")}
+                        <span aria-hidden className="transition-transform group-open:rotate-180">
+                          ▾
+                        </span>
+                      </summary>
                       <div className="mt-2 flex flex-wrap items-start gap-3">
                         <ActionButton action={setPin.bind(null, member.user_id)} label={tc("save")} variant="primary">
                           <Field
@@ -102,14 +106,17 @@ export default async function SettingsPage() {
           <ul className="divide-y divide-border">
             {policies.data?.map((p) => (
               <li key={p.id}>
-                <Link href={`/ajustes/politicas/${p.id}`} className="flex items-center justify-between gap-2 py-2 hover:text-accent">
-                  <span>
+                <Link href={`/ajustes/politicas/${p.id}`} className="flex min-h-12 items-center justify-between gap-2 py-2 hover:text-accent">
+                  <span className="font-semibold">
                     {p.name}{" "}
-                    <span className="text-sm text-muted">
+                    <span className="text-sm font-normal text-muted">
                       · {t("version", { version: p.billing_policy_versions?.version ?? 1 })}
                     </span>
                   </span>
-                  {org.data?.default_policy_id === p.id && <Badge tone="good">{t("default")}</Badge>}
+                  <span className="flex items-center gap-2">
+                    {org.data?.default_policy_id === p.id && <Badge tone="good">{t("default")}</Badge>}
+                    <Chevron className="size-5 text-muted/60" />
+                  </span>
                 </Link>
               </li>
             ))}
@@ -117,7 +124,7 @@ export default async function SettingsPage() {
         </Card>
 
         <Card>
-          <h2 className="font-medium">{t("holidays")}</h2>
+          <SectionTitle>{t("holidays")}</SectionTitle>
           <p className="text-sm text-muted">{t("holidaysCount", { count: holidays.count ?? 0 })}</p>
         </Card>
       </div>

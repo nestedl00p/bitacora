@@ -85,7 +85,7 @@ export function ContractForm({
       </Card>
 
       <Card className="space-y-4">
-        <h2 className="font-medium">{t("machines")}</h2>
+        <h2 className="text-base font-bold">{t("machines")}</h2>
         {lines.map((l, i) => (
           <div key={l.key} className="space-y-3 border-b border-border pb-4 last:border-0 last:pb-0">
             <div className="flex items-end gap-2">

@@ -43,15 +43,18 @@ export default async function ContractsPage({ searchParams }: { searchParams: Pr
       >
         {t("title")}
       </PageTitle>
-      <nav className="mb-4 flex gap-1 overflow-x-auto" aria-label={t("title")}>
+      <nav className="-mx-4 mb-4 flex gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none]" aria-label={t("title")}>
         {TABS.map((s, i) => (
           <Link
             key={s}
             href={s === "active" ? "/contratos" : `/contratos?estado=${s}`}
             aria-current={s === tab ? "page" : undefined}
-            className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-sm ${s === tab ? "bg-accent/10 font-medium text-accent" : "text-muted"}`}
+            className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border-2 px-3.5 text-sm font-semibold ${
+              s === tab ? "border-foreground bg-foreground text-background" : "border-border bg-surface text-muted hover:border-border-strong hover:text-foreground"
+            }`}
           >
-            {t(`tabs.${s}`)} <span className="tabular-nums">({counts[i]?.count ?? 0})</span>
+            {t(`tabs.${s}`)}
+            <span className={`rounded-full px-1.5 text-xs tabular-nums ${s === tab ? "bg-background/20" : "bg-neutral-soft"}`}>{counts[i]?.count ?? 0}</span>
           </Link>
         ))}
       </nav>

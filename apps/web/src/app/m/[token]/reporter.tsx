@@ -171,13 +171,18 @@ export function Reporter({ token, initial, renderedAt }: { token: string; initia
   const retiredMachine = machine.status === "retired";
 
   return (
-    <main className="mx-auto min-h-dvh max-w-md space-y-4 px-4 py-5">
+    <main className="mx-auto min-h-dvh max-w-md space-y-4 px-4 pb-8 pt-5">
       <header className="space-y-1">
-        <p className="text-sm text-muted">{machine.org}</p>
-        <h1 className="text-2xl font-bold">{machine.name}</h1>
+        <p className="text-sm font-semibold uppercase tracking-wider text-muted">{machine.org}</p>
+        <h1 className="text-3xl font-bold tracking-tight">{machine.name}</h1>
         <p className="text-sm text-muted">{[machine.category, machine.serial].filter(Boolean).join(" · ")}</p>
-        <p className="text-sm">{machine.customer ? t("withCustomer", { customer: machine.customer }) : t("inYard")}</p>
-        {!online && <p className="text-sm text-amber-700 dark:text-amber-400">{t("offline", { time: fmt(new Date(fetchedAt).toISOString()) })}</p>}
+        <p className="text-sm font-medium">{machine.customer ? t("withCustomer", { customer: machine.customer }) : t("inYard")}</p>
+        {!online && (
+          <p className="inline-flex items-center gap-2 rounded-lg bg-warn-soft px-2.5 py-1 text-sm font-semibold text-warn">
+            <span aria-hidden className="size-2 rounded-full bg-current" />
+            {t("offline", { time: fmt(new Date(fetchedAt).toISOString()) })}
+          </p>
+        )}
       </header>
 
       <StatusBanner machine={machine} latest={latest} isDown={isDown} fmt={fmt} />
@@ -185,23 +190,19 @@ export function Reporter({ token, initial, renderedAt }: { token: string; initia
       {notice && (
         <div
           role="status"
-          className={`space-y-2 rounded-xl p-4 ${
-            notice.tone === "good"
-              ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300"
-              : notice.tone === "warn"
-                ? "bg-amber-500/15 text-amber-800 dark:text-amber-300"
-                : "bg-red-500/15 text-red-800 dark:text-red-300"
+          className={`space-y-2 rounded-2xl border-l-4 p-4 font-medium ${
+            notice.tone === "good" ? "border-good bg-good-soft text-good" : notice.tone === "warn" ? "border-warn bg-warn-soft text-warn" : "border-bad bg-bad-soft text-bad"
           }`}
         >
           <p>{notice.text}</p>
-          <button className="text-sm font-medium underline" onClick={() => setNotice(null)}>
+          <button className="min-h-10 text-sm font-semibold underline" onClick={() => setNotice(null)}>
             {t("done")}
           </button>
         </div>
       )}
 
       {retiredMachine ? (
-        <p className="rounded-xl bg-stone-500/10 p-4">{t("retired")}</p>
+        <p className="rounded-2xl bg-neutral-soft p-4 font-medium">{t("retired")}</p>
       ) : step === null ? (
         <div className="grid gap-3">
           <BigButton tone="down" emphasized={!isDown} onClick={() => start("down")}>
@@ -243,9 +244,12 @@ function StatusBanner({
     });
   const label = latest ? t(`kinds.${latest.kind}`) : tf(machine.status);
   return (
-    <div className={`rounded-xl border p-4 ${isDown ? "border-red-500/40 bg-red-500/10" : "border-border bg-surface"}`}>
-      <p className="text-lg font-semibold">{label}</p>
-      {detail && <p className="text-sm">{detail}</p>}
+    <div className={`flex items-start gap-3 rounded-2xl border-2 p-4 ${isDown ? "border-bad bg-bad-soft" : "border-good bg-good-soft"}`}>
+      <span aria-hidden className={`mt-1.5 size-3.5 shrink-0 rounded-full ${isDown ? "bg-bad-strong" : "bg-good-strong"}`} />
+      <div className="min-w-0">
+        <p className={`text-xl font-bold ${isDown ? "text-bad" : "text-good"}`}>{label}</p>
+        {detail && <p className="text-sm font-medium">{detail}</p>}
+      </div>
     </div>
   );
 }
@@ -254,13 +258,13 @@ function BigButton({ tone, emphasized, onClick, children }: { tone: "down" | "up
   const colors =
     tone === "down"
       ? emphasized
-        ? "bg-red-600 text-white"
-        : "border-2 border-red-600/50 text-red-700 dark:text-red-400"
+        ? "bg-bad-strong text-white shadow-lg shadow-bad-strong/30"
+        : "border-[3px] border-bad/60 bg-surface text-bad"
       : emphasized
-        ? "bg-emerald-600 text-white"
-        : "border-2 border-emerald-600/50 text-emerald-700 dark:text-emerald-400";
+        ? "bg-good-strong text-white shadow-lg shadow-good-strong/30"
+        : "border-[3px] border-good/60 bg-surface text-good";
   return (
-    <button type="button" onClick={onClick} className={`min-h-24 rounded-2xl px-4 text-xl font-bold ${colors}`}>
+    <button type="button" onClick={onClick} className={`min-h-28 rounded-2xl px-4 text-2xl font-bold active:scale-[0.98] ${colors}`}>
       {children}
     </button>
   );
@@ -317,8 +321,8 @@ function ReportForm({
   }
 
   return (
-    <form onSubmit={handle} className="space-y-4 rounded-xl border border-border bg-surface p-4">
-      <h2 className="text-lg font-semibold">{kind === "down" ? t("downTitle") : t("upTitle")}</h2>
+    <form onSubmit={handle} className={`space-y-4 rounded-2xl border-2 bg-surface p-4 shadow-card ${kind === "down" ? "border-bad/40" : "border-good/40"}`}>
+      <h2 className={`text-xl font-bold ${kind === "down" ? "text-bad" : "text-good"}`}>{kind === "down" ? t("downTitle") : t("upTitle")}</h2>
 
       {kind === "down" && (
         <fieldset className="grid grid-cols-2 gap-2">
@@ -326,7 +330,7 @@ function ReportForm({
           {REASON_CODES.map((code) => (
             <label
               key={code}
-              className="flex min-h-16 cursor-pointer items-center justify-center rounded-xl border border-border p-3 text-center font-medium has-[:checked]:border-accent has-[:checked]:bg-accent/10 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent/40"
+              className="flex min-h-16 cursor-pointer items-center justify-center rounded-xl border-2 border-border p-3 text-center font-semibold has-[:checked]:border-accent has-[:checked]:bg-accent-soft has-[:checked]:text-accent has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-accent/30"
             >
               <input type="radio" name="reason" value={code} className="sr-only" />
               {reasonLabel(code)}
@@ -336,7 +340,7 @@ function ReportForm({
       )}
 
       <fieldset className="space-y-2">
-        <legend className="text-sm text-muted">{t("when")}</legend>
+        <legend className="mb-1.5 text-sm font-semibold">{t("when")}</legend>
         <div className="grid grid-cols-2 gap-2">
           {[false, true].map((v) => (
             <button
@@ -344,15 +348,15 @@ function ReportForm({
               type="button"
               aria-pressed={earlier === v}
               onClick={() => setEarlier(v)}
-              className={`rounded-lg border px-3 py-2.5 font-medium ${earlier === v ? "border-accent bg-accent/10" : "border-border"}`}
+              className={`min-h-12 rounded-xl border-2 px-3 font-semibold ${earlier === v ? "border-accent bg-accent-soft text-accent" : "border-border text-muted"}`}
             >
               {v ? t("earlier") : t("now")}
             </button>
           ))}
         </div>
         {earlier && (
-          <label className="block space-y-1">
-            <span className="text-sm text-muted">{kind === "down" ? t("whenDown") : t("whenUp")}</span>
+          <label className="block space-y-1.5">
+            <span className="block text-sm font-semibold">{kind === "down" ? t("whenDown") : t("whenUp")}</span>
             <input
               type="datetime-local"
               name="when"
@@ -360,7 +364,7 @@ function ReportForm({
               max={localInput(now)}
               min={localInput(now - MAX_AGE_MS)}
               defaultValue={localInput(now - 3_600_000)}
-              className="w-full rounded-lg border border-border bg-surface px-3 py-2.5"
+              className="min-h-12 w-full rounded-xl border border-border-strong/70 bg-surface px-3.5 py-2.5 text-base outline-none focus:border-accent focus:ring-4 focus:ring-accent/20"
             />
           </label>
         )}
@@ -369,15 +373,21 @@ function ReportForm({
       {kind === "down" && (
         <>
           <TextArea label={t("note")} name="notes" maxLength={1000} placeholder={t("notePlaceholder")} />
-          <label className="block space-y-1">
-            <span className="text-sm text-muted">{t("photo")}</span>
-            <input type="file" name="photo" accept="image/*" capture="environment" className="block w-full text-sm" />
+          <label className="block space-y-1.5">
+            <span className="block text-sm font-semibold">{t("photo")}</span>
+            <input
+              type="file"
+              name="photo"
+              accept="image/*"
+              capture="environment"
+              className="block w-full text-sm file:mr-3 file:min-h-11 file:rounded-xl file:border-2 file:border-border-strong/60 file:bg-surface file:px-4 file:font-semibold file:text-foreground"
+            />
           </label>
         </>
       )}
 
-      <label className="block space-y-1">
-        <span className="text-sm text-muted">{t("pin")}</span>
+      <label className="block space-y-1.5">
+        <span className="block text-sm font-semibold">{t("pin")}</span>
         <input
           type="password"
           name="pin"
@@ -386,7 +396,7 @@ function ReportForm({
           pattern="\d{4,6}"
           maxLength={6}
           required
-          className="w-full rounded-lg border border-border bg-surface px-3 py-3 text-center text-2xl tracking-[0.5em]"
+          className="min-h-14 w-full rounded-xl border border-border-strong/70 bg-surface px-3 py-3 text-center text-3xl font-bold tracking-[0.5em] outline-none focus:border-accent focus:ring-4 focus:ring-accent/20"
         />
         <span className="block text-xs text-muted">{t("pinHint")}</span>
       </label>
@@ -396,7 +406,7 @@ function ReportForm({
         <button
           type="submit"
           disabled={pending}
-          className={`w-full rounded-lg px-4 py-3.5 text-lg font-semibold text-white disabled:opacity-60 ${kind === "down" ? "bg-red-600" : "bg-emerald-600"}`}
+          className={`min-h-14 w-full rounded-xl px-4 text-lg font-bold text-white active:scale-[0.98] disabled:opacity-60 ${kind === "down" ? "bg-bad-strong" : "bg-good-strong"}`}
         >
           {pending ? t("sending") : kind === "down" ? t("sendDown") : t("sendUp")}
         </button>
@@ -423,10 +433,10 @@ function PendingList({
 }) {
   const t = useTranslations("qr");
   return (
-    <section className="space-y-2 rounded-xl border border-amber-500/40 bg-amber-500/5 p-4">
+    <section className="space-y-2 rounded-2xl border-l-4 border-warn bg-warn-soft/60 p-4">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="font-medium">{t("pending", { count: queue.length })}</h2>
-        <button type="button" onClick={onRetry} className="text-sm font-medium text-accent underline">
+        <h2 className="font-bold text-warn">{t("pending", { count: queue.length })}</h2>
+        <button type="button" onClick={onRetry} className="min-h-10 text-sm font-semibold text-accent underline">
           {t("retry")}
         </button>
       </div>
@@ -434,7 +444,7 @@ function PendingList({
         {queue.map((r) => (
           <li key={r.id} className="space-y-2 py-2 text-sm">
             <p>{t("pendingItem", { kind: t(`kinds.${r.kind}`), machine: r.machineName, time: fmt(r.at) })}</p>
-            {r.error && <p className={isFinalError(r.error) ? "text-red-700 dark:text-red-400" : "text-muted"}>{t(`errors.${r.error}`)}</p>}
+            {r.error && <p className={isFinalError(r.error) ? "font-medium text-bad" : "text-muted"}>{t(`errors.${r.error}`)}</p>}
             {r.error && isFinalError(r.error) && <FixRow report={r} onFix={onFix} onDiscard={onDiscard} />}
           </li>
         ))}
@@ -458,7 +468,7 @@ function FixRow({ report, onFix, onDiscard }: { report: QueuedReport; onFix: (r:
             value={pin}
             onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
             aria-label={t("pin")}
-            className="w-28 rounded-lg border border-border bg-surface px-3 py-1.5 text-center tracking-widest"
+            className="min-h-11 w-28 rounded-xl border border-border-strong/70 bg-surface px-3 text-center font-semibold tracking-widest outline-none focus:border-accent focus:ring-4 focus:ring-accent/20"
           />
           <Button type="button" small disabled={!/^\d{4,6}$/.test(pin)} onClick={() => void onFix(report, pin)}>
             {t("fixPin")}
