@@ -11,7 +11,7 @@ export type ContractMachineRow = Pick<
   "machine_id" | "slot" | "on_rent_at" | "off_rent_at" | "rate_overrides" | "policy_snapshot"
 > & { machines: { name: string } | null };
 export type DowntimeRow = Pick<Tables<"downtime_events">, "id" | "machine_id" | "started_at" | "ended_at" | "reason_code" | "customer_status">;
-export type ReadingRow = Pick<Tables<"usage_readings">, "machine_id" | "read_at" | "hour_meter">;
+export type ReadingRow = Pick<Tables<"usage_readings">, "machine_id" | "read_at" | "hour_meter" | "kind">;
 export type ExtraRow = Pick<Tables<"extras">, "id" | "code" | "label" | "unit" | "quantity" | "unit_price_cents" | "machine_id" | "charged_at">;
 
 export interface BillingSources {
@@ -52,7 +52,12 @@ export function toBillingInput(s: BillingSources): BillingInputRaw {
       reasonCode: e.reason_code,
       customerStatus: e.customer_status,
     })),
-    readings: s.readings.map((r) => ({ machineId: r.machine_id, readAt: r.read_at, hourMeter: Number(r.hour_meter) })),
+    readings: s.readings.map((r) => ({
+      machineId: r.machine_id,
+      readAt: r.read_at,
+      hourMeter: Number(r.hour_meter),
+      kind: r.kind,
+    })),
     extras: s.extras.map((x) => ({
       id: x.id,
       code: x.code,
@@ -89,7 +94,7 @@ export async function loadBillingInput(
       .select("machine_id, slot, on_rent_at, off_rent_at, rate_overrides, policy_snapshot, machines(name)")
       .eq("contract_id", contractId)
       .order("on_rent_at"),
-    db.from("usage_readings").select("machine_id, read_at, hour_meter").eq("contract_id", contractId).order("read_at"),
+    db.from("usage_readings").select("machine_id, read_at, hour_meter, kind").eq("contract_id", contractId).order("read_at"),
     db.from("extras").select("id, code, label, unit, quantity, unit_price_cents, machine_id, charged_at").eq("contract_id", contractId),
     db.from("holidays").select("date").eq("org_id", orgId),
   ]);

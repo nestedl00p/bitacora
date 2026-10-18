@@ -10,12 +10,20 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const t = await getTranslations("auth");
   const supabase = await createClient();
   // Same filter as the attention page, so the tab badge matches what's listed there.
-  const { count: attention } = await supabase
-    .from("downtime_events")
-    .select("id", { count: "exact", head: true })
-    .eq("org_id", m.orgId)
-    .or("ended_at.is.null,customer_status.neq.confirmed");
-  const badges = { attention: attention ?? 0 };
+  const [{ count: downtime }, { count: flagged }] = await Promise.all([
+    supabase
+      .from("downtime_events")
+      .select("id", { count: "exact", head: true })
+      .eq("org_id", m.orgId)
+      .or("ended_at.is.null,customer_status.neq.confirmed"),
+    supabase
+      .from("usage_readings")
+      .select("id", { count: "exact", head: true })
+      .eq("org_id", m.orgId)
+      .overlaps("flags", ["decreased", "impossible_jump", "off_shift_use", "photo_mismatch"])
+      .is("reviewed_at", null),
+  ]);
+  const badges = { attention: (downtime ?? 0) + (flagged ?? 0) };
 
   return (
     <div className="min-h-dvh pb-24 md:pb-10">

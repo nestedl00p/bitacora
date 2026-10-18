@@ -4,7 +4,6 @@
 --   owner@otra.test                    → Otra Empresa (Básico)
 -- Password for all three: demo-password-123
 -- QR reporter PINs (Alquileres Demo): Carlos 1470, Mario 2580
--- QR reporter PINs (Alquileres Demo): Carlos 1470, Mario 2580
 
 -- ── Users ─────────────────────────────────────────────────────────────────────
 insert into auth.users (
@@ -37,18 +36,12 @@ insert into public.org_members (org_id, user_id, role, display_name) values
   ('a1000000-0000-4000-a000-000000000001', 'a0000000-0000-4000-a000-000000000002', 'staff', 'Mario'),
   ('b1000000-0000-4000-a000-000000000001', 'b0000000-0000-4000-a000-000000000001', 'owner', 'Ana');
 
--- Staff PINs for the QR reporter (hashes live in private.member_pins).
+-- QR reporter PINs (hashes live in private.member_pins).
 insert into private.member_pins (org_id, user_id, pin_hash) values
   ('a1000000-0000-4000-a000-000000000001', 'a0000000-0000-4000-a000-000000000001', extensions.crypt('1470', extensions.gen_salt('bf', 8))),
   ('a1000000-0000-4000-a000-000000000001', 'a0000000-0000-4000-a000-000000000002', extensions.crypt('2580', extensions.gen_salt('bf', 8)));
 update public.org_members set pin_set_at = now()
 where org_id = 'a1000000-0000-4000-a000-000000000001';
-
--- QR reporter PINs (the hashes live in private.member_pins).
-insert into private.member_pins (org_id, user_id, pin_hash) values
-  ('a1000000-0000-4000-a000-000000000001', 'a0000000-0000-4000-a000-000000000001', extensions.crypt('1470', extensions.gen_salt('bf', 8))),
-  ('a1000000-0000-4000-a000-000000000001', 'a0000000-0000-4000-a000-000000000002', extensions.crypt('2580', extensions.gen_salt('bf', 8)));
-update public.org_members set pin_set_at = now() where org_id = 'a1000000-0000-4000-a000-000000000001';
 
 select private.seed_sv_holidays('a1000000-0000-4000-a000-000000000001');
 select private.seed_sv_holidays('b1000000-0000-4000-a000-000000000001');
@@ -117,10 +110,22 @@ insert into public.downtime_events (org_id, machine_id, contract_id, started_at,
   ('b1000000-0000-4000-a000-000000000001', 'b5000000-0000-4000-a000-000000000001', 'b7000000-0000-4000-a000-000000000001',
    '2026-10-08 10:00-06', '2026-10-08 18:00-06', 'repair', null, 'dashboard', 'confirmed', null);
 
-insert into public.usage_readings (org_id, machine_id, contract_id, read_at, hour_meter) values
-  ('a1000000-0000-4000-a000-000000000001', 'a5000000-0000-4000-a000-000000000001', 'a7000000-0000-4000-a000-000000000001', '2026-10-05 08:00-06', 4210.0),
-  ('a1000000-0000-4000-a000-000000000001', 'a5000000-0000-4000-a000-000000000001', 'a7000000-0000-4000-a000-000000000001', '2026-10-14 17:00-06', 4262.5),
-  ('b1000000-0000-4000-a000-000000000001', 'b5000000-0000-4000-a000-000000000001', 'b7000000-0000-4000-a000-000000000001', '2026-10-01 08:00-06', 900.0);
+insert into public.usage_readings (org_id, machine_id, contract_id, kind, read_at, hour_meter, source) values
+  ('a1000000-0000-4000-a000-000000000001', 'a5000000-0000-4000-a000-000000000001', 'a7000000-0000-4000-a000-000000000001', 'shift_start', '2026-10-05 08:00-06', 4210.0, 'dashboard'),
+  ('a1000000-0000-4000-a000-000000000001', 'a5000000-0000-4000-a000-000000000001', 'a7000000-0000-4000-a000-000000000001', 'shift_end', '2026-10-05 17:00-06', 4218.0, 'qr'),
+  ('a1000000-0000-4000-a000-000000000001', 'a5000000-0000-4000-a000-000000000001', 'a7000000-0000-4000-a000-000000000001', 'shift_start', '2026-10-14 07:00-06', 4254.0, 'qr'),
+  ('a1000000-0000-4000-a000-000000000001', 'a5000000-0000-4000-a000-000000000001', 'a7000000-0000-4000-a000-000000000001', 'shift_end', '2026-10-14 17:00-06', 4262.5, 'qr'),
+  ('a1000000-0000-4000-a000-000000000001', 'a5000000-0000-4000-a000-000000000002', null, 'manual', '2026-10-10 08:00-06', 2100.0, 'dashboard'),
+  ('a1000000-0000-4000-a000-000000000001', 'a5000000-0000-4000-a000-000000000002', null, 'manual', '2026-10-10 09:00-06', 2095.0, 'dashboard'),
+  ('b1000000-0000-4000-a000-000000000001', 'b5000000-0000-4000-a000-000000000001', 'b7000000-0000-4000-a000-000000000001', 'shift_start', '2026-10-01 08:00-06', 900.0, 'dashboard');
+
+insert into public.maintenance_events (org_id, machine_id, schedule_id, performed_at, hour_meter, notes, recorded_by) values
+  ('a1000000-0000-4000-a000-000000000001', 'a5000000-0000-4000-a000-000000000001',
+    (select id from public.maintenance_schedules where category_id = 'a4000000-0000-4000-a000-000000000001'),
+    '2026-09-01 09:00-06', 4020.0, 'Servicio 250 h en patio', 'a0000000-0000-4000-a000-000000000002'),
+  ('b1000000-0000-4000-a000-000000000001', 'b5000000-0000-4000-a000-000000000001',
+    (select id from public.maintenance_schedules where category_id = 'b4000000-0000-4000-a000-000000000001'),
+    '2026-08-15 09:00-06', 700.0, 'Servicio 250 h', 'b0000000-0000-4000-a000-000000000001');
 
 insert into public.extras (org_id, contract_id, machine_id, kind, code, label, unit, quantity, unit_price_cents, charged_at) values
   ('a1000000-0000-4000-a000-000000000001', 'a7000000-0000-4000-a000-000000000001', null, 'delivery', 'delivery', 'Entrega en obra', 'flat', 1, 6000, '2026-10-05 08:00-06'),

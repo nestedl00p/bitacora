@@ -121,6 +121,8 @@ export const UsageReadingSchema = z.object({
   machineId: z.string().min(1),
   readAt: Instant,
   hourMeter: z.number().nonnegative(),
+  /** meter_reset starts a new baseline (the meter was replaced). Other kinds are informational. */
+  kind: z.enum(["shift_start", "shift_end", "manual", "meter_reset"]).optional(),
 });
 
 export const ExtraChargeSchema = z.object({

@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 
 const ITEMS = [
   { href: "/flota", key: "fleet", icon: "M3 17h2l2-6h10l2 6h2M7 17a2 2 0 1 0 4 0M13 17a2 2 0 1 0 4 0M9 11V7h5l2 4" },
+  { href: "/mantenimiento", key: "maintenance", icon: "M14 6l4 4-8 8H6v-4l8-8zm1-3 3 3M4 20h4" },
   { href: "/atencion", key: "attention", icon: "M12 9v4m0 4h.01M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" },
   { href: "/contratos", key: "contracts", icon: "M8 3h8l4 4v14H4V3h4m0 6h8M8 13h8M8 17h5" },
   { href: "/cobros", key: "billing", icon: "M3 7h18v10H3zM3 11h18M7 15h3" },

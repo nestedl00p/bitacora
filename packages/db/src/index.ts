@@ -23,6 +23,8 @@ export const ORG_TABLES = [
   "holidays",
   "machine_categories",
   "machines",
+  "maintenance_events",
+  "maintenance_schedules",
   "notifications",
   "org_members",
   "payments",

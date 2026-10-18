@@ -420,7 +420,7 @@ function slotUsage({ ctx, windows }: SlotArgs): { hours: number; detail: string 
       return null;
     }
     hours += u.hours;
-    details.push(`${num(u.from)} → ${num(u.to)}`);
+    details.push(...u.spans.map((s) => `${num(s.from)} → ${num(s.to)}`));
   }
   return { hours, detail: details.join(", ") };
 }

@@ -1,4 +1,4 @@
-import { isFinalError, type ReasonCode, type ReportError, type ReportKind, type ReportResponse } from "./types";
+import { isFinalError, type ReadingKind, type ReasonCode, type ReportError, type ReportKind, type ReportResponse } from "./types";
 
 // Offline queue for the QR reporter. Every report is stored on the device first and then sent,
 // so a report made without signal is never lost: it waits here (IndexedDB in the browser) with
@@ -14,6 +14,8 @@ export interface QueuedReport {
   /** When it happened, by the device clock (ISO). */
   at: string;
   reason?: ReasonCode;
+  readingKind?: ReadingKind;
+  hourMeter?: number;
   notes?: string;
   pin: string;
   photo?: Blob;
@@ -113,6 +115,8 @@ export async function sendReport(report: QueuedReport, fetchImpl: typeof fetch =
   body.set("at", report.at);
   body.set("pin", report.pin);
   if (report.reason) body.set("reason", report.reason);
+  if (report.readingKind) body.set("reading_kind", report.readingKind);
+  if (report.hourMeter !== undefined) body.set("hour_meter", String(report.hourMeter));
   if (report.notes) body.set("notes", report.notes);
   if (report.photo) body.set("photo", report.photo, `foto.${report.photo.type.split("/")[1] ?? "jpg"}`);
 

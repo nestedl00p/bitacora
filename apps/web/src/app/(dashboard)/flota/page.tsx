@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Badge, LinkButton, PageTitle, RowLink } from "@/components/ui";
+import { formatHours } from "@/lib/format";
+import { loadMachineDue } from "@/lib/maintenance-data";
 import { requestTime, requireMembership } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 
@@ -13,17 +15,10 @@ export default async function FleetPage({ searchParams }: { searchParams: Promis
   const showRetired = (await searchParams).retiradas === "1";
   const m = await requireMembership();
   const t = await getTranslations("fleet");
-  const supabase = await createClient();
-  const { data: all } = await supabase
-    .from("machines")
-    .select("id, name, serial, status, machine_categories(name), contract_machines(on_rent_at, off_rent_at, contracts(status, customers(name)))")
-    .eq("org_id", m.orgId)
-    .order("name");
-  const retiredCount = all?.filter((x) => x.status === "retired").length ?? 0;
-  const machines = all?.filter((x) => showRetired || x.status !== "retired");
-  const now = requestTime();
-  const isOnRentNow = (cm: { on_rent_at: string; off_rent_at: string | null }) =>
-    Date.parse(cm.on_rent_at) <= now && (cm.off_rent_at === null || Date.parse(cm.off_rent_at) > now);
+  const tm = await getTranslations("maintenance");
+  const all = await loadMachineDue(await createClient(), m.orgId, m.timezone, requestTime());
+  const retiredCount = all.filter((x) => x.status === "retired").length;
+  const machines = all.filter((x) => showRetired || x.status !== "retired");
 
   return (
     <>
@@ -47,23 +42,33 @@ export default async function FleetPage({ searchParams }: { searchParams: Promis
       {!machines?.length && <p className="text-muted">{t("empty")}</p>}
       <ul className="space-y-2">
         {machines?.map((machine) => {
-          const onRent = machine.contract_machines.find((cm) => isOnRentNow(cm) && cm.contracts?.status === "active");
+          const due = machine.primary;
           return (
             <li key={machine.id}>
               <RowLink href={`/flota/${machine.id}`}>
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <p className="text-base font-semibold">{machine.name}</p>
-                    <p className="truncate text-sm text-muted">
-                      {[machine.machine_categories?.name, machine.serial].filter(Boolean).join(" · ")}
-                    </p>
-                    {onRent?.contracts?.customers && (
+                    <p className="truncate text-sm text-muted">{[machine.categoryName, machine.serial].filter(Boolean).join(" · ")}</p>
+                    {machine.onRentCustomer && (
                       <p className="truncate text-sm">
-                        {t("customer")}: {onRent.contracts.customers.name}
+                        {t("customer")}: {machine.onRentCustomer}
+                      </p>
+                    )}
+                    {machine.hourMeter !== null && (
+                      <p className="text-sm text-muted">
+                        {t("hourMeter", { hours: formatHours(machine.hourMeter) })}
+                        {due && due.status !== "ok" && ` · ${due.remaining <= 0 ? t("dueOverdue", { hours: formatHours(-due.remaining) }) : t("dueSoon", { hours: formatHours(due.remaining) })}`}
+                        {due && due.status === "ok" && ` · ${t("dueIn", { hours: formatHours(due.remaining) })}`}
                       </p>
                     )}
                   </div>
-                  <Badge tone={TONE[machine.status]}>{t(`status.${machine.status}`)}</Badge>
+                  <div className="flex shrink-0 flex-col items-end gap-1">
+                    <Badge tone={TONE[machine.status]}>{t(`status.${machine.status}`)}</Badge>
+                    {due && due.status !== "ok" && (
+                      <Badge tone={due.status === "overdue" ? "bad" : "warn"}>{tm(`status.${due.status}`)}</Badge>
+                    )}
+                  </div>
                 </div>
               </RowLink>
             </li>

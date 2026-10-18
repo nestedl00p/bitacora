@@ -122,6 +122,26 @@ describe("step 6: usage", () => {
     const back = [readings[0]!, { ...readings[1]!, hourMeter: 900 }];
     expect(meterUsage(back, OCT)).toEqual({ ok: false, reason: "decreased" });
   });
+  it("starts a new baseline at a meter_reset and adds hours on both sides", () => {
+    expect(
+      meterUsage(
+        [
+          { machineId: "m", readAt: sv("2026-10-05 07:00"), hourMeter: 5000 },
+          { machineId: "m", readAt: sv("2026-10-06 12:00"), hourMeter: 5010 },
+          { machineId: "m", readAt: sv("2026-10-06 12:05"), hourMeter: 0, kind: "meter_reset" },
+          { machineId: "m", readAt: sv("2026-10-07 17:00"), hourMeter: 8 },
+        ],
+        OCT,
+      ),
+    ).toEqual({
+      ok: true,
+      hours: 18,
+      spans: [
+        { from: 5000, to: 5010 },
+        { from: 0, to: 8 },
+      ],
+    });
+  });
   it("computes the allowance from billed tiers", () => {
     const limits = { hoursPerDay: 8, hoursPerWeek: 40, hoursPerMonth: 160, overtimeMultiplier: 1.5 };
     const tiers = priceMinutes(9 * 1440, tierDefs({ day: 10_000, week: 50_000 }, 7, 28), true).tiers;

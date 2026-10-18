@@ -7,13 +7,15 @@ import { labelSheet } from "../src/lib/qr/labels";
 import { flush, memoryStore, newId, type QueuedReport, retried, retryDelay, sendReport } from "../src/lib/qr/queue";
 import type { ReportResponse } from "../src/lib/qr/types";
 
-const ok = (result: "opened" | "closed" = "opened"): ReportResponse => ({
+const ok = (result: "opened" | "closed" | "recorded" = "opened"): ReportResponse => ({
   ok: true,
   result,
   adjusted: false,
   duplicate: false,
   startedAt: null,
   endedAt: null,
+  hourMeter: null,
+  flags: [],
   machine: null,
 });
 
@@ -114,6 +116,26 @@ describe("offline queue", () => {
     const r = report({ token: "a/b", notes: "Fuga", photo: new Blob(["x"], { type: "image/jpeg" }) });
     expect(await sendReport(r, fetchImpl as unknown as typeof fetch)).toEqual(ok());
     expect(fetchImpl.mock.calls[0]![0]).toBe("/api/qr/a%2Fb");
+
+    const reading = report({
+      kind: "reading",
+      readingKind: "shift_start",
+      hourMeter: 4305.5,
+      reason: undefined,
+      notes: undefined,
+      photo: new Blob(["x"], { type: "image/jpeg" }),
+    });
+    const readingFetch = vi.fn(async (_url: string, init?: RequestInit) => {
+      const body = init!.body as FormData;
+      expect(Object.fromEntries([...body.keys()].map((k) => [k, body.get(k)]))).toMatchObject({
+        kind: "reading",
+        reading_kind: "shift_start",
+        hour_meter: "4305.5",
+      });
+      expect(body.get("photo")).toBeInstanceOf(Blob);
+      return Response.json(ok("recorded"));
+    });
+    expect(await sendReport(reading, readingFetch as unknown as typeof fetch)).toEqual(ok("recorded"));
 
     const offline = vi.fn(async () => {
       throw new TypeError("Failed to fetch");
