@@ -38,7 +38,14 @@ export function dbErrorKey(error: DbError): { key: string; values?: Record<strin
       return { key: "pinWeak" };
     case "pin_taken":
       return { key: "pinTaken" };
+    case "contract_unsigned":
+      return { key: "contractUnsigned" };
+    case "run_not_draft":
+      return { key: "runNotDraft" };
+    case "payment_run":
+      return { key: "paymentRun" };
   }
+  if (error.message.includes("billing_runs_no_overlap")) return { key: "runOverlap" };
   if (error.message.includes("downtime_one_open_per_machine")) return { key: "downtimeOpen" };
   if (error.message.includes("downtime_no_overlap")) return { key: "downtimeOverlap" };
   switch (error.code) {

@@ -21,6 +21,12 @@ export type Database = {
       foreignKeyName: "adjustments_org_id_billing_run_id_fkey"
       columns: ["org_id","billing_run_id"]
 isOneToOne: false
+      referencedRelation: "billing_run_balances"
+      referencedColumns: ["org_id","billing_run_id"]
+    },{
+      foreignKeyName: "adjustments_org_id_billing_run_id_fkey"
+      columns: ["org_id","billing_run_id"]
+isOneToOne: false
       referencedRelation: "billing_runs"
       referencedColumns: ["org_id","id"]
     }
@@ -93,17 +99,23 @@ isOneToOne: false
                   ]
                 },"billing_runs": {
                   Row: {
-                    "contract_id": string,"created_at": string,"due_on": string | null,"engine_version": string,"id": string,"input": NonNullable<Json>,"issued_at": string | null,"org_id": string,"period_end": string,"period_start": string,"result": NonNullable<Json>,"status": Database["public"]['Enums']["billing_run_status"],"total_cents": number,"void_reason": string | null,"voided_at": string | null
+                    "contract_id": string,"created_at": string,"due_on": string | null,"engine_version": string,"id": string,"input": NonNullable<Json>,"issued_at": string | null,"number": number | null,"org_id": string,"period_end": string,"period_start": string,"result": NonNullable<Json>,"status": Database["public"]['Enums']["billing_run_status"],"total_cents": number,"void_reason": string | null,"voided_at": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "contract_id": string,"created_at"?: string,"due_on"?: string | null,"engine_version": string,"id"?: string,"input": NonNullable<Json>,"issued_at"?: string | null,"org_id": string,"period_end": string,"period_start": string,"result": NonNullable<Json>,"status"?: Database["public"]['Enums']["billing_run_status"],"total_cents": number,"void_reason"?: string | null,"voided_at"?: string | null
+                    "contract_id": string,"created_at"?: string,"due_on"?: string | null,"engine_version": string,"id"?: string,"input": NonNullable<Json>,"issued_at"?: string | null,"number"?: number | null,"org_id": string,"period_end": string,"period_start": string,"result": NonNullable<Json>,"status"?: Database["public"]['Enums']["billing_run_status"],"total_cents": number,"void_reason"?: string | null,"voided_at"?: string | null
                   }
                   Update: {
-                    "contract_id"?: string,"created_at"?: string,"due_on"?: string | null,"engine_version"?: string,"id"?: string,"input"?: NonNullable<Json>,"issued_at"?: string | null,"org_id"?: string,"period_end"?: string,"period_start"?: string,"result"?: NonNullable<Json>,"status"?: Database["public"]['Enums']["billing_run_status"],"total_cents"?: number,"void_reason"?: string | null,"voided_at"?: string | null
+                    "contract_id"?: string,"created_at"?: string,"due_on"?: string | null,"engine_version"?: string,"id"?: string,"input"?: NonNullable<Json>,"issued_at"?: string | null,"number"?: number | null,"org_id"?: string,"period_end"?: string,"period_start"?: string,"result"?: NonNullable<Json>,"status"?: Database["public"]['Enums']["billing_run_status"],"total_cents"?: number,"void_reason"?: string | null,"voided_at"?: string | null
                   }
                   Relationships: [
                     {
+      foreignKeyName: "billing_runs_org_id_contract_id_fkey"
+      columns: ["org_id","contract_id"]
+isOneToOne: false
+      referencedRelation: "contract_balances"
+      referencedColumns: ["org_id","contract_id"]
+    },{
       foreignKeyName: "billing_runs_org_id_contract_id_fkey"
       columns: ["org_id","contract_id"]
 isOneToOne: false
@@ -124,6 +136,12 @@ isOneToOne: false
                   }
                   Relationships: [
                     {
+      foreignKeyName: "contract_machines_org_id_contract_id_fkey"
+      columns: ["org_id","contract_id"]
+isOneToOne: false
+      referencedRelation: "contract_balances"
+      referencedColumns: ["org_id","contract_id"]
+    },{
       foreignKeyName: "contract_machines_org_id_contract_id_fkey"
       columns: ["org_id","contract_id"]
 isOneToOne: false
@@ -205,6 +223,12 @@ isOneToOne: false
       foreignKeyName: "downtime_events_org_id_contract_id_fkey"
       columns: ["org_id","contract_id"]
 isOneToOne: false
+      referencedRelation: "contract_balances"
+      referencedColumns: ["org_id","contract_id"]
+    },{
+      foreignKeyName: "downtime_events_org_id_contract_id_fkey"
+      columns: ["org_id","contract_id"]
+isOneToOne: false
       referencedRelation: "contracts"
       referencedColumns: ["org_id","id"]
     },{
@@ -228,6 +252,12 @@ isOneToOne: false
                   }
                   Relationships: [
                     {
+      foreignKeyName: "extras_org_id_contract_id_fkey"
+      columns: ["org_id","contract_id"]
+isOneToOne: false
+      referencedRelation: "contract_balances"
+      referencedColumns: ["org_id","contract_id"]
+    },{
       foreignKeyName: "extras_org_id_contract_id_fkey"
       columns: ["org_id","contract_id"]
 isOneToOne: false
@@ -459,8 +489,20 @@ isOneToOne: false
       foreignKeyName: "payments_org_id_billing_run_id_fkey"
       columns: ["org_id","billing_run_id"]
 isOneToOne: false
+      referencedRelation: "billing_run_balances"
+      referencedColumns: ["org_id","billing_run_id"]
+    },{
+      foreignKeyName: "payments_org_id_billing_run_id_fkey"
+      columns: ["org_id","billing_run_id"]
+isOneToOne: false
       referencedRelation: "billing_runs"
       referencedColumns: ["org_id","id"]
+    },{
+      foreignKeyName: "payments_org_id_contract_id_fkey"
+      columns: ["org_id","contract_id"]
+isOneToOne: false
+      referencedRelation: "contract_balances"
+      referencedColumns: ["org_id","contract_id"]
     },{
       foreignKeyName: "payments_org_id_contract_id_fkey"
       columns: ["org_id","contract_id"]
@@ -499,6 +541,12 @@ isOneToOne: false
       foreignKeyName: "usage_readings_org_id_contract_id_fkey"
       columns: ["org_id","contract_id"]
 isOneToOne: false
+      referencedRelation: "contract_balances"
+      referencedColumns: ["org_id","contract_id"]
+    },{
+      foreignKeyName: "usage_readings_org_id_contract_id_fkey"
+      columns: ["org_id","contract_id"]
+isOneToOne: false
       referencedRelation: "contracts"
       referencedColumns: ["org_id","id"]
     },{
@@ -512,7 +560,41 @@ isOneToOne: false
                 }
           }
           Views: {
-            "latest_readings": {
+            "billing_run_balances": {
+                  Row: {
+                    "billing_run_id": string | null,"contract_id": string | null,"due_on": string | null,"org_id": string | null,"outstanding_cents": number | null,"paid_cents": number | null,"total_cents": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "billing_runs_org_id_contract_id_fkey"
+      columns: ["org_id","contract_id"]
+isOneToOne: false
+      referencedRelation: "contract_balances"
+      referencedColumns: ["org_id","contract_id"]
+    },{
+      foreignKeyName: "billing_runs_org_id_contract_id_fkey"
+      columns: ["org_id","contract_id"]
+isOneToOne: false
+      referencedRelation: "contracts"
+      referencedColumns: ["org_id","id"]
+    }
+                  ]
+                },"contract_balances": {
+                  Row: {
+                    "balance_cents": number | null,"billed_cents": number | null,"contract_id": string | null,"org_id": string | null,"paid_cents": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "contracts_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "orgs"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"latest_readings": {
                   Row: {
                     "flags": (string)[] | null,"hour_meter": number | null,"id": string | null,"kind": Database["public"]['Enums']["reading_kind"] | null,"machine_id": string | null,"org_id": string | null,"photo_path": string | null,"read_at": string | null
                   }
@@ -573,6 +655,9 @@ isOneToOne: false
                            },
 "import_schedule":
 { Args: { "p": Json,"p_org": string }; Returns: Json
+                           },
+"issue_billing_run":
+{ Args: { "p_due_on": string,"p_run": string }; Returns: number
                            },
 "meter_points":
 { Args: { "p_machine"?: string,"p_org": string,"p_since": string }; Returns: {

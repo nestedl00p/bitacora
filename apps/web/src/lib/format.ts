@@ -46,3 +46,8 @@ export function formatDuration(ms: number): string {
   if (h > 0) return min > 0 ? `${h} h ${min} min` : `${h} h`;
   return `${min} min`;
 }
+
+/** A calendar date ("YYYY-MM-DD") as "12 oct 2026". Noon UTC keeps it on the same day in any American time zone. */
+export function formatLocalDate(date: string, timeZone: string): string {
+  return formatDate(`${date}T12:00:00Z`, timeZone);
+}

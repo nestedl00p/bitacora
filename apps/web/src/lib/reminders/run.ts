@@ -60,7 +60,7 @@ export async function loadReminderInput(db: Db, org: OrgInfo, now: number): Prom
     fetchAll((from, to) =>
       db
         .from("billing_runs")
-        .select("id, due_on, total_cents, period_start, period_end, contracts(reference, customers(name, phone_whatsapp)), payments(amount_cents)")
+        .select("id, due_on, period_start, period_end, contracts(reference, customers(name, phone_whatsapp))")
         .eq("org_id", org.id)
         .eq("status", "issued")
         .lt("due_on", today)
@@ -123,6 +123,14 @@ export async function loadReminderInput(db: Db, org: OrgInfo, now: number): Prom
     prompts.set(p.related_id, list);
   }
 
+  // What is still owed on each overdue run (payments without a run count toward the oldest debts).
+  const outstanding = new Map<string, number>();
+  for (const ids of chunks(runs.map((r) => r.id))) {
+    for (const b of check(await db.from("billing_run_balances").select("billing_run_id, outstanding_cents").in("billing_run_id", ids))) {
+      outstanding.set(b.billing_run_id!, b.outstanding_cents ?? 0);
+    }
+  }
+
   // Hour-based contracts that have been on rent since before today, with no reading this month.
   const monthStart = wallToIso(monthBounds(today).from, "00:00", tz);
   const hourly = contracts.filter(
@@ -158,7 +166,7 @@ export async function loadReminderInput(db: Db, org: OrgInfo, now: number): Prom
       customer: r.contracts?.customers?.name ?? "",
       phone: r.contracts?.customers?.phone_whatsapp ?? null,
       dueOn: r.due_on!,
-      outstandingCents: r.total_cents - r.payments.reduce((s, p) => s + p.amount_cents, 0),
+      outstandingCents: outstanding.get(r.id) ?? 0,
       periodStart: r.period_start,
       periodEnd: r.period_end,
       reference: r.contracts?.reference ?? null,

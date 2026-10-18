@@ -1,4 +1,5 @@
 import { PDFDocument, type PDFFont, type PDFPage, rgb, StandardFonts } from "pdf-lib";
+import { printable } from "../pdf";
 import { qrMatrix, reporterUrl } from "./code";
 
 export interface LabelMachine {
@@ -23,12 +24,6 @@ const QR_SIZE = 156; // points, including the 4-module quiet zone (about 5.5 cm)
 const QUIET = 4;
 const INK = rgb(0.1, 0.1, 0.1);
 const GREY = rgb(0.4, 0.4, 0.4);
-
-/** Text the standard PDF font can draw: anything outside WinAnsi becomes "?". */
-function printable(font: PDFFont, text: string): string {
-  const supported = new Set(font.getCharacterSet());
-  return [...text.normalize("NFC")].map((ch) => (supported.has(ch.codePointAt(0)!) ? ch : "?")).join("");
-}
 
 /** Shrinks the font, then truncates with an ellipsis, until the text fits the width. */
 function fit(font: PDFFont, text: string, maxWidth: number, size: number, minSize: number): { text: string; size: number } {

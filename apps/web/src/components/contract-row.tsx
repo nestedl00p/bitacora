@@ -1,3 +1,4 @@
+import { money } from "@bitacora/billing";
 import { getTranslations } from "next-intl/server";
 import { formatDate, formatEndDate } from "@/lib/format";
 import { Badge, RowLink, type Tone } from "./ui";
@@ -15,7 +16,8 @@ export interface ContractSummary {
   contract_machines: { machines: { name: string } | null }[];
 }
 
-export async function ContractRow({ contract: c, timezone }: { contract: ContractSummary; timezone: string }) {
+/** `balanceCents`: issued bills minus payments (negative is credit); left out where it doesn't apply. */
+export async function ContractRow({ contract: c, timezone, balanceCents }: { contract: ContractSummary; timezone: string; balanceCents?: number }) {
   const t = await getTranslations("contracts");
   const machines = [...new Set(c.contract_machines.map((cm) => cm.machines?.name).filter(Boolean))];
   return (
@@ -32,7 +34,14 @@ export async function ContractRow({ contract: c, timezone }: { contract: Contrac
           </p>
           <p className="truncate text-sm">{machines.join(", ")}</p>
         </div>
-        <Badge tone={TONE[c.status]}>{t(`statusBadge.${c.status}`)}</Badge>
+        <div className="flex shrink-0 flex-col items-end gap-1">
+          <Badge tone={TONE[c.status]}>{t(`statusBadge.${c.status}`)}</Badge>
+          {!!balanceCents && (
+            <p className={`text-xs font-semibold tabular-nums ${balanceCents > 0 ? "" : "text-good"}`}>
+              {balanceCents > 0 ? t("balance", { amount: money(balanceCents) }) : t("credit", { amount: money(-balanceCents) })}
+            </p>
+          )}
+        </div>
       </div>
     </RowLink>
   );

@@ -27,6 +27,10 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
     .order("start_at", { referencedTable: "contracts", ascending: false })
     .maybeSingle();
   if (!customer) notFound();
+  const { data: balances } = customer.contracts.length
+    ? await supabase.from("contract_balances").select("contract_id, balance_cents").in("contract_id", customer.contracts.map((c) => c.id))
+    : { data: [] };
+  const balance = new Map((balances ?? []).map((b) => [b.contract_id!, b.balance_cents ?? 0]));
 
   return (
     <>
@@ -40,7 +44,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
           <ul className="space-y-2">
             {customer.contracts.map((c) => (
               <li key={c.id}>
-                <ContractRow contract={c} timezone={m.timezone} />
+                <ContractRow contract={c} timezone={m.timezone} balanceCents={balance.get(c.id)} />
               </li>
             ))}
           </ul>

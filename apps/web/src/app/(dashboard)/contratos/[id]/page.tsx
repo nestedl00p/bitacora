@@ -6,12 +6,17 @@ import { getTranslations } from "next-intl/server";
 import { ActionButton } from "@/components/action-button";
 import { BillTable, billLabels } from "@/components/bill-table";
 import { DowntimeRow } from "@/components/downtime-row";
-import { Badge, Button, Card, Disclosure, Field, Notice, PageTitle, SectionTitle, type Tone } from "@/components/ui";
+import { PaymentFields } from "@/components/payment-fields";
+import { RunRow } from "@/components/run-row";
+import { Badge, Button, Card, Disclosure, Field, Notice, PageTitle, SectionTitle, Select, type Tone } from "@/components/ui";
 import { draftBill } from "@/lib/billing/draft";
+import { defaultPeriod } from "@/lib/billing/period";
+import { loadRunSummaries } from "@/lib/billing/run-data";
 import { formatDate, formatMoment } from "@/lib/format";
 import { requestTime, requireMembership } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
-import { isLocalDate, isoToLocalDate, isoToLocalInput, monthBounds, todayLocal } from "@/lib/time";
+import { addDays, isLocalDate, isoToLocalInput, todayLocal } from "@/lib/time";
+import { createRun, deletePayment, recordPayment } from "../../cobros/actions";
 import {
   addExtra,
   addMachine,
@@ -27,17 +32,6 @@ export const metadata: Metadata = { title: "Contrato" };
 
 const TONE: Record<string, Tone> = { active: "good", draft: "warn", closed: "neutral", cancelled: "neutral" };
 
-/** The draft bill's default period: the month around today (or the contract's first or last month), clipped to the contract. */
-function defaultPeriod(startIso: string, endIso: string | null, tz: string): { from: string; to: string } {
-  const today = todayLocal(tz);
-  const start = isoToLocalDate(startIso, tz);
-  // The contract's last billable local date: the day before an end at midnight.
-  const last = endIso ? isoToLocalDate(new Date(Date.parse(endIso) - 1).toISOString(), tz) : null;
-  const anchor = today < start ? start : last && today > last ? last : today;
-  const month = monthBounds(anchor);
-  return { from: month.from < start ? start : month.from, to: last && month.to > last ? last : month.to };
-}
-
 export default async function ContractPage({
   params,
   searchParams,
@@ -52,6 +46,7 @@ export default async function ContractPage({
   const tx = await getTranslations("contracts.extras");
   const tc = await getTranslations("common");
   const td = await getTranslations("downtime");
+  const tr = await getTranslations("billing");
   const supabase = await createClient();
 
   const { data: c } = await supabase
@@ -71,10 +66,15 @@ export default async function ContractPage({
   const nowInput = isoToLocalInput(new Date(now).toISOString(), m.timezone);
   const onRentNow = c.contract_machines.filter((cm) => cm.off_rent_at === null || Date.parse(cm.off_rent_at) > now);
 
-  const period = defaultPeriod(c.start_at, c.end_at, m.timezone);
+  const today = todayLocal(m.timezone, new Date(now));
+  const runs = await loadRunSummaries(supabase, m.orgId, m.timezone, today, c.id);
+  // By default the bill starts after the last day already billed, so it can be saved as a draft.
+  const billedThrough = runs.filter((r) => r.status !== "void").reduce((last, r) => (r.to > last ? r.to : last), "");
+  const period = defaultPeriod(c.start_at, c.end_at, m.timezone, billedThrough && billedThrough >= today ? addDays(billedThrough, 1) : today);
+  if (billedThrough >= period.from && billedThrough < period.to) period.from = addDays(billedThrough, 1);
   const from = isLocalDate(query.desde) ? query.desde : period.from;
   const to = isLocalDate(query.hasta) && query.hasta >= from ? query.hasta : from > period.to ? from : period.to;
-  const [bill, { data: available }, { data: downtime }] = await Promise.all([
+  const [bill, { data: available }, { data: downtime }, { data: payments }, { data: balance }] = await Promise.all([
     draftBill(supabase, m.orgId, c.id, from, to, m.timezone),
     open
       ? supabase.from("machines").select("id, name, status").eq("org_id", m.orgId).neq("status", "retired").order("name")
@@ -84,7 +84,16 @@ export default async function ContractPage({
       .select("id, started_at, ended_at, reason_code, customer_status, source, notes, machines(name)")
       .eq("contract_id", c.id)
       .order("started_at", { ascending: false }),
+    supabase
+      .from("payments")
+      .select("id, amount_cents, method, paid_at, reference, billing_runs(number, status)")
+      .eq("contract_id", c.id)
+      .order("paid_at", { ascending: false }),
+    supabase.from("contract_balances").select("billed_cents, paid_cents, balance_cents").eq("contract_id", c.id).maybeSingle(),
   ]);
+  const owner = m.role === "owner";
+  const signed = c.status === "active" || c.status === "closed";
+  const owedRuns = runs.filter((r) => r.state === "pending" || r.state === "overdue");
 
   const rateText = (r: unknown) =>
     Object.entries((r ?? {}) as Record<string, number>)
@@ -234,7 +243,86 @@ export default async function ContractPage({
               <BillTable result={bill.result} labels={billLabels(tb, bill.result)} />
             )}
             <p className="text-xs text-muted">{tb("note")}</p>
+            {owner && signed && !("error" in bill) && (
+              <ActionButton action={createRun.bind(null, c.id)} label={tr("account.saveDraft")} variant="primary">
+                <input type="hidden" name="desde" value={from} />
+                <input type="hidden" name="hasta" value={to} />
+              </ActionButton>
+            )}
           </Card>
+        </section>
+
+        <section id="cobros">
+          <SectionTitle>{tr("account.title")}</SectionTitle>
+          {balance && runs.some((r) => r.status === "issued") && (
+            <Card className="mb-2">
+              <dl className="grid grid-cols-3 gap-2 text-sm">
+                <div>
+                  <dt className="text-muted">{tr("account.billed")}</dt>
+                  <dd className="font-semibold tabular-nums">{money(balance.billed_cents ?? 0)}</dd>
+                </div>
+                <div>
+                  <dt className="text-muted">{tr("account.paid")}</dt>
+                  <dd className="font-semibold tabular-nums">{money(balance.paid_cents ?? 0)}</dd>
+                </div>
+                <div>
+                  <dt className="text-muted">{(balance.balance_cents ?? 0) < 0 ? tr("account.credit") : tr("account.balance")}</dt>
+                  <dd className={`text-base font-bold tabular-nums ${(balance.balance_cents ?? 0) > 0 ? "" : "text-good"}`}>
+                    {money(Math.abs(balance.balance_cents ?? 0))}
+                  </dd>
+                </div>
+              </dl>
+            </Card>
+          )}
+          {runs.length === 0 && <p className="text-sm text-muted">{tr("account.none")}</p>}
+          <ul className="space-y-2">
+            {runs.map((r) => (
+              <li key={r.id}>
+                <RunRow run={r} timezone={m.timezone} showCustomer={false} />
+              </li>
+            ))}
+          </ul>
+
+          <h3 className="mb-1 mt-4 text-sm font-semibold">{tr("payments.title")}</h3>
+          {!payments?.length && <p className="text-sm text-muted">{tr("payments.empty")}</p>}
+          <ul className="divide-y divide-border">
+            {payments?.map((p) => (
+              <li key={p.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
+                <div>
+                  <p className="font-medium">
+                    {formatDate(p.paid_at, m.timezone)} · {tr(`payments.methods.${p.method}`)}
+                    {p.reference && <span className="font-normal text-muted"> · {p.reference}</span>}
+                  </p>
+                  <p className="text-muted">
+                    {!p.billing_runs
+                      ? tr("payments.unassigned")
+                      : p.billing_runs.status === "void"
+                        ? tr("payments.toVoidRun", { number: p.billing_runs.number ?? 0 })
+                        : tr("payments.toRun", { number: p.billing_runs.number ?? 0 })}
+                  </p>
+                </div>
+                <span className="flex items-center gap-3">
+                  <span className="font-medium tabular-nums">{money(p.amount_cents)}</span>
+                  {owner && <ActionButton action={deletePayment.bind(null, p.id)} label={tc("remove")} confirm={tc("confirmDelete")} />}
+                </span>
+              </li>
+            ))}
+          </ul>
+          {owner && signed && (
+            <Disclosure summary={tr("payments.record")} className="mt-2">
+              <ActionButton action={recordPayment.bind(null, c.id)} label={tr("payments.record")} variant="primary">
+                <Select label={tr("payments.run")} name="runId" defaultValue={owedRuns.at(-1)?.id ?? ""}>
+                  {owedRuns.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {tr("number", { number: r.number ?? 0 })} · {tr("outstandingAmount", { amount: money(r.outstandingCents) })}
+                    </option>
+                  ))}
+                  <option value="">{tr("payments.runNone")}</option>
+                </Select>
+                <PaymentFields today={today} />
+              </ActionButton>
+            </Disclosure>
+          )}
         </section>
 
         {c.status === "draft" && (

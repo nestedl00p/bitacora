@@ -46,6 +46,9 @@ export type DbRuleHint =
   | "end_before_on_rent"
   | "pin_format"
   | "pin_weak"
-  | "pin_taken";
+  | "pin_taken"
+  | "contract_unsigned"
+  | "run_not_draft"
+  | "payment_run";
 
-export { loadBillingInput, toBillingInput, type BillingSources } from "./billing";
+export { type AdjustmentRow, loadBillingInput, toBillingInput, type BillingSources } from "./billing";
