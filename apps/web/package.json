@@ -13,6 +13,8 @@
   "dependencies": {
     "@bitacora/billing": "*",
     "@bitacora/db": "*",
+    "@bitacora/maintenance": "*",
+    "@bitacora/photo-reader": "*",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.118.0",
     "date-fns-tz": "^3.2.0",

@@ -27,6 +27,7 @@
   },
   "nav": {
     "fleet": "Flota",
+    "maintenance": "Mantenimiento",
     "attention": "Atención",
     "contracts": "Contratos",
     "billing": "Cobros",
@@ -97,7 +98,11 @@
     "showRetired": "Mostrar retiradas ({count})",
     "onContract": "En contrato con {customer}",
     "qr": "Código QR",
-    "qrHint": "Pega la etiqueta en la máquina. Al escanearla, el personal reporta si se detiene o vuelve a operar, con su PIN y sin iniciar sesión.",
+    "hourMeter": "Horómetro {hours}",
+    "dueIn": "{hours} para el servicio",
+    "dueOverdue": "Servicio vencido ({hours})",
+    "dueSoon": "Servicio próximo ({hours})",
+    "qrHint": "Pega la etiqueta en la máquina. Al escanearla, el personal reporta paros y lecturas de horómetro, con su PIN y sin iniciar sesión.",
     "labelPdf": "Etiqueta (PDF)",
     "labelsPdf": "Etiquetas QR",
     "openReporter": "Abrir página de reporte",
@@ -370,6 +375,7 @@
       "parts": "Espera de repuestos",
       "customer_damage": "Daño del cliente",
       "weather": "Clima",
+      "maintenance": "Mantenimiento",
       "other": "Otro"
     },
     "requireConfirmation": "Solo descontar paros que el cliente confirmó",
@@ -400,11 +406,84 @@
     "openDowntime": "Paros abiertos",
     "pendingConfirmation": "Paros sin confirmar",
     "disputed": "Paros en disputa",
+    "overdueService": "Mantenimiento vencido",
+    "dueSoonService": "Mantenimiento próximo",
+    "flaggedReadings": "Lecturas por revisar",
+    "missingStart": "Sin lectura de inicio de jornada",
+    "missingEnd": "Sin lectura de fin de jornada",
     "allClear": "Nada pendiente."
   },
   "billing": {
     "title": "Cobros",
     "comingSoon": "Las corridas de cobro y los pagos llegan en la fase 6."
+  },
+  "maintenance": {
+    "title": "Mantenimiento",
+    "empty": "No hay máquinas con horómetro todavía.",
+    "status": {
+      "ok": "Al día",
+      "due_soon": "Próximo",
+      "overdue": "Vencido"
+    },
+    "remaining": "{hours} h restantes",
+    "overdueBy": "Vencido por {hours} h",
+    "eta": "≈ {days, plural, one {# día} other {# días}}",
+    "current": "Horómetro {hours}",
+    "nextDue": "Próximo a las {hours} h",
+    "noMeter": "Sin lecturas de horómetro",
+    "record": "Registrar servicio",
+    "performedAt": "Fecha del servicio",
+    "hourMeter": "Horómetro al servir",
+    "schedule": "Servicio",
+    "cost": "Costo (US$)",
+    "notes": "Notas",
+    "photo": "Foto",
+    "alsoDowntime": "La máquina estuvo detenida por este servicio (se registra un paro)",
+    "downFrom": "Se detuvo",
+    "downTo": "Volvió a operar",
+    "schedules": "Programas de servicio",
+    "interval": "Cada (horas)",
+    "dueSoonHours": "Avisar cuando falten (horas)",
+    "active": "Activo",
+    "newSchedule": "Otro programa",
+    "scopeCategory": "Toda la categoría",
+    "scopeMachine": "Solo esta máquina",
+    "log": "Historial de servicios",
+    "logEmpty": "Sin servicios registrados.",
+    "saved": "Servicio registrado. El contador se reinició."
+  },
+  "readings": {
+    "title": "Lecturas de horómetro",
+    "empty": "Sin lecturas todavía.",
+    "new": "Registrar lectura",
+    "kind": "Tipo",
+    "hourMeter": "Horómetro",
+    "at": "Hora",
+    "photo": "Foto del tablero",
+    "photoAlt": "Tablero de {machine} a las {hours} h",
+    "notes": "Notas",
+    "flags": "Marcas",
+    "flag": {
+      "decreased": "El horómetro bajó",
+      "impossible_jump": "Más horas que el tiempo transcurrido",
+      "off_shift_use": "Corrió fuera de jornada",
+      "photo_mismatch": "No coincide con la foto"
+    },
+    "review": "Marcar como revisada",
+    "reviewed": "Revisada",
+    "needsReview": "Requiere atención",
+    "edit": "Corregir lectura",
+    "delete": "Borrar lectura",
+    "photoCheck": "Lectura de la foto: {hours} ({confidence})",
+    "unverified": "La foto no se pudo leer con confianza.",
+    "warningLights": "Luces encendidas: {lights}",
+    "fuel": "Combustible ≈ {pct}%",
+    "sources": {
+      "qr": "QR",
+      "dashboard": "Panel",
+      "whatsapp": "WhatsApp",
+      "import": "Importación"
+    }
   },
   "settings": {
     "title": "Ajustes",
@@ -424,7 +503,11 @@
     "version": "versión {version}",
     "holidays": "Feriados",
     "holidaysCount": "{count} feriados registrados",
-    "pinIntro": "Cada persona usa su PIN para reportar paros desde el código QR de la máquina, sin iniciar sesión.",
+    "photoCheck": "Verificar horómetro con la foto",
+    "photoCheckHint": "Claude lee el horómetro de la foto y avisa si no coincide con lo escrito. Déjalo apagado hasta pasar la prueba de exactitud con fotos reales de tus máquinas (90 % correctas, como máximo 2 % de lecturas confiadas y erróneas).",
+    "photoCheckOn": "Activada: las fotos de lecturas se revisan al llegar.",
+    "photoCheckOff": "Apagada.",
+    "pinIntro": "Cada persona usa su PIN para reportar paros y lecturas de horómetro desde el código QR de la máquina, sin iniciar sesión.",
     "you": "(tú)",
     "pinSet": "PIN asignado el {date}",
     "pinMissing": "Sin PIN: no puede reportar desde el QR.",
@@ -444,6 +527,7 @@
       "parts": "Espera de repuestos",
       "customer_damage": "Daño del cliente",
       "weather": "Clima",
+      "maintenance": "Mantenimiento",
       "other": "Otro"
     },
     "sources": {
@@ -476,7 +560,7 @@
     "edit": "Editar",
     "delete": "Borrar paro",
     "confirmation": "Confirmación del cliente",
-    "confirmationHint": "El cliente la responderá por WhatsApp (fase 5). Cámbiala si te confirmó por otro medio.",
+    "confirmationHint": "El cliente la responderá por WhatsApp (fase 6). Cámbiala si te confirmó por otro medio.",
     "ownerOnlyConfirmation": "Solo el dueño puede cambiar la confirmación del cliente.",
     "resetNote": "Si cambias las horas o la causa, el paro vuelve a quedar sin confirmar.",
     "reportedBy": "Lo reportó {name} por {source} · recibido el {date}",
@@ -513,6 +597,24 @@
     "withCustomer": "En obra con {customer}",
     "inYard": "Sin contrato activo",
     "downSince": "Desde {date} · {reason}",
+    "lastHours": "Horómetro {hours}",
+    "reading": "Lectura de horómetro",
+    "readingTitle": "¿Qué marca el horómetro?",
+    "readingKinds": {
+      "shift_start": "Inicio de jornada",
+      "shift_end": "Fin de jornada",
+      "manual": "Manual",
+      "meter_reset": "Cambio de horómetro"
+    },
+    "hourMeter": "Horómetro",
+    "lastHoursHint": "Última lectura: {hours}",
+    "warnLower": "Este valor es menor que la última lectura. Si el horómetro se cambió, regístralo como cambio de horómetro desde la oficina. Si envías así, quedará marcado para revisión.",
+    "warnJump": "Subió más de 24 h respecto a la última lectura. Revisa el número; si está bien, igual se guarda y se marca para revisión.",
+    "whenRead": "Hora de la lectura",
+    "photoRequiredLabel": "Foto del tablero",
+    "photoRequired": "La foto del tablero es obligatoria en las lecturas de inicio y fin de jornada.",
+    "badMeter": "Escribe el número del horómetro.",
+    "sendReading": "Guardar lectura",
     "down": "Máquina detenida",
     "up": "Máquina operando",
     "downTitle": "¿Por qué se detuvo?",
@@ -536,6 +638,7 @@
     "pickReason": "Elige la causa.",
     "badPinFormat": "El PIN son 4 a 6 dígitos.",
     "results": {
+      "recorded": "Lectura {hours} registrada. Gracias.",
       "opened": "Paro registrado. Gracias.",
       "closed": "Listo: la máquina quedó operando.",
       "already_open": "Esta máquina ya tenía un paro abierto desde {date}. No se registró otro.",
@@ -561,7 +664,8 @@
     "pendingItem": "{kind} · {machine} · {time}",
     "kinds": {
       "down": "Detenida",
-      "up": "Operando"
+      "up": "Operando",
+      "reading": "Horómetro"
     },
     "pendingStatus": "Reporte guardado en este teléfono, pendiente de envío",
     "retry": "Reintentar ahora",
@@ -569,7 +673,7 @@
     "discard": "Descartar",
     "confirmDiscard": "¿Descartar este reporte? No se enviará.",
     "labels": {
-      "hint": "Escanea para reportar si la máquina se detiene"
+      "hint": "Escanea para reportar paros y lecturas de horómetro"
     }
   }
 }

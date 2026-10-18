@@ -31,6 +31,11 @@ export function formatMoment(iso: string, timeZone: string, kind: "start" | "end
   return kind === "end" ? formatEndDate(iso, timeZone) : formatDate(iso, timeZone);
 }
 
+/** Hour-meter value with a thin space before the unit: "4,210.5 h". */
+export function formatHours(hours: number): string {
+  return `${hours.toLocaleString("en-US", { maximumFractionDigits: 1 })} h`;
+}
+
 /** How long something lasted, as people say it: "45 min", "3 h 20 min", "2 d 6 h". */
 export function formatDuration(ms: number): string {
   const minutes = Math.max(0, Math.round(ms / 60_000));

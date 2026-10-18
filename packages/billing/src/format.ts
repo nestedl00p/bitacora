@@ -65,6 +65,7 @@ const REASONS: Record<Lang, Record<string, string>> = {
     parts: "espera de repuestos",
     customer_damage: "daño del cliente",
     weather: "clima",
+    maintenance: "mantenimiento",
     other: "otro",
   },
   en: {
@@ -72,6 +73,7 @@ const REASONS: Record<Lang, Record<string, string>> = {
     parts: "waiting for parts",
     customer_damage: "customer damage",
     weather: "weather",
+    maintenance: "maintenance",
     other: "other",
   },
 };

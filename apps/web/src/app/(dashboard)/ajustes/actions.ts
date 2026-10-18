@@ -17,6 +17,16 @@ export async function setPin(userId: string, _: ActionState, form: FormData): Pr
   return { ok: true };
 }
 
+export async function setPhotoCheck(on: boolean, _state: ActionState, _form: FormData): Promise<ActionState> {
+  const m = await requireMembership();
+  if (m.role !== "owner") return failure("errors.forbidden");
+  const supabase = await createClient();
+  const { error } = await supabase.from("orgs").update({ photo_check: on }).eq("id", m.orgId);
+  if (error) return dbFailure(error);
+  revalidatePath("/ajustes");
+  return { ok: true };
+}
+
 export async function removePin(userId: string): Promise<ActionState> {
   const m = await requireMembership();
   const supabase = await createClient();

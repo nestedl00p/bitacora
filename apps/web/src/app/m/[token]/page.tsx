@@ -6,7 +6,7 @@ import { requestTime } from "@/lib/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Reporter } from "./reporter";
 
-export const metadata: Metadata = { title: "Reportar paro", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Reportar", robots: { index: false, follow: false } };
 
 /** The page a machine's QR label opens: report it down or back up with a staff PIN. No login. */
 export default async function ReporterPage({ params }: { params: Promise<{ token: string }> }) {

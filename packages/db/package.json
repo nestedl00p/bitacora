@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@bitacora/billing": "*",
+    "@bitacora/maintenance": "*",
     "@supabase/supabase-js": "^2.118.0"
   }
 }

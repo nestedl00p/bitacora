@@ -129,6 +129,62 @@ describe("golden fixtures", () => {
     expect(amounts(r)).toEqual([["usage", 31_250]]);
   });
 
+  it("hour-based contract fed by daily start/end pairs", async () => {
+    const r = await golden(
+      "15-hourly-daily-pairs",
+      input({
+        policy: policy({ rates: { hour: 2_500 }, minimum: { unit: "hour", value: 4 }, rounding: "prorate" }),
+        machines: [{ machineId: "m1", name: "Retro 3", onRentAt: sv("2026-10-05 00:00"), offRentAt: sv("2026-10-08 00:00") }],
+        readings: [
+          { machineId: "m1", readAt: sv("2026-10-05 07:00"), hourMeter: 1000, kind: "shift_start" },
+          { machineId: "m1", readAt: sv("2026-10-05 17:00"), hourMeter: 1008, kind: "shift_end" },
+          { machineId: "m1", readAt: sv("2026-10-06 07:00"), hourMeter: 1008, kind: "shift_start" },
+          { machineId: "m1", readAt: sv("2026-10-06 17:00"), hourMeter: 1016, kind: "shift_end" },
+          { machineId: "m1", readAt: sv("2026-10-07 07:00"), hourMeter: 1016, kind: "shift_start" },
+          { machineId: "m1", readAt: sv("2026-10-07 17:00"), hourMeter: 1024, kind: "shift_end" },
+        ],
+      }),
+    );
+    expect(amounts(r)).toEqual([["usage", 60_000]]);
+    expect(r.lines[0]!.explanation_es).toContain("1000 → 1024");
+  });
+
+  it("hour-based contract includes hours the machine ran off-shift", async () => {
+    const r = await golden(
+      "16-hourly-off-shift-gap",
+      input({
+        policy: policy({ rates: { hour: 2_500 }, minimum: { unit: "hour", value: 4 }, rounding: "prorate" }),
+        machines: [{ machineId: "m1", name: "Retro 3", onRentAt: sv("2026-10-05 00:00"), offRentAt: sv("2026-10-07 00:00") }],
+        readings: [
+          { machineId: "m1", readAt: sv("2026-10-05 07:00"), hourMeter: 1000, kind: "shift_start" },
+          { machineId: "m1", readAt: sv("2026-10-05 17:00"), hourMeter: 1008, kind: "shift_end" },
+          { machineId: "m1", readAt: sv("2026-10-06 07:00"), hourMeter: 1012, kind: "shift_start" },
+          { machineId: "m1", readAt: sv("2026-10-06 17:00"), hourMeter: 1020, kind: "shift_end" },
+        ],
+      }),
+    );
+    expect(amounts(r)).toEqual([["usage", 50_000]]);
+    expect(r.lines[0]!.quantity).toBe(20);
+  });
+
+  it("hour-based contract with a meter_reset mid-period", async () => {
+    const r = await golden(
+      "17-hourly-meter-reset",
+      input({
+        policy: policy({ rates: { hour: 2_500 }, minimum: { unit: "hour", value: 4 }, rounding: "prorate" }),
+        machines: [{ machineId: "m1", name: "Retro 3", onRentAt: sv("2026-10-05 00:00"), offRentAt: sv("2026-10-08 00:00") }],
+        readings: [
+          { machineId: "m1", readAt: sv("2026-10-05 07:00"), hourMeter: 5000, kind: "shift_start" },
+          { machineId: "m1", readAt: sv("2026-10-06 12:00"), hourMeter: 5010, kind: "shift_end" },
+          { machineId: "m1", readAt: sv("2026-10-06 12:05"), hourMeter: 0, kind: "meter_reset" },
+          { machineId: "m1", readAt: sv("2026-10-07 17:00"), hourMeter: 8, kind: "shift_end" },
+        ],
+      }),
+    );
+    expect(amounts(r)).toEqual([["usage", 45_000]]);
+    expect(r.lines[0]!.explanation_es).toContain("5000 → 5010, 0 → 8");
+  });
+
   it("minimum charge on a short daily rental", async () => {
     // 4 hours → 0.5 day after rounding ($50); minimum 1 day tops it up by $50.
     const r = await golden(

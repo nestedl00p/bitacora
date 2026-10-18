@@ -6,7 +6,7 @@ import { Badge, Card, Chevron, Field, LinkButton, PageTitle, SectionTitle } from
 import { formatDate } from "@/lib/format";
 import { requireMembership, requireUser } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
-import { removePin, setPin } from "./actions";
+import { removePin, setPhotoCheck, setPin } from "./actions";
 
 export const metadata: Metadata = { title: "Ajustes" };
 
@@ -25,7 +25,7 @@ export default async function SettingsPage() {
       .select("id, name, billing_policy_versions!billing_policies_org_id_current_version_id_fkey(version)")
       .eq("org_id", m.orgId)
       .order("name"),
-    supabase.from("orgs").select("default_policy_id").eq("id", m.orgId).single(),
+    supabase.from("orgs").select("default_policy_id, photo_check").eq("id", m.orgId).single(),
     supabase.from("holidays").select("date", { count: "exact", head: true }).eq("org_id", m.orgId),
   ]);
 
@@ -48,6 +48,18 @@ export default async function SettingsPage() {
           <p className="text-lg font-bold">{m.plan.name}</p>
           <p className="text-sm">{t("machinesUsed", { used: machines.count ?? 0, max: limit(m.plan.maxMachines) })}</p>
           <p className="text-sm">{t("usersUsed", { used: members.data?.length ?? 0, max: limit(m.plan.maxUsers) })}</p>
+        </Card>
+
+        <Card className="space-y-2">
+          <SectionTitle>{t("photoCheck")}</SectionTitle>
+          <p className="text-sm text-muted">{t("photoCheckHint")}</p>
+          <p className="text-sm font-medium">{org.data?.photo_check ? t("photoCheckOn") : t("photoCheckOff")}</p>
+          {m.role === "owner" && (
+            <ActionButton
+              action={setPhotoCheck.bind(null, !org.data?.photo_check)}
+              label={org.data?.photo_check ? t("photoCheckOff").replace(/\.$/, "") : t("photoCheck")}
+            />
+          )}
         </Card>
 
         <Card>
