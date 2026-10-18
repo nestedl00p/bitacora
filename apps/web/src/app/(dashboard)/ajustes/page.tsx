@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { ActionButton } from "@/components/action-button";
+import { BillingTermsFields } from "@/components/billing-terms-fields";
 import { Badge, Card, Chevron, Field, LinkButton, PageTitle, SectionTitle } from "@/components/ui";
 import { formatDate } from "@/lib/format";
 import { requireMembership, requireUser } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
-import { removePin, setPhotoCheck, setPin } from "./actions";
+import { removePin, saveBillingDefaults, setPhotoCheck, setPin } from "./actions";
 
 export const metadata: Metadata = { title: "Ajustes" };
 
@@ -15,6 +16,7 @@ export default async function SettingsPage() {
   const t = await getTranslations("settings");
   const tp = await getTranslations("policies");
   const tc = await getTranslations("common");
+  const tb = await getTranslations("billing");
   const supabase = await createClient();
 
   const [machines, members, policies, org, holidays] = await Promise.all([
@@ -25,7 +27,7 @@ export default async function SettingsPage() {
       .select("id, name, billing_policy_versions!billing_policies_org_id_current_version_id_fkey(version)")
       .eq("org_id", m.orgId)
       .order("name"),
-    supabase.from("orgs").select("default_policy_id, photo_check, whatsapp_enabled").eq("id", m.orgId).single(),
+    supabase.from("orgs").select("default_policy_id, photo_check, whatsapp_enabled, billing_cadence, payment_terms_days").eq("id", m.orgId).single(),
     supabase.from("holidays").select("date", { count: "exact", head: true }).eq("org_id", m.orgId),
   ]);
 
@@ -49,6 +51,21 @@ export default async function SettingsPage() {
           <p className="text-sm">{t("machinesUsed", { used: machines.count ?? 0, max: limit(m.plan.maxMachines) })}</p>
           <p className="text-sm">{t("usersUsed", { used: members.data?.length ?? 0, max: limit(m.plan.maxUsers) })}</p>
         </Card>
+
+        {org.data && (
+          <Card className="space-y-2">
+            <SectionTitle>{tb("terms.title")}</SectionTitle>
+            <p className="text-sm font-medium">
+              {tb("terms.summary", { cadence: tb(`cadence.${org.data.billing_cadence}`), days: org.data.payment_terms_days })}
+            </p>
+            <p className="text-sm text-muted">{tb("terms.settingsHint")}</p>
+            {m.role === "owner" && (
+              <ActionButton action={saveBillingDefaults} label={tc("save")}>
+                <BillingTermsFields value={{ cadence: org.data.billing_cadence, termsDays: org.data.payment_terms_days }} />
+              </ActionButton>
+            )}
+          </Card>
+        )}
 
         <Card className="space-y-2">
           <SectionTitle action={<LinkButton href="/ajustes/whatsapp">{t("whatsappManage")}</LinkButton>}>{t("whatsapp")}</SectionTitle>

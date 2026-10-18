@@ -193,5 +193,38 @@ select is((select count(*) from public.contract_balances where org_id = 'a100000
 select is((select balance_cents from public.contract_balances where contract_id = 'b7000000-0000-4000-a000-000000000001'), -50000 + 362730, 'an advance counts once a run is issued');
 reset role;
 
+-- ── Cadence and payment terms ─────────────────────────────────────────────────
+select is(
+  (select row(billing_cadence, payment_terms_days)::text from public.orgs where id = 'a1000000-0000-4000-a000-000000000001'),
+  row('monthly'::public.billing_cadence, 7)::text,
+  'orgs bill monthly with 7 days to pay by default'
+);
+select is(
+  (select billing_cadence from public.contracts where id = 'a7000000-0000-4000-a000-000000000001'),
+  'weekly'::public.billing_cadence,
+  'a contract can have its own cadence'
+);
+select throws_ok(
+  $$ update public.contracts set payment_terms_days = 181 where id = 'a7000000-0000-4000-a000-000000000002' $$,
+  '23514', null, 'payment terms are 0 to 180 days'
+);
+
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"a0000000-0000-4000-a000-000000000002","role":"authenticated"}';
+update public.orgs set payment_terms_days = 30 where id = 'a1000000-0000-4000-a000-000000000001';
+select is(
+  (select payment_terms_days from public.orgs where id = 'a1000000-0000-4000-a000-000000000001'),
+  7, 'staff cannot change the org''s payment terms'
+);
+reset role;
+
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"a0000000-0000-4000-a000-000000000001","role":"authenticated"}';
+select lives_ok(
+  $$ update public.orgs set billing_cadence = 'semimonthly', payment_terms_days = 15 where id = 'a1000000-0000-4000-a000-000000000001' $$,
+  'owners set the org''s cadence and payment terms'
+);
+reset role;
+
 select * from finish();
 rollback;

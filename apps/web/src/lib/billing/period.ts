@@ -1,10 +1,23 @@
 import type { BillingResult } from "@bitacora/billing";
 import { addDays, isoToLocalDate, monthBounds } from "../time";
 
-/** Days between issuing a run and its due date, unless the owner picks another date. */
-export const PAYMENT_TERMS_DAYS = 7;
+export type Cadence = "monthly" | "semimonthly" | "weekly" | "contract_end";
 
-export const defaultDueOn = (today: string): string => addDays(today, PAYMENT_TERMS_DAYS);
+export interface BillingTerms {
+  cadence: Cadence;
+  /** Days from issuing to the due date (0: due the day it's issued). */
+  termsDays: number;
+}
+
+/** A contract's own cadence and terms, falling back to the org's. */
+export function billingTerms(
+  org: { billing_cadence: Cadence; payment_terms_days: number },
+  contract: { billing_cadence: Cadence | null; payment_terms_days: number | null } | null,
+): BillingTerms {
+  return { cadence: contract?.billing_cadence ?? org.billing_cadence, termsDays: contract?.payment_terms_days ?? org.payment_terms_days };
+}
+
+export const dueOn = (issuedOn: string, termsDays: number): string => addDays(issuedOn, termsDays);
 
 /** Local dates [from, to] (inclusive) of a stored half-open period [start, end). */
 export function runDates(startIso: string, endIso: string, tz: string): { from: string; to: string } {
@@ -23,13 +36,53 @@ export function defaultPeriod(startIso: string, endIso: string | null, tz: strin
   return clip(monthBounds(anchor), first, last)!;
 }
 
+/** The billing period of a cadence that contains a local date: its month, half-month or Monday–Sunday week. */
+export function cadenceBucket(cadence: Exclude<Cadence, "contract_end">, date: string): { from: string; to: string } {
+  const month = monthBounds(date);
+  if (cadence === "monthly") return month;
+  if (cadence === "semimonthly") return date <= `${date.slice(0, 7)}-15` ? { from: month.from, to: `${date.slice(0, 7)}-15` } : { from: `${date.slice(0, 7)}-16`, to: month.to };
+  const monday = addDays(date, -((new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7));
+  return { from: monday, to: addDays(monday, 6) };
+}
+
 /**
- * A calendar month ("YYYY-MM") clipped to a contract's dates, or null when the contract doesn't
- * reach into that month.
+ * The next period to bill under a cadence: from the day after `billedThrough` (or the contract's
+ * first day) to the end of that cadence period, within the contract. Null when everything up to
+ * the contract's end is billed, or, for `contract_end`, while the contract has no end date.
  */
-export function monthPeriod(month: string, startIso: string, endIso: string | null, tz: string): { from: string; to: string } | null {
+export function nextPeriod(
+  cadence: Cadence,
+  startIso: string,
+  endIso: string | null,
+  tz: string,
+  billedThrough: string | null,
+): { from: string; to: string } | null {
   const { first, last } = contractDates(startIso, endIso, tz);
-  return clip(monthBounds(`${month}-01`), first, last);
+  const from = billedThrough && billedThrough >= first ? addDays(billedThrough, 1) : first;
+  if (last && from > last) return null;
+  if (cadence === "contract_end") return last ? { from, to: last } : null;
+  return clip({ from, to: cadenceBucket(cadence, from).to }, first, last);
+}
+
+/** Every period still to bill that starts on or before `until`, oldest first (at most `max`). */
+export function periodsUntil(
+  cadence: Cadence,
+  startIso: string,
+  endIso: string | null,
+  tz: string,
+  billedThrough: string | null,
+  until: string,
+  max = 60,
+): { from: string; to: string }[] {
+  const out: { from: string; to: string }[] = [];
+  let through = billedThrough;
+  while (out.length < max) {
+    const p = nextPeriod(cadence, startIso, endIso, tz, through);
+    if (!p || p.from > until) break;
+    out.push(p);
+    through = p.to;
+  }
+  return out;
 }
 
 function clip(p: { from: string; to: string }, first: string, last: string | null): { from: string; to: string } | null {

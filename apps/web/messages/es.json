@@ -461,13 +461,6 @@
     "dueOn": "Vence el {date}",
     "issuedOn": "Emitido el {date}",
     "outstandingAmount": "Saldo {amount}",
-    "month": {
-      "title": "Generar borradores del mes",
-      "month": "Mes",
-      "hint": "Crea un borrador por cada contrato firmado con días en ese mes, recortado a sus fechas. Si un contrato ya tiene cobros en ese mes, el borrador empieza el día después del último.",
-      "submit": "Generar borradores",
-      "result": "Borradores creados: {created}. Contratos que ya tenían cobro: {skipped}."
-    },
     "export": {
       "title": "Exportar para el contador",
       "from": "Periodo desde",
@@ -552,7 +545,34 @@
     },
     "calcFailed": "No se pudo calcular el cobro: {message}",
     "changedReview": "El cobro cambió con datos nuevos desde que lo revisaste. Revisa el resultado y vuelve a emitir.",
-    "voidReasonRequired": "Escribe el motivo de la anulación."
+    "voidReasonRequired": "Escribe el motivo de la anulación.",
+    "due": {
+      "title": "Generar borradores pendientes",
+      "until": "Periodos que empiezan hasta el",
+      "hint": "Crea un borrador por cada periodo sin cobrar de cada contrato firmado, según su frecuencia de cobro (la del contrato o la de la empresa). Un contrato atrasado recibe un borrador por periodo.",
+      "submit": "Generar borradores",
+      "result": "{created, plural, =0 {No había periodos pendientes.} one {Se creó # borrador.} other {Se crearon # borradores.}}"
+    },
+    "cadence": {
+      "monthly": "Mensual",
+      "semimonthly": "Quincenal (1–15 y 16–fin de mes)",
+      "weekly": "Semanal (lunes a domingo)",
+      "contract_end": "Al terminar el contrato"
+    },
+    "terms": {
+      "title": "Frecuencia de cobro y plazo de pago",
+      "cadence": "Frecuencia de cobro",
+      "days": "Días para pagar",
+      "daysHint": "Desde que se emite el cobro. 0 = al contado (vence el mismo día).",
+      "settingsHint": "Valen para todos los contratos que no tengan los suyos.",
+      "contractHint": "Déjalos como la empresa o cambia solo los de este contrato. No cambian los cobros ya emitidos.",
+      "orgDefault": "Como la empresa ({value})",
+      "summary": "{cadence} · {days, plural, =0 {pago al contado} one {paga a # día} other {paga a # días}}",
+      "fromOrg": "según la empresa",
+      "own": "propios de este contrato",
+      "invalid": "Elige una frecuencia y de 0 a 180 días para pagar.",
+      "edit": "Cambiar"
+    }
   },
   "maintenance": {
     "title": "Mantenimiento",

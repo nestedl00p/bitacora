@@ -2,7 +2,7 @@ import "server-only";
 import type { BillingInputRaw, BillingResult } from "@bitacora/billing";
 import type { RunSummary } from "@/components/run-row";
 import type { createClient } from "../supabase/server";
-import { runDates, runState } from "./period";
+import { type Cadence, runDates, runState } from "./period";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
 
@@ -11,7 +11,7 @@ export async function loadRunDetail(db: Client, orgId: string, id: string) {
   const { data: run } = await db
     .from("billing_runs")
     .select(
-      "id, number, status, contract_id, period_start, period_end, input, result, total_cents, due_on, issued_at, voided_at, void_reason, created_at, contracts(id, reference, status, customers(id, name, tax_id)), adjustments(id, amount_cents, reason, created_at), payments(id, amount_cents, method, paid_at, reference)",
+      "id, number, status, contract_id, period_start, period_end, input, result, total_cents, due_on, issued_at, voided_at, void_reason, created_at, contracts(id, reference, status, billing_cadence, payment_terms_days, customers(id, name, tax_id)), adjustments(id, amount_cents, reason, created_at), payments(id, amount_cents, method, paid_at, reference)",
     )
     .eq("id", id)
     .eq("org_id", orgId)
@@ -76,4 +76,25 @@ export async function loadRunSummaries(
       dueOn: run.due_on,
     };
   });
+}
+
+/** The org's default billing cadence and payment terms. */
+export async function loadOrgTerms(db: Client, orgId: string): Promise<{ billing_cadence: Cadence; payment_terms_days: number }> {
+  const { data, error } = await db.from("orgs").select("billing_cadence, payment_terms_days").eq("id", orgId).single();
+  if (error) throw error;
+  return data;
+}
+
+/** The last local date already billed by a run that isn't void, per contract. */
+export async function billedThrough(db: Client, orgId: string, tz: string, contractId?: string): Promise<Map<string, string>> {
+  let q = db.from("billing_runs").select("contract_id, period_start, period_end").eq("org_id", orgId).neq("status", "void");
+  if (contractId) q = q.eq("contract_id", contractId);
+  const { data, error } = await q;
+  if (error) throw error;
+  const out = new Map<string, string>();
+  for (const r of data) {
+    const { to } = runDates(r.period_start, r.period_end, tz);
+    if (to > (out.get(r.contract_id) ?? "")) out.set(r.contract_id, to);
+  }
+  return out;
 }

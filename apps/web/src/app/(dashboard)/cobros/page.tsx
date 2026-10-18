@@ -9,8 +9,8 @@ import { loadRunSummaries } from "@/lib/billing/run-data";
 import { requestTime, requireMembership } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { monthBounds, todayLocal } from "@/lib/time";
-import { createMonthRuns } from "./actions";
-import { MonthRunsForm } from "./forms";
+import { createDueRuns } from "./actions";
+import { DueRunsForm } from "./forms";
 
 export const metadata: Metadata = { title: "Cobros" };
 
@@ -57,8 +57,8 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
 
       {m.role === "owner" && (
         <div className="mb-5 space-y-2">
-          <Disclosure summary={t("month.title")}>
-            <MonthRunsForm action={createMonthRuns} defaultMonth={today.slice(0, 7)} />
+          <Disclosure summary={t("due.title")}>
+            <DueRunsForm action={createDueRuns} today={today} />
           </Disclosure>
           <Disclosure summary={t("export.title")}>
             <form action="/cobros/exportar" method="get" className="space-y-3">

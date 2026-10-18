@@ -5,12 +5,13 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { type ActionState, dbFailure, failure, formValues } from "@/lib/action";
-import { monthPeriod, runDates } from "@/lib/billing/period";
+import { billingTerms, periodsUntil, runDates } from "@/lib/billing/period";
+import { billedThrough, loadOrgTerms } from "@/lib/billing/run-data";
 import { createDraftRun, refreshDraftRun, type StoredRun } from "@/lib/billing/runs";
 import { parseDollars } from "@/lib/money";
 import { requireMembership } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
-import { addDays, isLocalDate, isoToLocalDate, monthBounds, wallToIso } from "@/lib/time";
+import { isLocalDate, wallToIso } from "@/lib/time";
 
 // Billing runs, adjustments and payments. Writes are owner-only (RLS); these actions add the
 // engine calls and the checks that need it.
@@ -53,52 +54,60 @@ export async function createRun(contractId: string, _: ActionState, form: FormDa
 }
 
 /**
- * Drafts for every signed contract that reaches into a calendar month, clipped to each
- * contract's dates. When a contract already has runs in the month (billed weekly, say), the
- * draft covers the rest of the month after the last one; a month already covered is skipped.
+ * Drafts every billing period that starts on or before a date, for every signed contract, each
+ * under its own cadence (the contract's, else the org's). A contract behind on billing gets one
+ * draft per missed period; periods already covered by a run are left alone.
  */
-export async function createMonthRuns(_: ActionState, form: FormData): Promise<ActionState & { created?: number; skipped?: number }> {
+export async function createDueRuns(_: ActionState, form: FormData): Promise<ActionState & { created?: number }> {
   const m = await requireMembership();
-  const month = String(form.get("mes") ?? "");
-  if (!/^\d{4}-\d{2}$/.test(month) || !isLocalDate(`${month}-01`)) return failure("contracts.badDate");
+  const until = String(form.get("hasta") ?? "");
+  if (!isLocalDate(until)) return failure("contracts.badDate");
   const supabase = await createClient();
-  const monthStart = wallToIso(`${month}-01`, "00:00", m.timezone);
-  const monthEnd = wallToIso(addDays(monthBounds(`${month}-01`).to, 1), "00:00", m.timezone);
-  const [contracts, runs] = await Promise.all([
-    supabase.from("contracts").select("id, start_at, end_at").eq("org_id", m.orgId).in("status", ["active", "closed"]).or(`end_at.is.null,end_at.gt."${monthStart}"`),
-    supabase.from("billing_runs").select("contract_id, period_end").eq("org_id", m.orgId).neq("status", "void").gt("period_end", monthStart).lt("period_start", monthEnd),
+  const [org, contracts, billed] = await Promise.all([
+    loadOrgTerms(supabase, m.orgId),
+    supabase.from("contracts").select("id, start_at, end_at, billing_cadence, payment_terms_days").eq("org_id", m.orgId).in("status", ["active", "closed"]),
+    billedThrough(supabase, m.orgId, m.timezone),
   ]);
   if (contracts.error) return dbFailure(contracts.error);
-  if (runs.error) return dbFailure(runs.error);
-  // The last day already billed in the month, per contract.
-  const billedThrough = new Map<string, string>();
-  for (const r of runs.data) {
-    const last = isoToLocalDate(new Date(Date.parse(r.period_end) - 1).toISOString(), m.timezone);
-    if (last > (billedThrough.get(r.contract_id) ?? "")) billedThrough.set(r.contract_id, last);
-  }
 
   let created = 0;
-  let skipped = 0;
   for (const c of contracts.data) {
-    const period = monthPeriod(month, c.start_at, c.end_at, m.timezone);
-    if (!period) continue;
-    const billed = billedThrough.get(c.id);
-    const from = billed && billed >= period.from ? addDays(billed, 1) : period.from;
-    if (from > period.to) {
-      skipped++;
-      continue;
-    }
-    try {
-      const r = await createDraftRun(supabase, m.orgId, c.id, from, period.to, m.timezone);
-      if (r && "id" in r) created++;
-      else if (r?.error.message.includes("billing_runs_no_overlap")) skipped++;
-      else if (r) return dbFailure(r.error);
-    } catch (e) {
-      return failure("billing.calcFailed", { message: e instanceof Error ? e.message : String(e) });
+    const { cadence } = billingTerms(org, c);
+    for (const p of periodsUntil(cadence, c.start_at, c.end_at, m.timezone, billed.get(c.id) ?? null, until)) {
+      try {
+        const r = await createDraftRun(supabase, m.orgId, c.id, p.from, p.to, m.timezone);
+        if (r && "error" in r) return dbFailure(r.error);
+        if (r) created++;
+      } catch (e) {
+        return failure("billing.calcFailed", { message: e instanceof Error ? e.message : String(e) });
+      }
     }
   }
   refresh();
-  return { ok: true, created, skipped };
+  return { ok: true, created };
+}
+
+const ContractBilling = z.object({
+  cadence: z.enum(["monthly", "semimonthly", "weekly", "contract_end"]).optional(),
+  terms: z.coerce.number().int().min(0).max(180).optional(),
+});
+
+/** Sets a contract's own cadence and payment terms; blank means "use the org's". */
+export async function updateContractBilling(contractId: string, _: ActionState, form: FormData): Promise<ActionState> {
+  const m = await requireMembership();
+  const parsed = ContractBilling.safeParse(formValues(form));
+  if (!parsed.success) return failure("billing.terms.invalid");
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("contracts")
+    .update({ billing_cadence: parsed.data.cadence ?? null, payment_terms_days: parsed.data.terms ?? null })
+    .eq("id", contractId)
+    .eq("org_id", m.orgId)
+    .select("id");
+  if (error) return dbFailure(error);
+  if (!data.length) return failure("errors.forbidden");
+  refresh(undefined, contractId);
+  return { ok: true };
 }
 
 export async function recalculateRun(runId: string): Promise<ActionState> {

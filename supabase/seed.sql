@@ -96,6 +96,9 @@ insert into public.contracts (id, org_id, customer_id, start_at, end_at, status,
    '2026-10-01 08:00-06', null, 'active', 'b3000000-0000-4000-a000-000000000001',
    (select config from public.billing_policy_versions where id = 'b3000000-0000-4000-a000-000000000001'));
 
+-- El Roble is billed weekly; everyone else follows the org's default (monthly, 7 days to pay).
+update public.contracts set billing_cadence = 'weekly' where id = 'a7000000-0000-4000-a000-000000000001';
+
 insert into public.contract_machines (org_id, contract_id, machine_id, slot, on_rent_at, off_rent_at) values
   ('a1000000-0000-4000-a000-000000000001', 'a7000000-0000-4000-a000-000000000001', 'a5000000-0000-4000-a000-000000000001', 'retro', '2026-10-05 08:00-06', null),
   ('a1000000-0000-4000-a000-000000000001', 'a7000000-0000-4000-a000-000000000002', 'a5000000-0000-4000-a000-000000000003', null, '2026-10-12 07:00-06', '2026-10-24 17:00-06'),

@@ -4,7 +4,18 @@ import { PDFDocument } from "pdf-lib";
 import { describe, expect, it } from "vitest";
 import { linesCsv, type RunExportRow, runsCsv } from "../src/lib/billing/export";
 import { runPdf } from "../src/lib/billing/pdf";
-import { contractDates, defaultDueOn, defaultPeriod, monthPeriod, runDates, runState, sameResult } from "../src/lib/billing/period";
+import {
+  billingTerms,
+  cadenceBucket,
+  contractDates,
+  defaultPeriod,
+  dueOn,
+  nextPeriod,
+  periodsUntil,
+  runDates,
+  runState,
+  sameResult,
+} from "../src/lib/billing/period";
 import { dbErrorKey } from "../src/lib/db-errors";
 
 const TZ = "America/El_Salvador";
@@ -34,16 +45,6 @@ describe("run periods", () => {
     expect(contractDates("2026-10-12T13:00:00Z", null, TZ).last).toBeNull();
   });
 
-  it("clips a calendar month to the contract", () => {
-    const start = "2026-10-12T13:00:00Z";
-    const end = "2026-11-10T06:00:00Z"; // through Nov 9
-    expect(monthPeriod("2026-10", start, end, TZ)).toEqual({ from: "2026-10-12", to: "2026-10-31" });
-    expect(monthPeriod("2026-11", start, end, TZ)).toEqual({ from: "2026-11-01", to: "2026-11-09" });
-    expect(monthPeriod("2026-12", start, end, TZ)).toBeNull();
-    expect(monthPeriod("2026-09", start, end, TZ)).toBeNull();
-    expect(monthPeriod("2027-02", start, null, TZ)).toEqual({ from: "2027-02-01", to: "2027-02-28" });
-  });
-
   it("defaults the draft bill to the month around today, within the contract", () => {
     const start = "2026-10-12T13:00:00Z";
     expect(defaultPeriod(start, null, TZ, "2026-11-15")).toEqual({ from: "2026-11-01", to: "2026-11-30" });
@@ -51,8 +52,58 @@ describe("run periods", () => {
     expect(defaultPeriod(start, "2026-10-25T06:00:00Z", TZ, "2027-01-10")).toEqual({ from: "2026-10-12", to: "2026-10-24" });
   });
 
-  it("is due a week after issuing", () => {
-    expect(defaultDueOn("2026-10-28")).toBe("2026-11-04");
+  it("is due the contract's terms after issuing", () => {
+    expect(dueOn("2026-10-28", 7)).toBe("2026-11-04");
+    expect(dueOn("2026-10-28", 0)).toBe("2026-10-28");
+    expect(dueOn("2026-12-20", 30)).toBe("2027-01-19");
+  });
+});
+
+describe("billing cadence", () => {
+  it("uses the contract's own cadence and terms, else the org's", () => {
+    const org = { billing_cadence: "monthly" as const, payment_terms_days: 7 };
+    expect(billingTerms(org, { billing_cadence: null, payment_terms_days: null })).toEqual({ cadence: "monthly", termsDays: 7 });
+    expect(billingTerms(org, { billing_cadence: "weekly", payment_terms_days: 0 })).toEqual({ cadence: "weekly", termsDays: 0 });
+    expect(billingTerms(org, { billing_cadence: null, payment_terms_days: 30 })).toEqual({ cadence: "monthly", termsDays: 30 });
+  });
+
+  it.each([
+    ["monthly", "2026-02-10", "2026-02-01", "2026-02-28"],
+    ["semimonthly", "2026-10-15", "2026-10-01", "2026-10-15"],
+    ["semimonthly", "2026-10-16", "2026-10-16", "2026-10-31"],
+    ["weekly", "2026-10-05", "2026-10-05", "2026-10-11"], // Monday
+    ["weekly", "2026-10-11", "2026-10-05", "2026-10-11"], // Sunday
+    ["weekly", "2026-12-30", "2026-12-28", "2027-01-03"],
+  ] as const)("%s period around %s is %s – %s", (cadence, date, from, to) => {
+    expect(cadenceBucket(cadence, date)).toEqual({ from, to });
+  });
+
+  // Contract from Wed Oct 7 08:00 through Sun Nov 8 (off rent at midnight after it).
+  const start = "2026-10-07T14:00:00Z";
+  const end = "2026-11-09T06:00:00Z";
+
+  it("starts after what's already billed and stops at the cadence's period end", () => {
+    expect(nextPeriod("monthly", start, end, TZ, null)).toEqual({ from: "2026-10-07", to: "2026-10-31" });
+    expect(nextPeriod("monthly", start, end, TZ, "2026-10-31")).toEqual({ from: "2026-11-01", to: "2026-11-08" });
+    expect(nextPeriod("monthly", start, end, TZ, "2026-11-08")).toBeNull();
+    expect(nextPeriod("weekly", start, end, TZ, null)).toEqual({ from: "2026-10-07", to: "2026-10-11" });
+    expect(nextPeriod("semimonthly", start, end, TZ, "2026-10-12")).toEqual({ from: "2026-10-13", to: "2026-10-15" });
+    expect(nextPeriod("contract_end", start, end, TZ, null)).toEqual({ from: "2026-10-07", to: "2026-11-08" });
+    expect(nextPeriod("contract_end", start, null, TZ, null)).toBeNull();
+  });
+
+  it("catches up every unbilled period that has started", () => {
+    expect(periodsUntil("weekly", start, end, TZ, null, "2026-10-20")).toEqual([
+      { from: "2026-10-07", to: "2026-10-11" },
+      { from: "2026-10-12", to: "2026-10-18" },
+      { from: "2026-10-19", to: "2026-10-25" },
+    ]);
+    expect(periodsUntil("semimonthly", start, end, TZ, "2026-10-15", "2026-12-31")).toEqual([
+      { from: "2026-10-16", to: "2026-10-31" },
+      { from: "2026-11-01", to: "2026-11-08" },
+    ]);
+    expect(periodsUntil("monthly", start, null, TZ, null, "2026-10-06")).toEqual([]);
+    expect(periodsUntil("monthly", start, null, TZ, null, "2027-12-31", 3)).toHaveLength(3);
   });
 });
 

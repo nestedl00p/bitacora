@@ -10,13 +10,14 @@ import { PaymentFields } from "@/components/payment-fields";
 import { RunRow } from "@/components/run-row";
 import { Badge, Button, Card, Disclosure, Field, Notice, PageTitle, SectionTitle, Select, type Tone } from "@/components/ui";
 import { draftBill } from "@/lib/billing/draft";
-import { defaultPeriod } from "@/lib/billing/period";
-import { loadRunSummaries } from "@/lib/billing/run-data";
+import { BillingTermsFields } from "@/components/billing-terms-fields";
+import { billingTerms, defaultPeriod, nextPeriod } from "@/lib/billing/period";
+import { loadOrgTerms, loadRunSummaries } from "@/lib/billing/run-data";
 import { formatDate, formatMoment } from "@/lib/format";
 import { requestTime, requireMembership } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
-import { addDays, isLocalDate, isoToLocalInput, todayLocal } from "@/lib/time";
-import { createRun, deletePayment, recordPayment } from "../../cobros/actions";
+import { isLocalDate, isoToLocalInput, todayLocal } from "@/lib/time";
+import { createRun, deletePayment, recordPayment, updateContractBilling } from "../../cobros/actions";
 import {
   addExtra,
   addMachine,
@@ -52,7 +53,7 @@ export default async function ContractPage({
   const { data: c } = await supabase
     .from("contracts")
     .select(
-      "id, status, start_at, end_at, reference, notes, policy_snapshot, customers(id, name), billing_policy_versions(version), contract_machines(id, machine_id, slot, on_rent_at, off_rent_at, rate_overrides, policy_snapshot, machines(name)), extras(id, code, label, unit, quantity, unit_price_cents, charged_at, machines(name))",
+      "id, status, start_at, end_at, reference, notes, policy_snapshot, billing_cadence, payment_terms_days, customers(id, name), billing_policy_versions(version), contract_machines(id, machine_id, slot, on_rent_at, off_rent_at, rate_overrides, policy_snapshot, machines(name)), extras(id, code, label, unit, quantity, unit_price_cents, charged_at, machines(name))",
     )
     .eq("id", id)
     .eq("org_id", m.orgId)
@@ -67,11 +68,13 @@ export default async function ContractPage({
   const onRentNow = c.contract_machines.filter((cm) => cm.off_rent_at === null || Date.parse(cm.off_rent_at) > now);
 
   const today = todayLocal(m.timezone, new Date(now));
-  const runs = await loadRunSummaries(supabase, m.orgId, m.timezone, today, c.id);
-  // By default the bill starts after the last day already billed, so it can be saved as a draft.
-  const billedThrough = runs.filter((r) => r.status !== "void").reduce((last, r) => (r.to > last ? r.to : last), "");
-  const period = defaultPeriod(c.start_at, c.end_at, m.timezone, billedThrough && billedThrough >= today ? addDays(billedThrough, 1) : today);
-  if (billedThrough >= period.from && billedThrough < period.to) period.from = addDays(billedThrough, 1);
+  const [runs, orgTerms] = await Promise.all([loadRunSummaries(supabase, m.orgId, m.timezone, today, c.id), loadOrgTerms(supabase, m.orgId)]);
+  const terms = billingTerms(orgTerms, c);
+  // By default the bill is the next period the contract's cadence hasn't billed yet, so it can be
+  // saved as a draft; once everything is billed, the month around today.
+  const billedThrough = runs.filter((r) => r.status !== "void").reduce<string | null>((last, r) => (!last || r.to > last ? r.to : last), null);
+  const period =
+    nextPeriod(terms.cadence, c.start_at, c.end_at, m.timezone, billedThrough) ?? defaultPeriod(c.start_at, c.end_at, m.timezone, today);
   const from = isLocalDate(query.desde) ? query.desde : period.from;
   const to = isLocalDate(query.hasta) && query.hasta >= from ? query.hasta : from > period.to ? from : period.to;
   const [bill, { data: available }, { data: downtime }, { data: payments }, { data: balance }] = await Promise.all([
@@ -122,6 +125,27 @@ export default async function ContractPage({
             <span className="text-muted">({c.status === "draft" ? t("detail.notFrozen") : t("detail.frozen")})</span>
           </p>
           {c.notes && <p className="text-muted">{c.notes}</p>}
+        </Card>
+
+        <Card className="space-y-2 text-sm">
+          <SectionTitle>{tr("terms.title")}</SectionTitle>
+          <p>
+            <span className="font-semibold">{tr("terms.summary", { cadence: tr(`cadence.${terms.cadence}`), days: terms.termsDays })}</span>{" "}
+            <span className="text-muted">
+              ({c.billing_cadence === null && c.payment_terms_days === null ? tr("terms.fromOrg") : tr("terms.own")})
+            </span>
+          </p>
+          {owner && (
+            <Disclosure summary={tr("terms.edit")}>
+              <ActionButton action={updateContractBilling.bind(null, c.id)} label={tc("save")}>
+                <p className="text-muted">{tr("terms.contractHint")}</p>
+                <BillingTermsFields
+                  value={{ cadence: c.billing_cadence ?? undefined, termsDays: c.payment_terms_days ?? undefined }}
+                  orgDefault={billingTerms(orgTerms, null)}
+                />
+              </ActionButton>
+            </Disclosure>
+          )}
         </Card>
 
         <section>

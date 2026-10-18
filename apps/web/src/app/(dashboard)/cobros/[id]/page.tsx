@@ -8,8 +8,8 @@ import { BillTable, billLabels } from "@/components/bill-table";
 import { PaymentFields } from "@/components/payment-fields";
 import { RUN_TONE } from "@/components/run-row";
 import { Badge, Card, Checkbox, Disclosure, Field, LinkButton, Notice, PageTitle, Select, SectionTitle } from "@/components/ui";
-import { defaultDueOn, runDates, runState, sameResult } from "@/lib/billing/period";
-import { loadRunDetail } from "@/lib/billing/run-data";
+import { billingTerms, dueOn, runDates, runState, sameResult } from "@/lib/billing/period";
+import { loadOrgTerms, loadRunDetail } from "@/lib/billing/run-data";
 import { computeRun } from "@/lib/billing/runs";
 import { formatDate, formatLocalDate } from "@/lib/format";
 import { centsToInput } from "@/lib/money";
@@ -47,6 +47,8 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
   }
   const stale = live && !sameResult(run.result, live.result) ? live.result : null;
   const directPaid = run.payments.reduce((s, p) => s + p.amount_cents, 0);
+  // The contract's payment terms (else the org's) set the proposed due date when issuing.
+  const terms = run.status === "draft" ? billingTerms(await loadOrgTerms(supabase, m.orgId), run.contracts) : null;
 
   return (
     <>
@@ -180,7 +182,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
             <SectionTitle>{t("detail.issueTitle")}</SectionTitle>
             <p className="text-sm text-muted">{t("detail.issueHint")}</p>
             <ActionButton action={issueRun.bind(null, run.id)} label={t("detail.issue")} variant="primary">
-              <Field label={t("detail.dueOn")} name="vence" type="date" required defaultValue={defaultDueOn(today)} min={today} />
+              <Field label={t("detail.dueOn")} name="vence" type="date" required defaultValue={dueOn(today, terms!.termsDays)} min={today} />
             </ActionButton>
             <ActionButton action={deleteRun.bind(null, run.id)} label={t("detail.delete")} variant="danger" confirm={tc("confirmDelete")} />
           </Card>

@@ -157,14 +157,14 @@ isOneToOne: false
                   ]
                 },"contracts": {
                   Row: {
-                    "created_at": string,"customer_id": string,"end_at": string | null,"id": string,"notes": string | null,"org_id": string,"policy_snapshot": NonNullable<Json>,"policy_version_id": string,"reference": string | null,"start_at": string,"status": Database["public"]['Enums']["contract_status"]
+                    "billing_cadence": Database["public"]['Enums']["billing_cadence"] | null,"created_at": string,"customer_id": string,"end_at": string | null,"id": string,"notes": string | null,"org_id": string,"payment_terms_days": number | null,"policy_snapshot": NonNullable<Json>,"policy_version_id": string,"reference": string | null,"start_at": string,"status": Database["public"]['Enums']["contract_status"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"customer_id": string,"end_at"?: string | null,"id"?: string,"notes"?: string | null,"org_id": string,"policy_snapshot": NonNullable<Json>,"policy_version_id": string,"reference"?: string | null,"start_at": string,"status"?: Database["public"]['Enums']["contract_status"]
+                    "billing_cadence"?: Database["public"]['Enums']["billing_cadence"] | null,"created_at"?: string,"customer_id": string,"end_at"?: string | null,"id"?: string,"notes"?: string | null,"org_id": string,"payment_terms_days"?: number | null,"policy_snapshot": NonNullable<Json>,"policy_version_id": string,"reference"?: string | null,"start_at": string,"status"?: Database["public"]['Enums']["contract_status"]
                   }
                   Update: {
-                    "created_at"?: string,"customer_id"?: string,"end_at"?: string | null,"id"?: string,"notes"?: string | null,"org_id"?: string,"policy_snapshot"?: NonNullable<Json>,"policy_version_id"?: string,"reference"?: string | null,"start_at"?: string,"status"?: Database["public"]['Enums']["contract_status"]
+                    "billing_cadence"?: Database["public"]['Enums']["billing_cadence"] | null,"created_at"?: string,"customer_id"?: string,"end_at"?: string | null,"id"?: string,"notes"?: string | null,"org_id"?: string,"payment_terms_days"?: number | null,"policy_snapshot"?: NonNullable<Json>,"policy_version_id"?: string,"reference"?: string | null,"start_at"?: string,"status"?: Database["public"]['Enums']["contract_status"]
                   }
                   Relationships: [
                     {
@@ -449,14 +449,14 @@ isOneToOne: false
                   ]
                 },"orgs": {
                   Row: {
-                    "country": string,"created_at": string,"currency": string,"default_policy_id": string | null,"id": string,"locale": string,"name": string,"photo_check": boolean,"plan_id": string,"timezone": string,"whatsapp_enabled": boolean
+                    "billing_cadence": Database["public"]['Enums']["billing_cadence"],"country": string,"created_at": string,"currency": string,"default_policy_id": string | null,"id": string,"locale": string,"name": string,"payment_terms_days": number,"photo_check": boolean,"plan_id": string,"timezone": string,"whatsapp_enabled": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "country"?: string,"created_at"?: string,"currency"?: string,"default_policy_id"?: string | null,"id"?: string,"locale"?: string,"name": string,"photo_check"?: boolean,"plan_id"?: string,"timezone"?: string,"whatsapp_enabled"?: boolean
+                    "billing_cadence"?: Database["public"]['Enums']["billing_cadence"],"country"?: string,"created_at"?: string,"currency"?: string,"default_policy_id"?: string | null,"id"?: string,"locale"?: string,"name": string,"payment_terms_days"?: number,"photo_check"?: boolean,"plan_id"?: string,"timezone"?: string,"whatsapp_enabled"?: boolean
                   }
                   Update: {
-                    "country"?: string,"created_at"?: string,"currency"?: string,"default_policy_id"?: string | null,"id"?: string,"locale"?: string,"name"?: string,"photo_check"?: boolean,"plan_id"?: string,"timezone"?: string,"whatsapp_enabled"?: boolean
+                    "billing_cadence"?: Database["public"]['Enums']["billing_cadence"],"country"?: string,"created_at"?: string,"currency"?: string,"default_policy_id"?: string | null,"id"?: string,"locale"?: string,"name"?: string,"payment_terms_days"?: number,"photo_check"?: boolean,"plan_id"?: string,"timezone"?: string,"whatsapp_enabled"?: boolean
                   }
                   Relationships: [
                     {
@@ -702,7 +702,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "billing_run_status": "draft"|"issued"|"void","confirmation_status": "pending"|"confirmed"|"disputed","contract_status": "draft"|"active"|"closed"|"cancelled","downtime_source": "qr"|"dashboard"|"whatsapp"|"import","extra_kind": "delivery"|"pickup"|"operator"|"fuel"|"other","extra_unit": "flat"|"per_day"|"per_unit","machine_status": "available"|"rented"|"down"|"retired","member_role": "owner"|"staff","notification_channel": "whatsapp"|"email","notification_status": "queued"|"sending"|"sent"|"failed"|"cancelled","payment_method": "cash"|"transfer"|"check"|"card"|"other","reading_kind": "shift_start"|"shift_end"|"manual"|"meter_reset"
+            "billing_cadence": "monthly"|"semimonthly"|"weekly"|"contract_end","billing_run_status": "draft"|"issued"|"void","confirmation_status": "pending"|"confirmed"|"disputed","contract_status": "draft"|"active"|"closed"|"cancelled","downtime_source": "qr"|"dashboard"|"whatsapp"|"import","extra_kind": "delivery"|"pickup"|"operator"|"fuel"|"other","extra_unit": "flat"|"per_day"|"per_unit","machine_status": "available"|"rented"|"down"|"retired","member_role": "owner"|"staff","notification_channel": "whatsapp"|"email","notification_status": "queued"|"sending"|"sent"|"failed"|"cancelled","payment_method": "cash"|"transfer"|"check"|"card"|"other","reading_kind": "shift_start"|"shift_end"|"manual"|"meter_reset"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -818,7 +818,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "billing_run_status": ["draft", "issued", "void"],"confirmation_status": ["pending", "confirmed", "disputed"],"contract_status": ["draft", "active", "closed", "cancelled"],"downtime_source": ["qr", "dashboard", "whatsapp", "import"],"extra_kind": ["delivery", "pickup", "operator", "fuel", "other"],"extra_unit": ["flat", "per_day", "per_unit"],"machine_status": ["available", "rented", "down", "retired"],"member_role": ["owner", "staff"],"notification_channel": ["whatsapp", "email"],"notification_status": ["queued", "sending", "sent", "failed", "cancelled"],"payment_method": ["cash", "transfer", "check", "card", "other"],"reading_kind": ["shift_start", "shift_end", "manual", "meter_reset"]
+            "billing_cadence": ["monthly", "semimonthly", "weekly", "contract_end"],"billing_run_status": ["draft", "issued", "void"],"confirmation_status": ["pending", "confirmed", "disputed"],"contract_status": ["draft", "active", "closed", "cancelled"],"downtime_source": ["qr", "dashboard", "whatsapp", "import"],"extra_kind": ["delivery", "pickup", "operator", "fuel", "other"],"extra_unit": ["flat", "per_day", "per_unit"],"machine_status": ["available", "rented", "down", "retired"],"member_role": ["owner", "staff"],"notification_channel": ["whatsapp", "email"],"notification_status": ["queued", "sending", "sent", "failed", "cancelled"],"payment_method": ["cash", "transfer", "check", "card", "other"],"reading_kind": ["shift_start", "shift_end", "manual", "meter_reset"]
           }
         }
 } as const
