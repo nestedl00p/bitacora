@@ -22,7 +22,7 @@ export async function ContractRow({ contract: c, timezone }: { contract: Contrac
     <RowLink href={`/contratos/${c.id}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate font-medium">
+          <p className="truncate text-base font-semibold">
             {c.customers?.name}
             {c.reference && <span className="font-normal text-muted"> · {c.reference}</span>}
           </p>

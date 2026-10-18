@@ -1,14 +1,38 @@
 @import "tailwindcss";
 
+/*
+  Design tokens. Built for a yard: high contrast so it reads in sunlight, status colours
+  that stay apart from each other (and from the brand orange), and big touch targets.
+  Every colour used in the UI comes from here; components never reach for raw palette classes.
+*/
 :root {
   color-scheme: light;
-  --background: #fafaf9;
+  --background: #f5f5f4;
   --surface: #ffffff;
-  --foreground: #1c1917;
-  --muted: #78716c;
-  --border: #e7e5e4;
-  --accent: #b45309;
+  --surface-raised: #fafaf9;
+  --foreground: #0c0a09;
+  --muted: #57534e;
+  --border: #d6d3d1;
+  --border-strong: #a8a29e;
+
+  --accent: #c2410c;
+  --accent-hover: #9a3412;
+  --accent-soft: #ffedd5;
   --accent-foreground: #ffffff;
+
+  --good: #15803d;
+  --good-soft: #dcfce7;
+  --good-strong: #16a34a;
+  --warn: #92400e;
+  --warn-soft: #fef3c7;
+  --bad: #b91c1c;
+  --bad-soft: #fee2e2;
+  --bad-strong: #dc2626;
+  --info: #1d4ed8;
+  --info-soft: #dbeafe;
+  --neutral-soft: #e7e5e4;
+
+  --shadow-card: 0 1px 2px rgb(28 25 23 / 0.06), 0 1px 1px rgb(28 25 23 / 0.04);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -16,22 +40,60 @@
     color-scheme: dark;
     --background: #0c0a09;
     --surface: #1c1917;
-    --foreground: #f5f5f4;
+    --surface-raised: #292524;
+    --foreground: #fafaf9;
     --muted: #a8a29e;
-    --border: #292524;
-    --accent: #f59e0b;
+    --border: #44403c;
+    --border-strong: #78716c;
+
+    --accent: #fb923c;
+    --accent-hover: #fdba74;
+    --accent-soft: rgb(251 146 60 / 0.18);
     --accent-foreground: #1c1917;
+
+    --good: #4ade80;
+    --good-soft: rgb(34 197 94 / 0.18);
+    --good-strong: #16a34a;
+    --warn: #fbbf24;
+    --warn-soft: rgb(245 158 11 / 0.18);
+    --bad: #f87171;
+    --bad-soft: rgb(239 68 68 / 0.2);
+    --bad-strong: #dc2626;
+    --info: #60a5fa;
+    --info-soft: rgb(59 130 246 / 0.2);
+    --neutral-soft: rgb(168 162 158 / 0.16);
+
+    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4);
   }
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
   --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+
   --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
   --color-accent-foreground: var(--accent-foreground);
+
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-good-strong: var(--good-strong);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --color-bad-strong: var(--bad-strong);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-neutral-soft: var(--neutral-soft);
+
+  --shadow-card: var(--shadow-card);
   --font-sans: var(--font-geist-sans), system-ui, sans-serif;
 }
 
@@ -39,4 +101,43 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
+  font-feature-settings: "tnum", "cv11";
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+  letter-spacing: -0.01em;
+}
+
+/* Every keyboard-focusable thing gets the same loud ring. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 0.5rem;
+}
+
+/* Native date/time pickers and selects match the text colour instead of the OS default. */
+input,
+select,
+textarea {
+  color: inherit;
+}
+
+::selection {
+  background: var(--accent-soft);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  button,
+  a,
+  summary {
+    transition:
+      background-color 120ms ease,
+      border-color 120ms ease,
+      color 120ms ease,
+      transform 80ms ease;
+  }
 }

@@ -37,11 +37,18 @@ export default async function AttentionPage() {
   return (
     <>
       <PageTitle>{t("title")}</PageTitle>
-      {groups.length === 0 && <p className="text-muted">{t("allClear")}</p>}
-      <div className="space-y-5">
+      {groups.length === 0 && (
+        <div className="flex items-center gap-3 rounded-2xl border-l-4 border-good bg-good-soft p-4 font-semibold text-good">
+          <svg viewBox="0 0 24 24" className="size-6 shrink-0" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="m5 12 5 5L20 7" />
+          </svg>
+          {t("allClear")}
+        </div>
+      )}
+      <div className="space-y-6">
         {groups.map((g) => (
           <section key={g.title}>
-            <h2 className="mb-2 flex items-center gap-2 text-sm font-medium text-muted">
+            <h2 className="mb-2.5 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted">
               {g.title} <Badge tone={g.tone}>{g.items.length}</Badge>
             </h2>
             <ul className="space-y-2">

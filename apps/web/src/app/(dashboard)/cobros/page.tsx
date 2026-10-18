@@ -11,7 +11,7 @@ export default async function BillingPage() {
   return (
     <>
       <PageTitle>{t("title")}</PageTitle>
-      <p className="text-muted">{t("comingSoon")}</p>
+      <div className="rounded-2xl border-2 border-dashed border-border p-8 text-center text-muted">{t("comingSoon")}</div>
     </>
   );
 }

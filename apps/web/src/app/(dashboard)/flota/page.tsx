@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Flota" };
 
-const TONE = { available: "good", rented: "neutral", down: "bad", retired: "neutral" } as const;
+const TONE = { available: "good", rented: "info", down: "bad", retired: "neutral" } as const;
 
 export default async function FleetPage({ searchParams }: { searchParams: Promise<{ retiradas?: string }> }) {
   const showRetired = (await searchParams).retiradas === "1";
@@ -53,7 +53,7 @@ export default async function FleetPage({ searchParams }: { searchParams: Promis
               <RowLink href={`/flota/${machine.id}`}>
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="font-medium">{machine.name}</p>
+                    <p className="text-base font-semibold">{machine.name}</p>
                     <p className="truncate text-sm text-muted">
                       {[machine.machine_categories?.name, machine.serial].filter(Boolean).join(" · ")}
                     </p>
@@ -71,7 +71,7 @@ export default async function FleetPage({ searchParams }: { searchParams: Promis
         })}
       </ul>
       {retiredCount > 0 && !showRetired && (
-        <Link href="/flota?retiradas=1" className="mt-4 inline-block text-sm text-muted underline">
+        <Link href="/flota?retiradas=1" className="mt-4 inline-flex min-h-10 items-center text-sm font-medium text-muted underline hover:text-foreground">
           {t("showRetired", { count: retiredCount })}
         </Link>
       )}

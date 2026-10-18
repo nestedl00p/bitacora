@@ -36,7 +36,7 @@ export async function DowntimeRow({
     <RowLink href={`/paros/${e.id}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 text-sm">
-          <p className="truncate text-base font-medium">
+          <p className="truncate text-base font-semibold">
             {showMachine && e.machines ? `${e.machines.name} · ` : ""}
             {reason}
           </p>
@@ -49,7 +49,7 @@ export async function DowntimeRow({
         <div className="flex shrink-0 flex-col items-end gap-1">
           {!e.ended_at && <Badge tone="warn">{t("open")}</Badge>}
           <Badge tone={CONFIRMATION_TONE[e.customer_status]}>{t(`customerStatus.${e.customer_status}`)}</Badge>
-          <span className="text-xs text-muted">{t(`sources.${e.source}`)}</span>
+          <span className="text-xs font-medium text-muted">{t(`sources.${e.source}`)}</span>
         </div>
       </div>
     </RowLink>

@@ -10,9 +10,9 @@ export function LoginForm({ mode }: { mode: "signin" | "signup" }) {
   const t = useTranslations("auth");
   const [state, action, pending] = useActionState(mode === "signin" ? signIn : signUp, {});
   return (
-    <Card>
+    <Card className="p-5">
       <form action={action} className="space-y-4">
-        <h1 className="text-lg font-semibold">{mode === "signin" ? t("signInTitle") : t("signUpTitle")}</h1>
+        <h1 className="text-xl font-bold tracking-tight">{mode === "signin" ? t("signInTitle") : t("signUpTitle")}</h1>
         <Field label={t("email")} name="email" type="email" autoComplete="email" required />
         <Field
           label={t("password")}
@@ -26,7 +26,7 @@ export function LoginForm({ mode }: { mode: "signin" | "signup" }) {
         <Button type="submit" disabled={pending}>
           {mode === "signin" ? t("signIn") : t("signUp")}
         </Button>
-        <Link href={mode === "signin" ? "/login?mode=signup" : "/login"} className="block text-center text-sm text-accent">
+        <Link href={mode === "signin" ? "/login?mode=signup" : "/login"} className="block min-h-10 py-2 text-center text-sm font-semibold text-accent hover:underline">
           {mode === "signin" ? t("toSignUp") : t("toSignIn")}
         </Link>
       </form>

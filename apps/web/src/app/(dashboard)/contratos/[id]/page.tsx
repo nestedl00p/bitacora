@@ -6,7 +6,7 @@ import { getTranslations } from "next-intl/server";
 import { ActionButton } from "@/components/action-button";
 import { BillTable, billLabels } from "@/components/bill-table";
 import { DowntimeRow } from "@/components/downtime-row";
-import { Badge, Card, Field, Notice, PageTitle, SectionTitle, type Tone } from "@/components/ui";
+import { Badge, Button, Card, Disclosure, Field, Notice, PageTitle, SectionTitle, type Tone } from "@/components/ui";
 import { draftBill } from "@/lib/billing/draft";
 import { formatDate, formatMoment } from "@/lib/format";
 import { requestTime, requireMembership } from "@/lib/session";
@@ -94,20 +94,20 @@ export default async function ContractPage({
   return (
     <>
       <PageTitle back={{ href: "/contratos", label: t("title") }} action={<Badge tone={TONE[c.status]}>{t(`statusBadge.${c.status}`)}</Badge>}>
-        <Link href={`/clientes/${c.customers?.id}`} className="hover:text-accent">
+        <Link href={`/clientes/${c.customers?.id}`} className="underline-offset-4 hover:text-accent hover:underline">
           {c.customers?.name}
         </Link>
       </PageTitle>
 
       <div className="space-y-6">
         <Card className="space-y-1 text-sm">
-          {c.reference && <p className="font-medium">{t("detail.reference", { reference: c.reference })}</p>}
-          <p>
+          {c.reference && <p className="font-semibold">{t("detail.reference", { reference: c.reference })}</p>}
+          <p className="text-base font-medium">
             {formatMoment(c.start_at, m.timezone)} – {c.end_at ? formatMoment(c.end_at, m.timezone, "end") : t("openEnded")}
           </p>
           <p>
             {t("detail.policy")}:{" "}
-            <span className="font-medium">
+            <span className="font-semibold">
               {policy.name} v{c.billing_policy_versions?.version}
             </span>{" "}
             <span className="text-muted">({c.status === "draft" ? t("detail.notFrozen") : t("detail.frozen")})</span>
@@ -125,7 +125,7 @@ export default async function ContractPage({
                   <Card className="space-y-2">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0 text-sm">
-                        <Link href={`/flota/${cm.machine_id}`} className="text-base font-medium hover:text-accent">
+                        <Link href={`/flota/${cm.machine_id}`} className="text-base font-semibold underline-offset-4 hover:text-accent hover:underline">
                           {cm.machines?.name}
                         </Link>
                         <p className="text-muted">
@@ -139,8 +139,13 @@ export default async function ContractPage({
                       </div>
                     </div>
                     {open && still && (
-                      <details>
-                        <summary className="cursor-pointer text-sm text-accent">{t("detail.return")}</summary>
+                      <details className="group">
+                        <summary className="inline-flex min-h-10 cursor-pointer list-none items-center gap-1 text-sm font-semibold text-accent hover:underline [&::-webkit-details-marker]:hidden">
+                          {t("detail.return")}
+                          <span aria-hidden className="transition-transform group-open:rotate-180">
+                            ▾
+                          </span>
+                        </summary>
                         <ActionButton action={returnMachine.bind(null, c.id, cm.id)} label={t("detail.return")} className="mt-2">
                           <Field label={t("detail.returnAt")} name="at" type="datetime-local" required defaultValue={nowInput} />
                         </ActionButton>
@@ -152,17 +157,14 @@ export default async function ContractPage({
             })}
           </ul>
           {open && (
-            <details className="mt-2 rounded-xl border border-border bg-surface p-4">
-              <summary className="cursor-pointer font-medium">{t("detail.addMachine")}</summary>
-              <div className="mt-3">
-                <AddMachineForm
-                  action={addMachine.bind(null, c.id)}
-                  machines={available ?? []}
-                  onRent={onRentNow.map((cm) => ({ id: cm.id, name: cm.machines?.name ?? "" }))}
-                  defaultAt={nowInput}
-                />
-              </div>
-            </details>
+            <Disclosure summary={t("detail.addMachine")} className="mt-2">
+              <AddMachineForm
+                action={addMachine.bind(null, c.id)}
+                machines={available ?? []}
+                onRent={onRentNow.map((cm) => ({ id: cm.id, name: cm.machines?.name ?? "" }))}
+                defaultAt={nowInput}
+              />
+            </Disclosure>
           )}
         </section>
 
@@ -171,9 +173,9 @@ export default async function ContractPage({
           {c.extras.length === 0 && <p className="text-sm text-muted">{tx("empty")}</p>}
           <ul className="divide-y divide-border">
             {c.extras.map((x) => (
-              <li key={x.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+              <li key={x.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
                 <div>
-                  <p>
+                  <p className="font-medium">
                     {x.label ?? x.code}
                     {x.machines && <span className="text-muted"> · {x.machines.name}</span>}
                   </p>
@@ -189,17 +191,14 @@ export default async function ContractPage({
             ))}
           </ul>
           {open && (
-            <details className="mt-2 rounded-xl border border-border bg-surface p-4">
-              <summary className="cursor-pointer font-medium">{tx("add")}</summary>
-              <div className="mt-3">
-                <ExtraForm
-                  action={addExtra.bind(null, c.id)}
-                  catalog={policy.extras}
-                  machines={c.contract_machines.map((cm) => ({ id: cm.machine_id, name: cm.machines?.name ?? "" }))}
-                  defaultAt={nowInput}
-                />
-              </div>
-            </details>
+            <Disclosure summary={tx("add")} className="mt-2">
+              <ExtraForm
+                action={addExtra.bind(null, c.id)}
+                catalog={policy.extras}
+                machines={c.contract_machines.map((cm) => ({ id: cm.machine_id, name: cm.machines?.name ?? "" }))}
+                defaultAt={nowInput}
+              />
+            </Disclosure>
           )}
         </section>
 
@@ -225,7 +224,9 @@ export default async function ContractPage({
               <div className="min-w-36 flex-1">
                 <Field label={tb("to")} name="hasta" type="date" defaultValue={to} required />
               </div>
-              <button className="rounded-lg border border-border px-3 py-2.5 text-sm font-medium hover:bg-background">{tb("calculate")}</button>
+              <Button variant="secondary" small className="min-h-12">
+                {tb("calculate")}
+              </Button>
             </form>
             {"error" in bill ? (
               <Notice>{tb("error", { message: bill.error })}</Notice>
@@ -243,7 +244,7 @@ export default async function ContractPage({
           </div>
         )}
         {c.status === "active" && (
-          <Card className="space-y-2">
+          <Card className="space-y-2 border-dashed">
             <SectionTitle>{t("detail.closeContract")}</SectionTitle>
             <p className="text-sm text-muted">{t("detail.closeHint")}</p>
             <ActionButton action={closeContract.bind(null, c.id)} label={t("detail.closeContract")} variant="danger" confirm={tc("confirmDelete")}>
