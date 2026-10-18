@@ -131,7 +131,7 @@ insert into public.extras (org_id, contract_id, machine_id, kind, code, label, u
   ('a1000000-0000-4000-a000-000000000001', 'a7000000-0000-4000-a000-000000000001', null, 'delivery', 'delivery', 'Entrega en obra', 'flat', 1, 6000, '2026-10-05 08:00-06'),
   ('b1000000-0000-4000-a000-000000000001', 'b7000000-0000-4000-a000-000000000001', null, 'delivery', 'delivery', 'Entrega', 'flat', 1, 5000, '2026-10-01 08:00-06');
 
--- ── Billing, payments, outbox (placeholders until Phase 6 creates real runs) ──
+-- ── Billing and payments (placeholders until Phase 7 creates real runs) ───────
 insert into public.billing_runs (id, org_id, contract_id, period_start, period_end, engine_version, input, result, total_cents, status, due_on, issued_at) values
   ('a8000000-0000-4000-a000-000000000001', 'a1000000-0000-4000-a000-000000000001', 'a7000000-0000-4000-a000-000000000002',
    '2026-10-01 00:00-06', '2026-11-01 00:00-06', '1.0.0', '{}', '{"lines":[]}', 152550, 'issued', '2026-11-08', '2026-11-01 09:00-06'),
@@ -146,6 +146,15 @@ insert into public.adjustments (org_id, billing_run_id, amount_cents, reason) va
   ('a1000000-0000-4000-a000-000000000001', 'a8000000-0000-4000-a000-000000000001', -5000, 'Cortesía por retraso en la entrega'),
   ('b1000000-0000-4000-a000-000000000001', 'b8000000-0000-4000-a000-000000000001', -2000, 'Descuento por pago anticipado');
 
-insert into public.notifications (org_id, channel, template, "to", payload, status) values
-  ('a1000000-0000-4000-a000-000000000001', 'whatsapp', 'downtime_opened', '+50370000001', '{"machine":"Retro 1"}', 'queued'),
-  ('b1000000-0000-4000-a000-000000000001', 'whatsapp', 'payment_overdue', '+50370000099', '{}', 'queued');
+-- ── WhatsApp (Phase 6) ────────────────────────────────────────────────────────
+-- Turned on after the events above, so the seed doesn't queue prompts for them. Locally the
+-- outbox runs in dry-run mode (WHATSAPP_DRY_RUN=1): messages are logged, not sent.
+update public.orgs set whatsapp_enabled = true where id = 'a1000000-0000-4000-a000-000000000001';
+update public.org_members set phone_whatsapp = '+50370009999'
+where org_id = 'a1000000-0000-4000-a000-000000000001' and user_id = 'a0000000-0000-4000-a000-000000000001';
+
+insert into public.notifications (org_id, channel, template, "to", payload, status, sent_at, dedupe_key) values
+  ('a1000000-0000-4000-a000-000000000001', 'whatsapp', 'owner_alert', '+50370009999',
+   '{"kind":"maintenance_overdue","machine":"Retro 1","schedule":"Servicio 250 h","overdue_hours":12,"hour_meter":5012,"org":"Alquileres Demo","timezone":"America/El_Salvador"}',
+   'sent', '2026-10-15 07:00-06', 'seed:owner_alert'),
+  ('b1000000-0000-4000-a000-000000000001', 'whatsapp', 'payment_overdue', '+50370000099', '{}', 'cancelled', null, null);

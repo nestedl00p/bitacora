@@ -302,6 +302,25 @@ export function PolicyEditor({
             checked={policy.downtime.requireCustomerConfirmation}
             onChange={(e) => setDowntime({ requireCustomerConfirmation: e.target.checked })}
           />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field
+              label={t("replyWindowHours")}
+              type="number"
+              min={1}
+              step="any"
+              value={num(policy.downtime.replyWindowHours)}
+              onChange={(e) => setDowntime({ replyWindowHours: e.target.valueAsNumber })}
+            />
+            <Select
+              label={t("noReply")}
+              value={policy.downtime.noReply}
+              onChange={(e) => setDowntime({ noReply: e.target.value as Policy["downtime"]["noReply"] })}
+            >
+              <option value="remind">{t("noReplyOptions.remind")}</option>
+              <option value="auto_confirm">{t("noReplyOptions.auto_confirm")}</option>
+            </Select>
+          </div>
+          <p className="text-xs text-muted">{t("noReplyHint")}</p>
         </Section>
 
         <Section title={t("extras")}>

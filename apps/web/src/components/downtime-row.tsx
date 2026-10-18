@@ -12,6 +12,8 @@ export interface DowntimeSummary {
   customer_status: "pending" | "confirmed" | "disputed";
   source: string;
   notes: string | null;
+  /** What the customer wrote after disputing over WhatsApp. */
+  customer_note?: string | null;
   machines?: { name: string } | null;
   contracts?: { customers: { name: string } | null } | null;
 }
@@ -45,6 +47,7 @@ export async function DowntimeRow({
             {formatDuration(end - Date.parse(e.started_at))}
           </p>
           {(customer || e.notes) && <p className="truncate">{[customer, e.notes].filter(Boolean).join(" · ")}</p>}
+          {e.customer_note && <p className="truncate font-medium text-bad">{t("customerNoteShort", { note: e.customer_note })}</p>}
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1">
           {!e.ended_at && <Badge tone="warn">{t("open")}</Badge>}

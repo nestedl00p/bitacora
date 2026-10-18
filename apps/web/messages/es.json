@@ -399,7 +399,14 @@
     "previewHours": "Horas de horómetro por día",
     "previewInvalid": "Corrige la política para ver el ejemplo.",
     "readOnly": "Solo el dueño de la cuenta puede editar políticas.",
-    "inUse": "{count, plural, =0 {Ningún contrato la usa} one {# contrato activo la usa} other {# contratos activos la usan}}"
+    "inUse": "{count, plural, =0 {Ningún contrato la usa} one {# contrato activo la usa} other {# contratos activos la usan}}",
+    "replyWindowHours": "Horas para que el cliente responda",
+    "noReply": "Si el cliente no responde",
+    "noReplyOptions": {
+      "remind": "Recordarle una vez y avisarme",
+      "auto_confirm": "Darlo por confirmado"
+    },
+    "noReplyHint": "Cuando el cliente no contesta por WhatsApp en ese plazo. Con «Recordarle», el paro sigue sin confirmar y aparece en tu resumen diario."
   },
   "attention": {
     "title": "Requiere atención",
@@ -411,11 +418,13 @@
     "flaggedReadings": "Lecturas por revisar",
     "missingStart": "Sin lectura de inicio de jornada",
     "missingEnd": "Sin lectura de fin de jornada",
-    "allClear": "Nada pendiente."
+    "allClear": "Nada pendiente.",
+    "overduePayments": "Cobros vencidos",
+    "overdueSince": "Venció el {date} · saldo {amount}"
   },
   "billing": {
     "title": "Cobros",
-    "comingSoon": "Las corridas de cobro y los pagos llegan en la fase 6."
+    "comingSoon": "Las corridas de cobro y los pagos llegan en la fase 7."
   },
   "maintenance": {
     "title": "Mantenimiento",
@@ -515,7 +524,11 @@
     "changePin": "Cambiar PIN",
     "removePin": "Quitar PIN",
     "pinLabel": "PIN nuevo",
-    "pinHint": "4 a 6 dígitos, distinto al de los demás. Evita 1234 o 1111."
+    "pinHint": "4 a 6 dígitos, distinto al de los demás. Evita 1234 o 1111.",
+    "whatsapp": "WhatsApp",
+    "whatsappOn": "Activado: los clientes confirman paros por WhatsApp y recibes avisos.",
+    "whatsappOff": "Apagado: no se envía ningún mensaje.",
+    "whatsappManage": "Mensajes y avisos"
   },
   "phase": {
     "next": "Disponible en la fase {phase}."
@@ -560,7 +573,7 @@
     "edit": "Editar",
     "delete": "Borrar paro",
     "confirmation": "Confirmación del cliente",
-    "confirmationHint": "El cliente la responderá por WhatsApp (fase 6). Cámbiala si te confirmó por otro medio.",
+    "confirmationHint": "El cliente la responde por WhatsApp. Cámbiala si te confirmó por otro medio.",
     "ownerOnlyConfirmation": "Solo el dueño puede cambiar la confirmación del cliente.",
     "resetNote": "Si cambias las horas o la causa, el paro vuelve a quedar sin confirmar.",
     "reportedBy": "Lo reportó {name} por {source} · recibido el {date}",
@@ -588,8 +601,18 @@
       "photo_path": "foto",
       "contract_id": "contrato",
       "ended_by": "quién lo cerró",
-      "ended_received_at": "recibido"
-    }
+      "ended_received_at": "recibido",
+      "customer_replied_at": "respuesta del cliente",
+      "customer_note": "nota del cliente"
+    },
+    "whatsapp": "WhatsApp con el cliente",
+    "whatsappEmpty": "No se le ha escrito al cliente sobre este paro.",
+    "whatsappNoPhone": "El cliente no tiene número de WhatsApp: confirma con él por otro medio.",
+    "customerReplied": "Respuesta del cliente: {date}",
+    "customerNote": "Lo que escribió el cliente",
+    "customerNoteShort": "Cliente: {note}",
+    "whatsappActor": "El cliente (WhatsApp)",
+    "autoConfirmActor": "Sin respuesta: confirmado según la política"
   },
   "qr": {
     "notFound": "Este código QR no es válido. Puede que la etiqueta se haya cambiado por una nueva; pide la nueva en la oficina.",
@@ -674,6 +697,59 @@
     "confirmDiscard": "¿Descartar este reporte? No se enviará.",
     "labels": {
       "hint": "Escanea para reportar paros y lecturas de horómetro"
+    }
+  },
+  "whatsapp": {
+    "title": "WhatsApp",
+    "intro": "Los clientes confirman o disputan cada paro con un botón, y reciben recordatorios de pagos vencidos y de contratos por terminar. Los dueños reciben avisos inmediatos y un resumen cada mañana a las 7:00.",
+    "status": "Envío",
+    "enabled": "Activado",
+    "disabled": "Apagado",
+    "enable": "Activar WhatsApp",
+    "disable": "Apagar WhatsApp",
+    "enableHint": "Actívalo cuando Meta haya aprobado las plantillas de abajo.",
+    "mode": {
+      "meta": "Conectado a WhatsApp Business.",
+      "dry_run": "Modo de prueba: los mensajes se registran, no se envían.",
+      "off": "Sin conexión configurada: los mensajes esperan en la cola."
+    },
+    "owners": "Avisos al dueño",
+    "ownersHint": "Los dueños con número reciben los paros en disputa al momento, el mantenimiento vencido y el resumen diario.",
+    "noPhone": "Sin número: no recibe avisos.",
+    "phoneLabel": "Número de WhatsApp",
+    "phoneHint": "8 dígitos para El Salvador, o con código de país (+1…).",
+    "setPhone": "Asignar número",
+    "changePhone": "Cambiar número",
+    "removePhone": "Quitar número",
+    "badPhone": "Número no válido.",
+    "templates": "Plantillas",
+    "templatesHint": "WhatsApp solo permite que la empresa escriba primero con plantillas aprobadas por Meta. Regístralas en WhatsApp Manager con estos nombres y textos, categoría Utilidad, idioma español.",
+    "buttons": "Botones: {buttons}",
+    "recent": "Mensajes recientes",
+    "recentEmpty": "Todavía no hay mensajes.",
+    "statuses": {
+      "queued": "En cola",
+      "sending": "Enviando",
+      "sent": "Enviado",
+      "delivered": "Entregado",
+      "read": "Leído",
+      "failed": "Falló",
+      "cancelled": "Cancelado",
+      "replied": "Respondido"
+    },
+    "labels": {
+      "downtime_opened": "Paro: inicio",
+      "downtime_closed": "Paro: fin",
+      "downtime_corrected": "Paro: corrección",
+      "downtime_reminder": "Paro: recordatorio",
+      "payment_overdue": "Pago vencido",
+      "contract_ending": "Contrato por terminar",
+      "owner_alert": "Aviso al dueño",
+      "owner_digest": "Resumen diario",
+      "reply_confirmed": "Respuesta: confirmado",
+      "reply_disputed": "Respuesta: desacuerdo",
+      "reply_note": "Respuesta: comentario",
+      "reply_outdated": "Respuesta: mensaje vencido"
     }
   }
 }

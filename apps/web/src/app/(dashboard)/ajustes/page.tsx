@@ -25,7 +25,7 @@ export default async function SettingsPage() {
       .select("id, name, billing_policy_versions!billing_policies_org_id_current_version_id_fkey(version)")
       .eq("org_id", m.orgId)
       .order("name"),
-    supabase.from("orgs").select("default_policy_id, photo_check").eq("id", m.orgId).single(),
+    supabase.from("orgs").select("default_policy_id, photo_check, whatsapp_enabled").eq("id", m.orgId).single(),
     supabase.from("holidays").select("date", { count: "exact", head: true }).eq("org_id", m.orgId),
   ]);
 
@@ -48,6 +48,11 @@ export default async function SettingsPage() {
           <p className="text-lg font-bold">{m.plan.name}</p>
           <p className="text-sm">{t("machinesUsed", { used: machines.count ?? 0, max: limit(m.plan.maxMachines) })}</p>
           <p className="text-sm">{t("usersUsed", { used: members.data?.length ?? 0, max: limit(m.plan.maxUsers) })}</p>
+        </Card>
+
+        <Card className="space-y-2">
+          <SectionTitle action={<LinkButton href="/ajustes/whatsapp">{t("whatsappManage")}</LinkButton>}>{t("whatsapp")}</SectionTitle>
+          <p className="text-sm font-medium">{org.data?.whatsapp_enabled ? t("whatsappOn") : t("whatsappOff")}</p>
         </Card>
 
         <Card className="space-y-2">

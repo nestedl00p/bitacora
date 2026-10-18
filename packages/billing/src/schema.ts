@@ -67,6 +67,10 @@ export const PolicySchema = z
         creditedReasons: z.array(z.string().min(1)).default(["repair", "parts"]),
         nonCreditedReasons: z.array(z.string().min(1)).default(["customer_damage", "weather", "other"]),
         requireCustomerConfirmation: z.boolean().default(true),
+        /** Hours to wait for the customer's WhatsApp answer before noReply applies. Not used by the engine. */
+        replyWindowHours: z.number().positive().default(48),
+        /** remind: one reminder to the customer, then the owner's digest. auto_confirm: silence counts as yes. */
+        noReply: z.enum(["remind", "auto_confirm"]).default("remind"),
       })
       .prefault({}),
     rounding: z.enum(["prorate", "half_day_up", "full_day_up", "nearest_hour"]).default("half_day_up"),
