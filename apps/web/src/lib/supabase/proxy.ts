@@ -7,9 +7,10 @@ const PUBLIC_PATHS = ["/login", "/auth"];
 
 /**
  * The QR reporter and its PWA files are used in the field without an account (a staff PIN
- * authorizes each report), so they skip the session entirely.
+ * authorizes each report), so they skip the session entirely. So do the WhatsApp webhook
+ * (signed by Meta) and the scheduled jobs (CRON_SECRET).
  */
-const NO_SESSION_PATHS = ["/m/", "/api/qr/", "/sw.js", "/manifest.webmanifest"];
+const NO_SESSION_PATHS = ["/m/", "/api/qr/", "/api/whatsapp", "/api/cron/", "/sw.js", "/manifest.webmanifest"];
 
 /** Refreshes the auth session cookie on every request and sends signed-out users to /login. */
 export async function updateSession(request: NextRequest) {

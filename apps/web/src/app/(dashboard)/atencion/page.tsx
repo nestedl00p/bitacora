@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { DowntimeRow } from "@/components/downtime-row";
 import { Badge, PageTitle, RowLink } from "@/components/ui";
-import { formatHours } from "@/lib/format";
+import { money } from "@bitacora/billing";
+import { formatDate, formatHours } from "@/lib/format";
 import { loadMachineDue } from "@/lib/maintenance-data";
 import { requestTime, requireMembership } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
+import { todayLocal } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Requiere atención" };
 
@@ -16,10 +18,10 @@ export default async function AttentionPage() {
   const tm = await getTranslations("maintenance");
   const supabase = await createClient();
   const now = requestTime();
-  const [{ data: events }, { data: flagged }, due] = await Promise.all([
+  const [{ data: events }, { data: flagged }, due, { data: runs }] = await Promise.all([
     supabase
       .from("downtime_events")
-      .select("id, started_at, ended_at, reason_code, customer_status, source, notes, machines(name), contracts(customers(name))")
+      .select("id, started_at, ended_at, reason_code, customer_status, source, notes, customer_note, machines(name), contracts(customers(name))")
       .eq("org_id", m.orgId)
       .or("ended_at.is.null,customer_status.neq.confirmed")
       .order("started_at", { ascending: false }),
@@ -31,7 +33,18 @@ export default async function AttentionPage() {
       .is("reviewed_at", null)
       .order("read_at", { ascending: false }),
     loadMachineDue(supabase, m.orgId, m.timezone, now),
+    // Issued runs past their due date; the ones still owed are listed (and the customer is reminded by WhatsApp).
+    supabase
+      .from("billing_runs")
+      .select("id, contract_id, due_on, total_cents, contracts(customers(name)), payments(amount_cents)")
+      .eq("org_id", m.orgId)
+      .eq("status", "issued")
+      .lt("due_on", todayLocal(m.timezone, new Date(now)))
+      .order("due_on"),
   ]);
+  const overduePayments = (runs ?? [])
+    .map((r) => ({ ...r, outstanding: r.total_cents - r.payments.reduce((sum, p) => sum + p.amount_cents, 0) }))
+    .filter((r) => r.outstanding > 0);
 
   const overdue = due.filter((x) => x.status !== "retired" && x.primary?.status === "overdue");
   const soon = due.filter((x) => x.status !== "retired" && x.primary?.status === "due_soon");
@@ -53,7 +66,7 @@ export default async function AttentionPage() {
   ].filter((g) => g.items.length > 0);
 
   const extra =
-    overdue.length + soon.length + (flagged?.length ?? 0) + missingStart.length + missingEnd.length === 0 && groups.length === 0;
+    overdue.length + soon.length + (flagged?.length ?? 0) + missingStart.length + missingEnd.length + overduePayments.length === 0 && groups.length === 0;
 
   return (
     <>
@@ -67,6 +80,25 @@ export default async function AttentionPage() {
         </div>
       )}
       <div className="space-y-6">
+        {overduePayments.length > 0 && (
+          <section>
+            <h2 className="mb-2.5 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted">
+              {t("overduePayments")} <Badge tone="bad">{overduePayments.length}</Badge>
+            </h2>
+            <ul className="space-y-2">
+              {overduePayments.map((r) => (
+                <li key={r.id}>
+                  <RowLink href={`/contratos/${r.contract_id}`}>
+                    <p className="font-semibold">{r.contracts?.customers?.name}</p>
+                    <p className="text-sm text-muted">
+                      {t("overdueSince", { date: formatDate(`${r.due_on}T12:00:00Z`, m.timezone), amount: money(r.outstanding) })}
+                    </p>
+                  </RowLink>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         {overdue.length > 0 && (
           <section>
             <h2 className="mb-2.5 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted">

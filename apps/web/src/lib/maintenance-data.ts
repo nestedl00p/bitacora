@@ -7,9 +7,11 @@ import {
   type Service,
   type ServiceDue,
 } from "@bitacora/maintenance";
-import type { createClient } from "@/lib/supabase/server";
+import type { Database } from "@bitacora/db";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
-type Db = Awaited<ReturnType<typeof createClient>>;
+/** The signed-in client (RLS) on pages, the service-role client in the reminders job. */
+type Db = SupabaseClient<Database>;
 
 const DAY_MS = 86_400_000;
 // The API returns at most this many rows per request (supabase/config.toml max_rows).
@@ -37,7 +39,7 @@ export interface DueInputs {
 }
 
 /** Every page of a query, so a busy org never gets a silently cut-off list. */
-async function fetchAll<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>): Promise<T[]> {
+export async function fetchAll<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>): Promise<T[]> {
   const rows: T[] = [];
   for (let from = 0; ; from += PAGE) {
     const { data, error } = await page(from, from + PAGE - 1);

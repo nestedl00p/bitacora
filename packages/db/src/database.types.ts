@@ -191,14 +191,14 @@ isOneToOne: false
                   ]
                 },"downtime_events": {
                   Row: {
-                    "contract_id": string | null,"created_at": string,"customer_status": Database["public"]['Enums']["confirmation_status"],"ended_at": string | null,"ended_by": string | null,"ended_received_at": string | null,"id": string,"machine_id": string,"notes": string | null,"org_id": string,"photo_path": string | null,"reason_code": string,"received_at": string,"reported_by": string | null,"source": Database["public"]['Enums']["downtime_source"],"started_at": string
+                    "contract_id": string | null,"created_at": string,"customer_note": string | null,"customer_replied_at": string | null,"customer_status": Database["public"]['Enums']["confirmation_status"],"ended_at": string | null,"ended_by": string | null,"ended_received_at": string | null,"id": string,"machine_id": string,"notes": string | null,"org_id": string,"photo_path": string | null,"reason_code": string,"received_at": string,"reported_by": string | null,"source": Database["public"]['Enums']["downtime_source"],"started_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "contract_id"?: string | null,"created_at"?: string,"customer_status"?: Database["public"]['Enums']["confirmation_status"],"ended_at"?: string | null,"ended_by"?: string | null,"ended_received_at"?: string | null,"id"?: string,"machine_id": string,"notes"?: string | null,"org_id": string,"photo_path"?: string | null,"reason_code": string,"received_at"?: string,"reported_by"?: string | null,"source"?: Database["public"]['Enums']["downtime_source"],"started_at": string
+                    "contract_id"?: string | null,"created_at"?: string,"customer_note"?: string | null,"customer_replied_at"?: string | null,"customer_status"?: Database["public"]['Enums']["confirmation_status"],"ended_at"?: string | null,"ended_by"?: string | null,"ended_received_at"?: string | null,"id"?: string,"machine_id": string,"notes"?: string | null,"org_id": string,"photo_path"?: string | null,"reason_code": string,"received_at"?: string,"reported_by"?: string | null,"source"?: Database["public"]['Enums']["downtime_source"],"started_at": string
                   }
                   Update: {
-                    "contract_id"?: string | null,"created_at"?: string,"customer_status"?: Database["public"]['Enums']["confirmation_status"],"ended_at"?: string | null,"ended_by"?: string | null,"ended_received_at"?: string | null,"id"?: string,"machine_id"?: string,"notes"?: string | null,"org_id"?: string,"photo_path"?: string | null,"reason_code"?: string,"received_at"?: string,"reported_by"?: string | null,"source"?: Database["public"]['Enums']["downtime_source"],"started_at"?: string
+                    "contract_id"?: string | null,"created_at"?: string,"customer_note"?: string | null,"customer_replied_at"?: string | null,"customer_status"?: Database["public"]['Enums']["confirmation_status"],"ended_at"?: string | null,"ended_by"?: string | null,"ended_received_at"?: string | null,"id"?: string,"machine_id"?: string,"notes"?: string | null,"org_id"?: string,"photo_path"?: string | null,"reason_code"?: string,"received_at"?: string,"reported_by"?: string | null,"source"?: Database["public"]['Enums']["downtime_source"],"started_at"?: string
                   }
                   Relationships: [
                     {
@@ -379,14 +379,14 @@ isOneToOne: false
                   ]
                 },"notifications": {
                   Row: {
-                    "attempts": number,"channel": Database["public"]['Enums']["notification_channel"],"created_at": string,"id": string,"last_error": string | null,"org_id": string,"payload": NonNullable<Json>,"related_id": string | null,"send_after": string,"sent_at": string | null,"status": Database["public"]['Enums']["notification_status"],"template": string,"to": string
+                    "attempts": number,"channel": Database["public"]['Enums']["notification_channel"],"created_at": string,"dedupe_key": string | null,"delivered_at": string | null,"id": string,"last_error": string | null,"org_id": string,"payload": NonNullable<Json>,"provider_message_id": string | null,"read_at": string | null,"related_id": string | null,"replied_at": string | null,"send_after": string,"sent_at": string | null,"status": Database["public"]['Enums']["notification_status"],"template": string,"to": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "attempts"?: number,"channel": Database["public"]['Enums']["notification_channel"],"created_at"?: string,"id"?: string,"last_error"?: string | null,"org_id": string,"payload"?: NonNullable<Json>,"related_id"?: string | null,"send_after"?: string,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["notification_status"],"template": string,"to": string
+                    "attempts"?: number,"channel": Database["public"]['Enums']["notification_channel"],"created_at"?: string,"dedupe_key"?: string | null,"delivered_at"?: string | null,"id"?: string,"last_error"?: string | null,"org_id": string,"payload"?: NonNullable<Json>,"provider_message_id"?: string | null,"read_at"?: string | null,"related_id"?: string | null,"replied_at"?: string | null,"send_after"?: string,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["notification_status"],"template": string,"to": string
                   }
                   Update: {
-                    "attempts"?: number,"channel"?: Database["public"]['Enums']["notification_channel"],"created_at"?: string,"id"?: string,"last_error"?: string | null,"org_id"?: string,"payload"?: NonNullable<Json>,"related_id"?: string | null,"send_after"?: string,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["notification_status"],"template"?: string,"to"?: string
+                    "attempts"?: number,"channel"?: Database["public"]['Enums']["notification_channel"],"created_at"?: string,"dedupe_key"?: string | null,"delivered_at"?: string | null,"id"?: string,"last_error"?: string | null,"org_id"?: string,"payload"?: NonNullable<Json>,"provider_message_id"?: string | null,"read_at"?: string | null,"related_id"?: string | null,"replied_at"?: string | null,"send_after"?: string,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["notification_status"],"template"?: string,"to"?: string
                   }
                   Relationships: [
                     {
@@ -399,14 +399,14 @@ isOneToOne: false
                   ]
                 },"org_members": {
                   Row: {
-                    "created_at": string,"display_name": string | null,"org_id": string,"pin_set_at": string | null,"role": Database["public"]['Enums']["member_role"],"user_id": string
+                    "created_at": string,"display_name": string | null,"org_id": string,"phone_whatsapp": string | null,"pin_set_at": string | null,"role": Database["public"]['Enums']["member_role"],"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"display_name"?: string | null,"org_id": string,"pin_set_at"?: string | null,"role"?: Database["public"]['Enums']["member_role"],"user_id": string
+                    "created_at"?: string,"display_name"?: string | null,"org_id": string,"phone_whatsapp"?: string | null,"pin_set_at"?: string | null,"role"?: Database["public"]['Enums']["member_role"],"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"display_name"?: string | null,"org_id"?: string,"pin_set_at"?: string | null,"role"?: Database["public"]['Enums']["member_role"],"user_id"?: string
+                    "created_at"?: string,"display_name"?: string | null,"org_id"?: string,"phone_whatsapp"?: string | null,"pin_set_at"?: string | null,"role"?: Database["public"]['Enums']["member_role"],"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -419,14 +419,14 @@ isOneToOne: false
                   ]
                 },"orgs": {
                   Row: {
-                    "country": string,"created_at": string,"currency": string,"default_policy_id": string | null,"id": string,"locale": string,"name": string,"photo_check": boolean,"plan_id": string,"timezone": string
+                    "country": string,"created_at": string,"currency": string,"default_policy_id": string | null,"id": string,"locale": string,"name": string,"photo_check": boolean,"plan_id": string,"timezone": string,"whatsapp_enabled": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "country"?: string,"created_at"?: string,"currency"?: string,"default_policy_id"?: string | null,"id"?: string,"locale"?: string,"name": string,"photo_check"?: boolean,"plan_id"?: string,"timezone"?: string
+                    "country"?: string,"created_at"?: string,"currency"?: string,"default_policy_id"?: string | null,"id"?: string,"locale"?: string,"name": string,"photo_check"?: boolean,"plan_id"?: string,"timezone"?: string,"whatsapp_enabled"?: boolean
                   }
                   Update: {
-                    "country"?: string,"created_at"?: string,"currency"?: string,"default_policy_id"?: string | null,"id"?: string,"locale"?: string,"name"?: string,"photo_check"?: boolean,"plan_id"?: string,"timezone"?: string
+                    "country"?: string,"created_at"?: string,"currency"?: string,"default_policy_id"?: string | null,"id"?: string,"locale"?: string,"name"?: string,"photo_check"?: boolean,"plan_id"?: string,"timezone"?: string,"whatsapp_enabled"?: boolean
                   }
                   Relationships: [
                     {
@@ -532,6 +532,36 @@ isOneToOne: false
             "add_contract_machine":
 { Args: { "p_contract": string,"p_machine": string,"p_on_rent": string,"p_rate_overrides"?: Json,"p_replaces"?: string }; Returns: string
                            },
+"auto_confirm_downtime":
+{ Args: { "p_notification": string }; Returns: boolean
+                           },
+"claim_notifications":
+{ Args: { "p_limit": number }; Returns: {
+              "attempts": number,
+"channel": Database["public"]['Enums']["notification_channel"],
+"created_at": string,
+"dedupe_key": string | null,
+"delivered_at": string | null,
+"id": string,
+"last_error": string | null,
+"org_id": string,
+"payload": NonNullable<Json>,
+"provider_message_id": string | null,
+"read_at": string | null,
+"related_id": string | null,
+"replied_at": string | null,
+"send_after": string,
+"sent_at": string | null,
+"status": Database["public"]['Enums']["notification_status"],
+"template": string,
+"to": string
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "notifications"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
 "close_contract":
 { Args: { "p_contract": string,"p_end_at": string }; Returns: undefined
                            },
@@ -570,11 +600,20 @@ isOneToOne: false
 "save_policy":
 { Args: { "p_config": Json,"p_name": string,"p_org": string,"p_policy": string }; Returns: string
                            },
+"set_member_phone":
+{ Args: { "p_org": string,"p_phone": string,"p_user": string }; Returns: undefined
+                           },
 "set_member_pin":
 { Args: { "p_org": string,"p_pin": string,"p_user": string }; Returns: undefined
                            },
 "sign_contract":
 { Args: { "p_contract": string }; Returns: undefined
+                           },
+"whatsapp_reply":
+{ Args: { "p_from": string,"p_message_id": string,"p_payload": string,"p_text": string }; Returns: Json
+                           },
+"whatsapp_status":
+{ Args: { "p_at": string,"p_error"?: string,"p_message_id": string,"p_status": string }; Returns: undefined
                            }
           }
           Enums: {

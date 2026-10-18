@@ -4,9 +4,10 @@ import { createClient } from "@supabase/supabase-js";
 import { SUPABASE_URL } from "./env";
 
 /**
- * Service-role client for the QR reporter's server route, which has no signed-in user. It
- * bypasses RLS, so it only calls the qr_* database functions (scoped by the machine's token
- * and the staff PIN) and uploads report photos. Never use it for dashboard work.
+ * Service-role client for the routes that have no signed-in user: the QR reporter (qr_*
+ * functions, scoped by the machine's token and the staff PIN, and report photos), the WhatsApp
+ * webhook (Meta-signed) and the scheduled jobs (CRON_SECRET), which work across orgs. It
+ * bypasses RLS. Never use it for dashboard work.
  */
 export function createAdminClient() {
   const key = process.env.SUPABASE_SECRET_KEY;
