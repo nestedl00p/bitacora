@@ -1,6 +1,6 @@
 # Bitácora — Build Plan
 
-Oct 14, 2026 · @Nestor
+Oct 14, 2026 · @Nestor · updated Oct 18, 2026 (daily hour-meter readings and maintenance schedules)
 
 ## Context and goals
 
@@ -14,17 +14,20 @@ Goals for v1:
 - Billable amounts are computed automatically from a configurable billing policy, never hand-edited.
 - Every invoice line explains itself, so customers and the owner can see why a charge or credit exists.
 - Reminders surface overdue payments and unresolved downtime without anyone checking a spreadsheet.
+- Every machine's hour meter is captured at the start and end of each workday, with a dashboard photo as proof, and the owner always knows which machines are due for maintenance.
 - Architecture is generic enough to sell to other small rental yards later (micro-SaaS).
 
 **How a later Claude session should use this doc:** treat it as the spec. Build in the phase order in the Build phases section, keep the billing engine pure and heavily tested, and ask about anything listed under Open questions before hardcoding it.
 
 ## Scope
 
-The MVP covers configurable billing, field downtime reporting, WhatsApp confirmations, a dashboard and reminders. Payments and official e-invoicing stay outside the app in v1.
+The MVP covers configurable billing, field downtime reporting, daily hour-meter readings, maintenance schedules, WhatsApp confirmations, a dashboard and reminders. Payments and official e-invoicing stay outside the app in v1.
 
 | Area | MVP (v1) | Later | Out of scope |
 | --- | --- | --- | --- |
-| Fleet | Machines, categories, status, QR code per machine | Photos, maintenance schedules | Parts inventory |
+| Fleet | Machines, categories, status, QR code per machine | Machine photos | Parts inventory |
+| Usage | Start/end-of-day hour-meter reading with a dashboard photo, from the QR page | AI reads the meter from the photo; readings via WhatsApp photo | Telematics integration |
+| Maintenance | Hour-based service intervals (default 250 h), service log, due-soon/overdue alerts | Multi-tier intervals (250/500/1000 h), calendar fallback, cost reports | Work orders, mechanic scheduling |
 | Contracts | Customer, machines, start/end, policy snapshot | Multi-site jobs, contract PDF | E-signature |
 | Billing | Configurable policy, engine, billing summary per period | Customer-specific rate overrides | Full accounting ledger |
 | Downtime | QR report down/up, reason codes, customer confirm, disputes | Telematics auto-detection |  |
@@ -55,12 +58,14 @@ Every business table carries `org_id`, and Supabase Row Level Security restricts
 | `customers` | id, org\_id, name, tax\_id, phone\_whatsapp, email, notes | `phone_whatsapp` in E.164 format |
 | `machine_categories` | id, org\_id, name, default\_policy\_id | Optional policy override per category |
 | `machines` | id, org\_id, category\_id, name, serial, status (available, rented, down, retired), qr\_token | `qr_token` is a random unguessable string |
+| `maintenance_schedules` | id, org\_id, category\_id or machine\_id, name, interval\_hours, due\_soon\_hours, active | Machine row overrides category row; seed "Servicio 250 h" per category |
+| `maintenance_events` | id, org\_id, machine\_id, schedule\_id, performed\_at, hour\_meter, notes, cost\_cents, photo\_path, recorded\_by | A service resets that schedule's counter |
 | `billing_policies` | id, org\_id, name, current\_version\_id, is\_preset | The editable policy |
 | `billing_policy_versions` | id, policy\_id, version, config (jsonb), created\_at | Immutable; every edit creates a new version |
 | `contracts` | id, org\_id, customer\_id, start\_at, end\_at (nullable), status, policy\_version\_id, policy\_snapshot (jsonb) | Snapshot frozen at signing |
 | `contract_machines` | contract\_id, machine\_id, rate\_overrides (jsonb), on\_rent\_at, off\_rent\_at | A contract can hold several machines |
 | `downtime_events` | id, org\_id, machine\_id, contract\_id, started\_at, ended\_at, reason\_code, reported\_by, source (qr, dashboard), customer\_status (pending, confirmed, disputed), notes | Open event = `ended_at` null |
-| `usage_readings` | id, machine\_id, contract\_id, read\_at, hour\_meter | Needed only for hour-based policies |
+| `usage_readings` | id, org\_id, machine\_id, contract\_id, kind (shift\_start, shift\_end, manual, meter\_reset), read\_at, received\_at, hour\_meter, photo\_path, source (qr, dashboard, whatsapp), reported\_by, flags | Captured twice a day per working machine; feeds hour-based billing and maintenance |
 | `extras` | id, contract\_id, kind (delivery, pickup, operator, fuel, other), quantity, unit\_price\_cents | One-off or per-unit charges |
 | `billing_runs` | id, contract\_id, period\_start, period\_end, engine\_version, result (jsonb), total\_cents, status (draft, issued, void) | Stores the full engine output and explanations |
 | `payments` | id, org\_id, contract\_id, billing\_run\_id, amount\_cents, method, paid\_at, reference | Manual entry in v1 |
@@ -73,6 +78,7 @@ Rules:
 - Never mutate a `billing_policy_versions` row or an issued `billing_runs` row; void and re-run instead.
 - Two open downtime events on the same machine are not allowed (partial unique index on `machine_id where ended_at is null`).
 - The QR report endpoint writes through a server route using the service role, scoped by `qr_token`, never through the client.
+- Hour-meter readings must not go down for a machine, except a `meter_reset` reading (meter replaced), which starts a new baseline. Breaking this rule doesn't reject the reading; it gets saved with a flag for the owner to review.
 
 ## Configurable billing policy
 
@@ -190,6 +196,44 @@ Customer confirmation via WhatsApp:
 
 WhatsApp setup: WhatsApp Business Platform through Meta's Cloud API directly or a provider such as Twilio. Message templates must be pre-approved by Meta, so draft them early in Spanish. Keep all sends in the `notifications` outbox table and send them from a background job, never inline in a request.
 
+## Daily readings and maintenance
+
+Operators already photograph the machine's dashboard at the start and end of every workday to report its status. The app turns that habit into structured data: each photo comes with an hour-meter reading. The readings drive the maintenance schedule (default service every 250 hours) and give hour-based policies real usage numbers.
+
+Reading flow on the QR page (`/m/{qr_token}`, same PIN and offline queue as downtime reports):
+
+1. A third, equally large button: **Lectura de horómetro**. The page suggests **Inicio de jornada** or **Fin de jornada** based on the machine's last reading today, and the operator can change it.
+2. The operator takes the dashboard photo (`<input type="file" accept="image/*" capture="environment">`, shrunk on the device like downtime photos). The photo is required for shift start and end.
+3. The operator types the hour-meter value. The page shows the last reading as a hint, and warns before submitting if the value is lower than the last reading, or more than 24 h above it.
+4. Offline: the reading and photo go into the existing IndexedDB queue, keeping the device timestamp (`read_at`) and the server receipt time (`received_at`).
+5. The owner can add or correct readings from the dashboard. Corrections are logged in `audit_log`, and the photo stays attached as evidence.
+
+Flags on a reading (stored on the row, shown in **Requiere atención**, never blocking):
+
+- Lower than the previous reading and not a `meter_reset`.
+- More hours than possible since the previous reading (more than the wall-clock hours elapsed).
+- Shift start higher than the previous shift end: the machine ran outside a reported shift.
+- A machine on rent with no shift-start reading by a configurable hour (default 10:00), or no shift end by the next morning.
+
+Maintenance schedule:
+
+- Each category gets a schedule row (`interval_hours` 250, `due_soon_hours` 25 by default). A machine can override it or add more schedules (e.g. 500 h and 1000 h tiers later).
+- For each machine and schedule: `next_due = last service hour_meter + interval_hours` (or the first reading, if there's no service yet). `remaining = next_due − current hour_meter`. Status is **al día**, **próximo** (remaining ≤ `due_soon_hours`) or **vencido** (remaining ≤ 0).
+- Estimated due date = remaining ÷ average daily hours over the last 14 days of readings. Shown as "≈ 4 días", so the owner can schedule the service at the customer's site.
+- Recording a service (dashboard: date, hour meter, schedule, notes, optional cost and photo) creates a `maintenance_events` row and resets that schedule's counter.
+- Service during a rental is also logged as a downtime event with reason `mantenimiento`. The billing policy decides whether that time is credited, like any other reason code.
+- This math lives in a small pure module (`packages/maintenance`), tested the same way as the billing engine. It is not part of billing, but it is just as easy to get wrong.
+
+Photo check (`packages/photo-reader`): after a reading's photo reaches the server, Claude Haiku 5.5 reads the hour meter from it, plus lit warning lights and fuel level, as structured output. Classic OCR isn't enough here: it can't tell the hour meter from the other numbers on the dashboard, and it struggles with seven-segment LCDs and mechanical counters in sun and glare.
+
+- The photo reading checks the typed value and never replaces it. A confident read that differs by more than 0.1 h flags the reading as **no coincide con la foto**. An unreadable or low-confidence photo leaves the reading unverified and is never flagged. Lit warning lights are noted on the reading.
+- Offline readings get checked when they sync, so the operator flow doesn't change.
+- Cost is about $0.0004 per photo (roughly 1,600 image tokens at 1600 px): about $0.40 per 1,000 photos.
+- Off by default per org. Turn it on only after the accuracy test passes on that org's real photos: at least 90% correct and at most 2% confident wrong reads (`npm run eval -w @bitacora/photo-reader`; the package README has the steps). If Haiku misses the bar, try Sonnet 5.5 (about $7 per 1,000 photos) or closer framing of the meter.
+- Later, once accuracy holds: when the phone has signal, pre-fill the number from the photo so the operator only confirms it.
+
+Billing impact: hour-based policies and usage limits now get two readings per day instead of occasional manual ones. The engine's existing usage step consumes them. Add fixtures for: an hour-based contract fed by daily start/end pairs; a gap where the machine ran off-shift; and a `meter_reset` mid-period.
+
 ## Reminders, notifications and dashboard
 
 A daily scheduled job (Vercel Cron or Supabase pg\_cron calling an Edge Function, 7:00 local time) scans for the conditions below and writes to the `notifications` outbox. A second job drains the outbox and sends.
@@ -203,13 +247,18 @@ A daily scheduled job (Vercel Cron or Supabase pg\_cron calling an Edge Function
 | Contract ending | End date within 3 days | Owner and customer |
 | Billing period closing | Period ends tomorrow | Owner, to review the draft run |
 | Missing hour readings | Hour-based contract with no reading this period | Owner |
+| Missing shift reading | Machine on rent with no shift-start reading by 10:00, or no shift end by next morning | Owner (digest) |
+| Flagged reading | Reading lower than the previous one, impossible jump, or off-shift use | Owner (digest) |
+| Maintenance due soon | Remaining hours ≤ `due_soon_hours` (default 25) | Owner |
+| Maintenance overdue | Hour meter past `next_due` | Owner, immediately, and in every digest until a service is recorded |
 
 Owner daily digest: one WhatsApp message summarizing everything that needs attention, with a link to the dashboard.
 
 Dashboard (mobile-first, the owner runs the business from his phone):
 
-- **Flota:** every machine with status (available, rented, down), customer and days in current state.
-- **Requiere atención:** open and disputed downtime, overdue payments, draft billing runs ready to review.
+- **Flota:** every machine with status (available, rented, down), customer, days in current state, current hour meter and hours to next service.
+- **Requiere atención:** open and disputed downtime, overdue payments, draft billing runs ready to review, flagged or missing readings, maintenance due soon or overdue.
+- **Mantenimiento:** machines sorted by hours to next service with estimated date, service log per machine, button to record a service. The machine detail page shows the readings timeline with the dashboard photos.
 - **Contratos:** active contracts with amount billed, paid and outstanding.
 - **Cobros:** billing runs by status; record a payment; export billing summary as PDF or CSV.
 - **Configuración:** billing policies with the live preview, machines and QR labels, staff and PINs, WhatsApp templates.
@@ -234,7 +283,8 @@ Agents handle the messy human edges (conversations, voice notes, messy spreadshe
 | Agent | Input | Writes (always draft/pending) | Model tier |
 | --- | --- | --- | --- |
 | Policy setup | Owner describes billing in plain Spanish | Draft policy JSON, validated by Zod, shown in live preview | Sonnet |
-| WhatsApp field reporter | Operator text or voice note ("la retro 3 no arranca desde las 10") | Pending downtime event matched to machine, reason, start time | Haiku |
+| WhatsApp field reporter | Operator text or voice note ("la retro 3 no arranca desde las 10"), or a dashboard photo | Pending downtime event matched to machine, reason, start time; or a pending hour-meter reading | Haiku |
+| Dashboard photo reader | Each shift-start/end photo | Meter value read from the photo, compared with the typed one; a flag on mismatch or visible warning lights. A single call, not an agent; ships in Phase 5 | Haiku (vision) |
 | Customer assistant | Customer questions on WhatsApp (balance, charges, contract end) | Replies from read-only tools; hands off to owner when unsure | Sonnet |
 | Excel import | Uploaded spreadsheet | Import preview with field mapping and flagged rows | Sonnet |
 | Billing reviewer | Draft billing runs | Warnings on the run (open downtime, unusual totals, missing readings) | Haiku, via Batch API |
@@ -250,19 +300,20 @@ Implementation:
 - Voice notes need a separate speech-to-text step before the agent sees them.
 - Spanish prompts and few-shot examples from real (anonymized) messages; an eval set per agent (e.g. 50 field reports with expected extracted events) run in CI.
 
-Cost controls: default to Haiku and escalate only when needed; prompt caching for system prompts and tool definitions; Batch API for non-urgent work; per-org monthly token caps and a max tool-call count per conversation; meter usage per org. Approximate cost at one small yard is $10–20/month at roughly $1/$5 (Haiku) and $3/$15 (Sonnet) per million input/output tokens; check [current pricing](https://docs.claude.com/en/docs/about-claude/pricing) before budgeting. WhatsApp per-message fees from Meta may exceed the AI cost at volume.
+Cost controls: default to Haiku and escalate only when needed; prompt caching for system prompts and tool definitions; Batch API for non-urgent work; per-org monthly token caps and a max tool-call count per conversation; meter usage per org. The first estimate, $10–20/month at one small yard, assumed older prices of $1/$5 (Haiku 4.5) and $3/$15 (Sonnet 4.6) per million input/output tokens. Current prices are $0.10/$0.50 (Haiku 5.5) and $2/$10 (Sonnet 5.5) as of Oct 2026, so re-estimate from metered usage once Phase 8 runs. Check [current pricing](https://docs.claude.com/en/docs/about-claude/pricing) before budgeting. WhatsApp per-message fees from Meta may exceed the AI cost at volume.
 
 ## Build phases
 
-Build in seven phases, engine first and agents last, because billing correctness is the product. Each phase ends with its acceptance criteria passing.
+Build in eight phases, engine first and agents last, because billing correctness is the product. Each phase ends with its acceptance criteria passing. Phase 5 was added on Oct 18, 2026, after Phases 1–4 were done; the old Phases 5–7 are now 6–8.
 
 1. **Billing engine package.** Zod schema, presets, pipeline, fixtures and property tests in `packages/billing`. *Done when:* all listed fixtures pass and the 4 presets produce expected results; no database involved.
 2. **Foundation.** Next.js app, Supabase project, auth, orgs and members, RLS on every table, migrations, seed script with a demo org. *Done when:* a user from org A can't read any row of org B (tested).
 3. **Fleet, customers, contracts, policies.** CRUD screens, policy editor with live preview, contract creation with policy snapshot, Excel/CSV importer. *Done when:* the cousin's current Excel schedule imports cleanly and a contract shows a correct draft bill.
 4. **Downtime reporting.** QR labels, `/m/{qr_token}` PWA page with PIN, offline queue, dashboard event management. *Done when:* a report made offline syncs and changes the draft bill correctly.
-5. **WhatsApp and reminders.** Outbox, sender job, approved templates, confirm/dispute webhook, daily reminder job and owner digest. *Done when:* a full down → confirm → up → bill cycle runs without manual steps.
-6. **Billing runs and payments.** Issue/void runs, manual payments, adjustments, PDF/CSV billing summary, outstanding balances. *Done when:* the cousin runs one real billing period in parallel with Excel and the totals match or the differences are explained.
-7. **Agents.** Shared agent runtime (tool registry, org scoping, audit logging, token metering, caps), then agents in this order: policy setup, WhatsApp field reporter, customer assistant, billing reviewer, owner digest, Excel import, collections, owner copilot. *Done when:* each agent passes its eval set, every agent write lands as a draft or pending record, and monthly AI cost per org is visible on an admin screen.
+5. **Daily readings and maintenance.** Migration extending `usage_readings`, adding `maintenance_schedules` and `maintenance_events`, and a `usage-photos` storage bucket. Reading flow on the QR page (offline included), reading flags, `packages/maintenance` with tests, Mantenimiento screen, service recording, readings timeline on the machine page, new engine fixtures, and the photo check wired into the reading route behind a per-org setting (`packages/photo-reader` and its accuracy test already exist). *Done when:* a shift-start and shift-end reading taken offline syncs with its photo; the machine shows the correct hours to its next 250 h service; recording a service resets the counter; an hour-based draft bill uses the day's readings; and the accuracy test passes on the cousin's real photos before his org gets the photo check.
+6. **WhatsApp and reminders.** Outbox, sender job, approved templates, confirm/dispute webhook, daily reminder job (including the reading and maintenance reminders) and owner digest. *Done when:* a full down → confirm → up → bill cycle runs without manual steps, and a machine crossing its due-soon threshold shows up in the next digest.
+7. **Billing runs and payments.** Issue/void runs, manual payments, adjustments, PDF/CSV billing summary, outstanding balances. *Done when:* the cousin runs one real billing period in parallel with Excel and the totals match or the differences are explained.
+8. **Agents.** Shared agent runtime (tool registry, org scoping, audit logging, token metering, caps), then agents in this order: policy setup, WhatsApp field reporter (which reuses `packages/photo-reader` for photos sent over WhatsApp), customer assistant, billing reviewer, owner digest, Excel import, collections, owner copilot. *Done when:* each agent passes its eval set, every agent write lands as a draft or pending record, and monthly AI cost per org is visible on an admin screen.
 
 Suggested repo structure:
 
@@ -273,6 +324,8 @@ Suggested repo structure:
   /app/api/whatsapp       Webhook
   /app/api/cron           Reminder + outbox jobs
 /packages/billing         Pure engine, schema, presets, tests
+/packages/maintenance     Pure service-due math, tests
+/packages/photo-reader    Dashboard photo check (Claude vision) + accuracy test
 /packages/db              Supabase types, queries
 /supabase/migrations      SQL migrations + RLS policies
 /supabase/seed.sql        Demo org, machines, contracts
@@ -325,6 +378,14 @@ These need answers from the cousin before the matching phase starts; the engine 
 - [ ] Do his prices include IVA? Who issues his DTE invoices today?
 - [ ] Billing cadence: per contract end, weekly, or monthly? Payment due terms?
 - [ ] Does he credit downtime when the customer caused the damage? Any grace period today?
+- [ ] Who takes the dashboard photos: his own operators (machine rented with operator) or the customer's? If it's the customer's, they need a PIN. Proposed default: a per-contract operator PIN that only allows readings and downtime reports for that contract's machines.
+- [ ] Where do the photos go today (WhatsApp to him, a group chat)? If operators are used to WhatsApp, readings via WhatsApp photo may need to move up from Later.
+- [ ] Is 250 h the only interval, or does he follow tiered services (250/500/1000 h) per manufacturer? Does it vary by machine type?
+- [ ] Does he also service by calendar time for machines that sit idle (e.g. every 6 months)?
+- [ ] Besides the hour meter, does he read anything else from the photo (fuel level, warning lights, damage)? Should any of it be a field?
+- [ ] Is service time during a rental credited to the customer? Is service done at the customer's site or back at the yard?
+- [ ] Does he have current hour-meter values and last service dates for each machine, to seed the schedule?
+- [ ] Send 30–50 real dashboard photos with the true reading for each, to run the photo-reader accuracy test. Include different machines, sun and shade, and a few bad ones.
 
 Instructions for the next Claude session:
 

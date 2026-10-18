@@ -6,3 +6,8 @@ coverage/
 .next/
 next-env.d.ts
 *.tsbuildinfo
+
+# Photo reader accuracy test: real customer photos stay local
+packages/photo-reader/eval/photos/
+packages/photo-reader/eval/labels.csv
+packages/photo-reader/eval/results/

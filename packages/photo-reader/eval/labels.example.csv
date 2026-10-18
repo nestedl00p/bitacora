@@ -1,0 +1,5 @@
+file,hour_meter,notes
+# One row per photo in eval/photos/. Leave hour_meter empty when a person can't read the meter either.
+retro-3-inicio-2026-10-20.jpg,4521.3,LCD, sol directo
+excavadora-1-fin-2026-10-20.jpg,12873,contador mecánico sin décimas
+rodo-2-inicio-2026-10-21.jpg,,foto movida, no se ve el horómetro
