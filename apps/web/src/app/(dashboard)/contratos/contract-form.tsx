@@ -2,7 +2,9 @@
 
 import { useTranslations } from "next-intl";
 import { useActionState, useState } from "react";
+import { BillingTermsFields } from "@/components/billing-terms-fields";
 import { Button, Card, Checkbox, ErrorText, Field, Select, TextArea } from "@/components/ui";
+import type { BillingTerms } from "@/lib/billing/period";
 import { createContract } from "./actions";
 
 const TIERS = ["hour", "day", "week", "month"] as const;
@@ -24,6 +26,7 @@ export function ContractForm({
   defaultPolicyId,
   defaultStart,
   defaultCustomerId,
+  orgTerms,
 }: {
   customers: { id: string; name: string }[];
   machines: { id: string; name: string; status: string; category: string | null }[];
@@ -31,6 +34,8 @@ export function ContractForm({
   defaultPolicyId: string | null;
   defaultStart: string;
   defaultCustomerId?: string;
+  /** The org's cadence and payment terms, which the contract keeps unless changed here. */
+  orgTerms: BillingTerms;
 }) {
   const t = useTranslations("contracts");
   const tf = useTranslations("fleet");
@@ -144,6 +149,7 @@ export function ContractForm({
       </Card>
 
       <Card className="space-y-4">
+        <BillingTermsFields value={{}} orgDefault={orgTerms} />
         <Field label={tc("optional", { label: t("reference") })} name="reference" maxLength={40} />
         <TextArea label={tc("optional", { label: t("notes") })} name="notes" maxLength={2000} />
         <div>

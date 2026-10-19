@@ -209,6 +209,28 @@ select throws_ok(
   '23514', null, 'payment terms are 0 to 180 days'
 );
 
+-- A new contract can set both; leaving them out keeps the org's.
+create temp table new_contracts (kind text, id uuid);
+grant all on new_contracts to authenticated;
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"a0000000-0000-4000-a000-000000000002","role":"authenticated"}';
+insert into new_contracts select 'own', public.create_contract('a1000000-0000-4000-a000-000000000001',
+  '{"customer_id":"a6000000-0000-4000-a000-000000000002","start_at":"2027-03-01 00:00-06","billing_cadence":"semimonthly","payment_terms_days":30,
+    "machines":[{"machine_id":"a5000000-0000-4000-a000-000000000002"}]}');
+insert into new_contracts select 'org', public.create_contract('a1000000-0000-4000-a000-000000000001',
+  '{"customer_id":"a6000000-0000-4000-a000-000000000002","start_at":"2027-06-01 00:00-06","billing_cadence":"","machines":[{"machine_id":"a5000000-0000-4000-a000-000000000002"}]}');
+reset role;
+select is(
+  (select row(c.billing_cadence, c.payment_terms_days)::text from public.contracts c join new_contracts n using (id) where n.kind = 'own'),
+  row('semimonthly'::public.billing_cadence, 30)::text,
+  'a new contract can have its own cadence and payment terms'
+);
+select is(
+  (select row(c.billing_cadence, c.payment_terms_days)::text from public.contracts c join new_contracts n using (id) where n.kind = 'org'),
+  row(null::public.billing_cadence, null::integer)::text,
+  'a new contract without them follows the org'
+);
+
 set local role authenticated;
 set local request.jwt.claims to '{"sub":"a0000000-0000-4000-a000-000000000002","role":"authenticated"}';
 update public.orgs set payment_terms_days = 30 where id = 'a1000000-0000-4000-a000-000000000001';

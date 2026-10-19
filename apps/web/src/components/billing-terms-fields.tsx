@@ -1,4 +1,4 @@
-import { getTranslations } from "next-intl/server";
+import { useTranslations } from "next-intl";
 import type { BillingTerms, Cadence } from "@/lib/billing/period";
 import { Field, Select } from "./ui";
 
@@ -6,10 +6,10 @@ const CADENCES: Cadence[] = ["monthly", "semimonthly", "weekly", "contract_end"]
 
 /**
  * Cadence and payment-terms inputs (inside an ActionButton form). With `orgDefault`, each can be
- * left as the org's (blank); without it, both are required.
+ * left as the org's (blank); without it, both are required. Works in server and client components.
  */
-export async function BillingTermsFields({ value, orgDefault }: { value: Partial<BillingTerms>; orgDefault?: BillingTerms }) {
-  const t = await getTranslations("billing");
+export function BillingTermsFields({ value, orgDefault }: { value: Partial<BillingTerms>; orgDefault?: BillingTerms }) {
+  const t = useTranslations("billing");
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       <Select label={t("terms.cadence")} name="cadence" defaultValue={value.cadence ?? ""} required={!orgDefault}>
