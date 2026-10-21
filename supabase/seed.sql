@@ -1,6 +1,6 @@
 -- Local development seed. Two orgs so isolation can be tested: every table gets rows in both.
 -- Test logins (local only):
---   owner@demo.test / staff@demo.test  → Alquileres Demo (Pro)
+--   owner@demo.test / staff@demo.test  → Alquileres Demo (Flota, every agent)
 --   owner@otra.test                    → Otra Empresa (Básico)
 -- Password for all three: demo-password-123
 -- QR reporter PINs (Alquileres Demo): Carlos 1470, Mario 2580
@@ -28,7 +28,7 @@ from auth.users u where u.email like '%.test';
 
 -- ── Orgs and members ──────────────────────────────────────────────────────────
 insert into public.orgs (id, name, plan_id) values
-  ('a1000000-0000-4000-a000-000000000001', 'Alquileres Demo', 'pro'),
+  ('a1000000-0000-4000-a000-000000000001', 'Alquileres Demo', 'flota'),
   ('b1000000-0000-4000-a000-000000000001', 'Otra Empresa', 'basico');
 
 insert into public.org_members (org_id, user_id, role, display_name) values
@@ -180,3 +180,39 @@ insert into public.notifications (org_id, channel, template, "to", payload, stat
    '{"kind":"maintenance_overdue","machine":"Retro 1","schedule":"Servicio 250 h","overdue_hours":12,"hour_meter":5012,"org":"Alquileres Demo","timezone":"America/El_Salvador"}',
    'sent', '2026-10-15 07:00-06', 'seed:owner_alert'),
   ('b1000000-0000-4000-a000-000000000001', 'whatsapp', 'payment_overdue', '+50370000099', '{}', 'cancelled', null, null);
+
+-- ── Agents (Phase 8) ──────────────────────────────────────────────────────────
+-- Every agent on for the demo org. Mario's number sends field reports over WhatsApp; El Roble's
+-- number asks the customer assistant. Agents only call Claude when ANTHROPIC_API_KEY is set.
+update public.orgs set agents_enabled = private.agent_names(), payment_plan_max_installments = 3, payment_plan_max_days = 60
+where id = 'a1000000-0000-4000-a000-000000000001';
+update public.org_members set phone_whatsapp = '+50370008888'
+where org_id = 'a1000000-0000-4000-a000-000000000001' and user_id = 'a0000000-0000-4000-a000-000000000002';
+
+-- A field report Mario sent over WhatsApp, waiting for the owner, and an old copilot question
+-- in Otra Empresa (from before it moved to Básico), so every agent table has rows in both orgs.
+insert into public.agent_sessions (id, org_id, agent, channel, subject, status, input_tokens, output_tokens, cost_microusd, tool_calls, summary) values
+  ('ac000000-0000-4000-a000-000000000001', 'a1000000-0000-4000-a000-000000000001', 'field_reporter', 'whatsapp', '+50370008888',
+   'done', 3100, 180, 400, 2, 'Mario: la Retro 5 no arranca desde las 7'),
+  ('bc000000-0000-4000-a000-000000000001', 'b1000000-0000-4000-a000-000000000001', 'owner_copilot', 'dashboard', 'user:b0000000-0000-4000-a000-000000000001',
+   'done', 5200, 240, 640, 1, '¿Cuánto me debe Urbanizadora Sur?');
+
+insert into public.agent_usage (org_id, agent, session_id, model, input_tokens, output_tokens, counted_tokens, cost_microusd, at) values
+  ('a1000000-0000-4000-a000-000000000001', 'field_reporter', 'ac000000-0000-4000-a000-000000000001', 'claude-haiku-5-5', 3100, 180, 3280, 400, '2026-10-16 07:12-06'),
+  ('b1000000-0000-4000-a000-000000000001', 'owner_copilot', 'bc000000-0000-4000-a000-000000000001', 'claude-haiku-5-5', 5200, 240, 5440, 640, '2026-09-20 18:00-06');
+
+insert into public.agent_jobs (org_id, agent, input, dedupe_key, status, attempts, session_id, finished_at) values
+  ('a1000000-0000-4000-a000-000000000001', 'field_reporter', '{"channel":"whatsapp","from":"+50370008888","text":"La retro 5 no arranca desde las 7"}',
+   'wamid.seed1', 'done', 1, 'ac000000-0000-4000-a000-000000000001', '2026-10-16 07:12-06'),
+  ('b1000000-0000-4000-a000-000000000001', 'owner_copilot', '{"channel":"dashboard","question":"¿Cuánto me debe Urbanizadora Sur?"}',
+   null, 'done', 1, 'bc000000-0000-4000-a000-000000000001', '2026-09-20 18:00-06');
+
+insert into public.agent_drafts (org_id, agent, session_id, kind, summary, payload, related_id, source, reported_by) values
+  ('a1000000-0000-4000-a000-000000000001', 'field_reporter', 'ac000000-0000-4000-a000-000000000001', 'downtime',
+   'Retro 5 detenida desde el 16 oct, 07:00 (reparación): no arranca',
+   '{"action":"down","machine_id":"a5000000-0000-4000-a000-000000000002","started_at":"2026-10-16T07:00:00-06:00","reason_code":"repair","notes":"No arranca"}',
+   'a5000000-0000-4000-a000-000000000002', '+50370008888', 'a0000000-0000-4000-a000-000000000002');
+insert into public.agent_drafts (org_id, agent, session_id, kind, status, summary, payload, related_id, source, reviewed_by, reviewed_at) values
+  ('b1000000-0000-4000-a000-000000000001', 'owner_copilot', 'bc000000-0000-4000-a000-000000000001', 'handoff', 'dismissed',
+   'Pregunta sin responder', '{"question":"¿Cuánto me debe Urbanizadora Sur?"}', null, 'user:b0000000-0000-4000-a000-000000000001',
+   'b0000000-0000-4000-a000-000000000001', '2026-09-20 18:05-06');

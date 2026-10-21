@@ -72,7 +72,9 @@
     "contractUnsigned": "Solo se cobran contratos firmados.",
     "runNotDraft": "Solo se puede hacer con cobros en borrador.",
     "paymentRun": "El pago solo se puede aplicar a un cobro emitido de ese contrato.",
-    "runOverlap": "Este contrato ya tiene un cobro que cubre parte de esas fechas. Bórralo o anúlalo primero."
+    "runOverlap": "Este contrato ya tiene un cobro que cubre parte de esas fechas. Bórralo o anúlalo primero.",
+    "draftResolved": "Esa propuesta ya fue aplicada o descartada.",
+    "noOpenDowntime": "La máquina no tiene un paro abierto que cerrar."
   },
   "fleet": {
     "title": "Flota",
@@ -676,7 +678,10 @@
     "whatsapp": "WhatsApp",
     "whatsappOn": "Activado: los clientes confirman paros por WhatsApp y recibes avisos.",
     "whatsappOff": "Apagado: no se envía ningún mensaje.",
-    "whatsappManage": "Mensajes y avisos"
+    "whatsappManage": "Mensajes y avisos",
+    "agents": "Asistentes (IA)",
+    "agentsSummary": "{on} de {available} asistentes activos · {cost} este mes",
+    "agentsManage": "Asistentes y consumo"
   },
   "phase": {
     "next": "Disponible en la fase {phase}."
@@ -898,6 +903,147 @@
       "reply_disputed": "Respuesta: desacuerdo",
       "reply_note": "Respuesta: comentario",
       "reply_outdated": "Respuesta: mensaje vencido"
+    }
+  },
+  "agents": {
+    "title": "Asistentes",
+    "intro": "Los asistentes leen, proponen y redactan; el motor de cobro calcula. Todo lo que proponen queda pendiente hasta que lo apliques: no cambian nada por su cuenta.",
+    "noKey": "Falta configurar ANTHROPIC_API_KEY en el servidor: los asistentes no pueden responder todavía.",
+    "names": {
+      "policy_setup": "Configurar política",
+      "field_reporter": "Reportes de campo por WhatsApp",
+      "customer_assistant": "Asistente de clientes por WhatsApp",
+      "excel_import": "Importar hoja de cálculo",
+      "billing_reviewer": "Revisor de cobros",
+      "collections": "Cobranza",
+      "owner_copilot": "Copiloto y resumen diario",
+      "photo_check": "Verificación de fotos"
+    },
+    "descriptions": {
+      "policy_setup": "Describes cómo cobras y propone la política, con vista previa. Tú la guardas en el editor.",
+      "field_reporter": "Tu personal escribe al WhatsApp de la empresa (\"la retro 3 no arranca desde las 7\", una foto del tablero) y queda un paro o lectura pendiente para que lo apliques.",
+      "customer_assistant": "Tus clientes preguntan por WhatsApp cuánto deben, qué incluye un cobro o cuándo termina su alquiler. Lo que no puede responder te lo pasa.",
+      "excel_import": "Sugiere qué columna es cada dato al importar tu hoja de alquileres, y marca filas raras.",
+      "billing_reviewer": "Revisa cada borrador de cobro antes de emitirlo y anota lo que merece una segunda mirada.",
+      "collections": "Redacta recordatorios para clientes con cobros vencidos. Tú los envías desde tu WhatsApp.",
+      "owner_copilot": "Responde tus preguntas sobre el negocio, resume el aviso diario y detecta máquinas que fallan seguido."
+    },
+    "inPlan": "Incluido en tu plan",
+    "notInPlan": "No incluido en el plan {plan}",
+    "on": "Activo",
+    "off": "Apagado",
+    "turnOn": "Activar",
+    "turnOff": "Apagar",
+    "usage": "Consumo de este mes",
+    "tokens": "{used} de {cap} tokens del plan",
+    "noTokens": "Tu plan no incluye tokens para asistentes.",
+    "capReached": "Llegaste al límite de tokens del mes: los asistentes se pausan hasta el día 1.",
+    "cost": "Costo de IA este mes: {cost}",
+    "costHint": "Incluye la verificación de fotos, que no cuenta para el límite de tokens.",
+    "calls": "{count, plural, one {# llamada} other {# llamadas}}",
+    "paymentPlans": "Planes de pago",
+    "paymentPlansHint": "Cobranza solo propone planes dentro de estos límites. Con 0 o 1 cuota, nunca propone planes.",
+    "maxInstallments": "Máximo de cuotas",
+    "maxDays": "Plazo máximo (días)",
+    "sessions": "Conversaciones recientes",
+    "noSessions": "Todavía no hay conversaciones.",
+    "session": "Conversación",
+    "channel": {
+      "dashboard": "Panel",
+      "whatsapp": "WhatsApp",
+      "job": "Automático"
+    },
+    "status": {
+      "active": "Abierta",
+      "done": "Terminada",
+      "failed": "Falló",
+      "capped": "Sin tokens"
+    },
+    "toolCall": "Consultó {tool}",
+    "drafts": "Lo que propuso",
+    "proposals": "Propuestas de los asistentes",
+    "apply": "Aplicar",
+    "dismiss": "Descartar",
+    "done": "Hecho",
+    "from": "De {source}",
+    "draftStatus": {
+      "pending": "Pendiente",
+      "applied": "Aplicada",
+      "dismissed": "Descartada"
+    },
+    "kinds": {
+      "downtime": "Paro",
+      "reading": "Lectura",
+      "policy": "Política",
+      "import_mapping": "Columnas",
+      "handoff": "Cliente espera respuesta",
+      "run_review": "Revisión",
+      "collection_message": "Recordatorio"
+    },
+    "photoMismatch": "La foto muestra {hours}",
+    "replyWhatsApp": "Responder por WhatsApp",
+    "copilot": {
+      "title": "Preguntar",
+      "intro": "Pregunta sobre tu flota, paros, horas, contratos y cobros. Responde solo con tus datos; no cambia nada.",
+      "placeholder": "¿Qué máquinas están paradas? ¿Cuánto me debe El Roble?",
+      "ask": "Preguntar",
+      "asking": "Buscando…",
+      "new": "Nueva conversación",
+      "you": "Tú",
+      "assistant": "Copiloto",
+      "unavailable": "El copiloto no está activo. Actívalo en Ajustes → Asistentes."
+    },
+    "policy": {
+      "title": "Describir con el asistente",
+      "hint": "Cuenta cómo cobras: precios por día, semana o mes, qué días no cobras, cuándo descuentas paros, si tus precios incluyen IVA.",
+      "placeholder": "Cobro $150 el día, $750 la semana y $2,400 el mes. No cobro domingos. Si la máquina se arruina no cobro esos días; si el cliente la daña, sí.",
+      "submit": "Proponer política",
+      "working": "Preparando…",
+      "open": "Abrir la propuesta en el editor",
+      "loaded": "Propuesta del asistente cargada. Revísala y guárdala si está bien.",
+      "assumptions": "Supuestos a revisar"
+    },
+    "import": {
+      "suggest": "Sugerir columnas con el asistente",
+      "working": "Revisando la hoja…",
+      "applied": "Columnas sugeridas por el asistente. Revisa la vista previa antes de importar.",
+      "flagged": "Filas a revisar: {rows}",
+      "calendar": "Parece un calendario (máquinas por días): el importador necesita una fila por alquiler."
+    },
+    "review": {
+      "title": "Revisión del asistente",
+      "now": "Revisar ahora",
+      "working": "Revisando…",
+      "ok": "Sin observaciones.",
+      "stale": "Esta revisión es de antes del último recálculo ({total}).",
+      "none": "Aún sin revisar. Los borradores se revisan cada hora."
+    },
+    "collections": {
+      "title": "Recordatorios de cobro",
+      "prepare": "Preparar recordatorios",
+      "working": "Redactando…",
+      "result": "{drafted, plural, =0 {Ningún recordatorio nuevo} one {# recordatorio listo} other {# recordatorios listos}}.",
+      "send": "Abrir en WhatsApp",
+      "sent": "Marcar enviado",
+      "noPhone": "El cliente no tiene WhatsApp registrado: copia el mensaje.",
+      "planDropped": "El plan que propuso no cumplía tus límites ({why}) y se quitó.",
+      "plan": "Incluye un plan de pagos"
+    },
+    "errors": {
+      "capped": "Se acabaron los tokens del mes para los asistentes.",
+      "disabled": "Ese asistente no está activo. Actívalo en Ajustes → Asistentes.",
+      "failed": "El asistente no pudo responder. Intenta de nuevo en un momento.",
+      "notDraft": "Solo se revisan borradores."
+    },
+    "admin": {
+      "title": "Costo de IA por empresa",
+      "month": "Mes",
+      "org": "Empresa",
+      "plan": "Plan",
+      "tokens": "Tokens (límite)",
+      "cost": "Costo",
+      "price": "Precio del plan",
+      "total": "Total"
     }
   }
 }

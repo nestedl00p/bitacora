@@ -80,8 +80,14 @@ const TEXTS = {
     "Ese mensaje ya no está vigente: el registro cambió y le enviamos la versión actualizada. Por favor responda al mensaje más reciente.",
 } as const;
 
+/** What an agent wrote back to someone who messaged us: always inside their 24-hour window. */
+const AgentReplyPayload = z.object({ body: z.string().min(1) });
+
+/** WhatsApp's limit for a text message body. */
+const TEXT_MAX = 4096;
+
 export type TemplateKey = keyof typeof META_TEMPLATES;
-export type TextKey = keyof typeof TEXTS;
+export type TextKey = keyof typeof TEXTS | "agent_reply";
 export type MessageKey = TemplateKey | TextKey;
 
 export const DOWNTIME_PROMPTS = ["downtime_opened", "downtime_closed", "downtime_corrected", "downtime_reminder"] as const;
@@ -126,6 +132,12 @@ export const OwnerAlertPayload = z.discriminatedUnion("kind", [
     customer: z.string(),
     started_at: Iso,
     ended_at: Iso.nullable(),
+  }),
+  Base.extend({
+    kind: z.literal("handoff"),
+    draft_id: z.string(),
+    customer: z.string(),
+    question: z.string(),
   }),
   Base.extend({
     kind: z.literal("maintenance_overdue"),
@@ -199,6 +211,7 @@ export function alertText(p: OwnerAlertPayload): string {
     const span = `${messageTime(p.started_at, p.timezone)} – ${p.ended_at ? messageTime(p.ended_at, p.timezone) : "en curso"}`;
     return `${p.customer} no está de acuerdo con el paro de ${p.machine} (${span})`;
   }
+  if (p.kind === "handoff") return `${p.customer} escribió y necesita respuesta: "${p.question}"`;
   return `${p.machine} pasó su ${p.schedule} por ${formatHours(p.overdue_hours)} (horómetro: ${formatHours(p.hour_meter)})`;
 }
 
@@ -249,7 +262,8 @@ export function render(n: { id: string; template: string; payload: unknown }, ct
     }
     case "owner_alert": {
       const p = parse(OwnerAlertPayload, n.payload, key);
-      const link = p.kind === "dispute" ? `/paros/${p.event_id}` : p.machine_id ? `/flota/${p.machine_id}` : "/mantenimiento";
+      const link =
+        p.kind === "dispute" ? `/paros/${p.event_id}` : p.kind === "handoff" ? "/atencion" : p.machine_id ? `/flota/${p.machine_id}` : "/mantenimiento";
       return template(key, [p.org, alertText(p), `${ctx.appUrl}${link}`]);
     }
     case "owner_digest": {
@@ -262,6 +276,10 @@ export function render(n: { id: string; template: string; payload: unknown }, ct
     case "reply_outdated": {
       const org = parse(ReplyPayload, n.payload, key).org ?? "la empresa";
       const body = TEXTS[key](org);
+      return { kind: "text", key, body, preview: body };
+    }
+    case "agent_reply": {
+      const body = parse(AgentReplyPayload, n.payload, key).body.slice(0, TEXT_MAX);
       return { kind: "text", key, body, preview: body };
     }
   }

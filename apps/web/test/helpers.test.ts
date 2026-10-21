@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { formatEndDate, formatMoment } from "../src/lib/format";
 import { centsToInput, parseDollars } from "../src/lib/money";
-import { formatPhone, normalizePhone } from "../src/lib/phone";
+import { formatPhone, normalizePhone, waLink } from "../src/lib/phone";
 import { isoToLocalInput, localInputToIso, monthBounds, todayLocal } from "../src/lib/time";
 
 describe("parseDollars", () => {
@@ -67,5 +67,12 @@ describe("format", () => {
     expect(formatMoment("2026-08-30T06:00:00Z", tz, "end")).toContain("29");
     expect(formatMoment("2026-08-03T06:00:00Z", tz)).toContain("3");
     expect(formatMoment("2026-08-03T14:00:00Z", tz)).toMatch(/08:00/);
+  });
+});
+
+describe("waLink", () => {
+  it("opens WhatsApp to the number, with the message ready when there is one", () => {
+    expect(waLink("+50370000001")).toBe("https://wa.me/50370000001");
+    expect(waLink("+50370000001", "Saldo: $415.30 & gracias")).toBe("https://wa.me/50370000001?text=Saldo%3A%20%24415.30%20%26%20gracias");
   });
 });

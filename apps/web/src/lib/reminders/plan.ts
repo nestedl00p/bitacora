@@ -94,6 +94,8 @@ export interface ReminderInput {
   hourlyWithoutReadings: { id: string; customer: string }[];
   machines: MachineState[];
   flaggedReadings: number;
+  /** Machines breaking down again and again (owner copilot, Phase 8); empty when the org doesn't run it. */
+  repeatBreakdowns?: string[];
 }
 
 export interface Planned {
@@ -294,6 +296,7 @@ export function planReminders(input: ReminderInput): ReminderPlan {
   }
   if (overdueService.length) digest.push(`mantenimiento vencido: ${names(overdueService, 4)}`);
   if (soonService.length) digest.push(`mantenimiento próximo: ${names(soonService, 4)}`);
+  digest.push(...(input.repeatBreakdowns ?? []));
 
   // ── The owner's morning digest ──────────────────────────────────────────────
   if (digest.length && hour >= DEFAULTS.digestHour && hour < 12) {

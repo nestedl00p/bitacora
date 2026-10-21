@@ -1,6 +1,6 @@
 import { calculate, localPeriod, PolicySchema } from "@bitacora/billing";
 import { describe, expect, it } from "vitest";
-import { ORG_TABLES } from "../src/index";
+import { ORG_TABLES, OWNER_ONLY_TABLES } from "../src/index";
 import { anonClient, ORG_A, ORG_B, signIn } from "./local";
 
 // Phase 2 acceptance through the real API path (PostgREST + RLS), complementing
@@ -15,6 +15,10 @@ describe.each([
     const db = await signIn(email);
     const { data, error } = await db.from(table).select("org_id");
     expect(error).toBeNull();
+    if (email.startsWith("staff") && OWNER_ONLY_TABLES.includes(table)) {
+      expect(data).toEqual([]);
+      return;
+    }
     expect(data!.length).toBeGreaterThan(0);
     expect(new Set(data!.map((r) => r.org_id))).toEqual(new Set([own]));
   });

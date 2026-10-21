@@ -64,6 +64,7 @@ const num = (v: number) => (Number.isFinite(v) ? v : "");
 
 export function PolicyEditor({
   policyId,
+  proposalId = null,
   initial,
   nextVersion,
   timezone,
@@ -72,6 +73,8 @@ export function PolicyEditor({
   readOnly,
 }: {
   policyId: string | null;
+  /** The policy assistant's proposal this editor was opened with; saving marks it applied. */
+  proposalId?: string | null;
   initial: Policy;
   nextVersion: number;
   timezone: string;
@@ -148,6 +151,7 @@ export function PolicyEditor({
   return (
     <form action={action} className="space-y-4 pb-20">
       {policyId && <input type="hidden" name="policyId" value={policyId} />}
+      {proposalId && <input type="hidden" name="proposal" value={proposalId} />}
       <input type="hidden" name="config" value={valid ? JSON.stringify(valid) : ""} />
       {readOnly && <Notice tone="info">{t("readOnly")}</Notice>}
 

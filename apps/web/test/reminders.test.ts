@@ -183,6 +183,12 @@ describe("the owner's digest", () => {
     expect(after.notifications.map((n) => n.template)).toEqual(["owner_digest"]);
   });
 
+  it("adds the copilot's repeat breakdowns, which alone are reason enough to send it", () => {
+    const plan = planReminders(input({ repeatBreakdowns: ["Retro 3 se detuvo por fallas 3 veces en 30 días"] }));
+    expect(plan.digest).toEqual(["Retro 3 se detuvo por fallas 3 veces en 30 días"]);
+    expect(plan.notifications.map((n) => n.template)).toEqual(["owner_digest"]);
+  });
+
   it("alerts owners about overdue service right away, once per service cycle", () => {
     const plan = planReminders(input({ now: local("2026-10-20T15:00:00"), machines: [machines[0]!] }));
     expect(plan.notifications).toEqual([

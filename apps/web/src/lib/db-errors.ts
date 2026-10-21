@@ -44,6 +44,12 @@ export function dbErrorKey(error: DbError): { key: string; values?: Record<strin
       return { key: "runNotDraft" };
     case "payment_run":
       return { key: "paymentRun" };
+    case "draft_resolved":
+      return { key: "draftResolved" };
+    case "no_open_downtime":
+      return { key: "noOpenDowntime" };
+    case "draft_kind":
+      return { key: "invalid" };
   }
   if (error.message.includes("billing_runs_no_overlap")) return { key: "runOverlap" };
   if (error.message.includes("downtime_one_open_per_machine")) return { key: "downtimeOpen" };

@@ -18,8 +18,10 @@ export interface InboundMessage {
   from: string;
   /** A quick-reply button's payload, when a button was pressed. */
   payload: string | null;
-  /** The text the customer typed. */
+  /** The text the customer typed, or a photo's caption. */
   text: string | null;
+  /** A photo or voice note; the media id is downloaded with the Cloud API token. */
+  media: { kind: "image" | "audio"; id: string; mimeType: string | null } | null;
 }
 
 export interface InboundStatus {
@@ -56,6 +58,7 @@ export function parseWebhook(body: unknown): { messages: InboundMessage[]; statu
         if (!id || !from) continue;
         let payload: string | null = null;
         let text: string | null = null;
+        let media: InboundMessage["media"] = null;
         if (m.type === "button") {
           // A quick-reply button on a template message.
           payload = str(obj(m.button).payload);
@@ -64,8 +67,13 @@ export function parseWebhook(body: unknown): { messages: InboundMessage[]; statu
           payload = str(reply.id);
         } else if (m.type === "text") {
           text = str(obj(m.text).body);
+        } else if (m.type === "image" || m.type === "audio") {
+          const file = obj(m[m.type]);
+          const mediaId = str(file.id);
+          if (mediaId) media = { kind: m.type, id: mediaId, mimeType: str(file.mime_type) };
+          text = str(file.caption);
         }
-        messages.push({ id, from: toE164(from), payload, text });
+        messages.push({ id, from: toE164(from), payload, text, media });
       }
 
       for (const raw of arr(value.statuses)) {

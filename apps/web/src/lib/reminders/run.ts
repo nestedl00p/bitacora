@@ -4,6 +4,8 @@ import type { Database, Json } from "@bitacora/db";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { formatInTimeZone } from "date-fns-tz";
 import { fetchAll, loadMachineDue } from "../maintenance-data";
+import { repeatBreakdowns } from "@bitacora/agents";
+import { summarizeDigest } from "../agents/digest";
 import { addDays, monthBounds, wallToIso } from "../time";
 import { DOWNTIME_PROMPTS, DowntimePayload } from "../whatsapp/templates";
 import { type DowntimeItem, type OrgInfo, type Prompt, type ReminderInput, planReminders } from "./plan";
@@ -39,12 +41,24 @@ const isHourly = (snapshot: Json | null | undefined) => {
   return !!parsed?.success && !!parsed.data.rates.hour;
 };
 
+/** Downtime in the last 30 days, for the owner copilot's repeat-breakdown alerts, when the org runs it. */
+async function loadRepeatBreakdowns(db: Db, orgId: string, now: number): Promise<string[]> {
+  const { data: budget } = await db.rpc("agent_budget", { p_org: orgId, p_agent: "owner_copilot" });
+  if (!(budget as { allowed?: boolean } | null)?.allowed) return [];
+  const since = new Date(now - 30 * 86_400_000).toISOString();
+  const events = check(await db.from("downtime_events").select("started_at, reason_code, machines(name)").eq("org_id", orgId).gte("started_at", since));
+  return repeatBreakdowns(
+    events.map((e) => ({ machine: e.machines?.name ?? "", startedAt: e.started_at, reasonCode: e.reason_code })),
+    now,
+  );
+}
+
 export async function loadReminderInput(db: Db, org: OrgInfo, now: number): Promise<ReminderInput> {
   const tz = org.timezone;
   const today = formatInTimeZone(now, tz, "yyyy-MM-dd");
   const nowIso = new Date(now).toISOString();
 
-  const [owners, events, runs, ending, drafts, contracts, flagged, machines] = await Promise.all([
+  const [owners, events, runs, ending, drafts, contracts, flagged, machines, repeated] = await Promise.all([
     db.from("org_members").select("phone_whatsapp").eq("org_id", org.id).eq("role", "owner").not("phone_whatsapp", "is", null),
     fetchAll((from, to) =>
       db
@@ -98,6 +112,7 @@ export async function loadReminderInput(db: Db, org: OrgInfo, now: number): Prom
       .overlaps("flags", ["decreased", "impossible_jump", "off_shift_use", "photo_mismatch"])
       .is("reviewed_at", null),
     loadMachineDue(db, org.id, tz, now),
+    loadRepeatBreakdowns(db, org.id, now),
   ]);
 
   // Downtime prompts already queued or sent for these events.
@@ -185,6 +200,7 @@ export async function loadReminderInput(db: Db, org: OrgInfo, now: number): Prom
       .filter((m) => m.status !== "retired")
       .map((m) => ({ id: m.id, name: m.name, hourMeter: m.hourMeter, dues: m.dues, missing: m.missing })),
     flaggedReadings: flagged.count ?? 0,
+    repeatBreakdowns: repeated,
   };
 }
 
@@ -197,6 +213,7 @@ export interface RunResult {
 /** One org, one run of the reminders job. Safe to repeat: dedupe keys stop repeats. */
 export async function runReminders(db: Db, org: OrgInfo, now: number): Promise<RunResult> {
   const plan = planReminders(await loadReminderInput(db, org, now));
+  await summarizeDigest(db, org, plan.notifications);
 
   let autoConfirmed = 0;
   for (const id of plan.autoConfirm) {

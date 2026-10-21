@@ -11,7 +11,7 @@ Multi-tenant billing for small heavy-machinery rental yards, with field downtime
 - [ ] **Phase 5 — Daily readings and maintenance** (built; acceptance waits on the cousin's real dashboard photos for the photo-reader accuracy test): shift-start/end hour-meter readings with a photo from the QR page (offline included), reading flags, `packages/maintenance` (250 h schedules, due-soon/overdue, missing shifts), Mantenimiento screen, service recording, and the Claude photo check behind a per-org setting.
 - [ ] **Phase 6 — WhatsApp and reminders** (built and tested in dry-run mode; live sending waits on a WhatsApp Business number and Meta's approval of the templates): an outbox every message goes through, a sender job for the Meta Cloud API with retries, and a signed webhook. When downtime opens, closes or is corrected, the customer is asked to confirm with a button. A dispute alerts the owner at once and keeps what the customer wrote. An hourly reminders job sends unanswered-downtime reminders (or auto-confirms, per policy), overdue-payment and contract-ending messages, and maintenance-overdue alerts, plus the owners' 7:00 digest. Set it up in Ajustes → WhatsApp. Setup and decisions to confirm are [below](#phase-6-whatsapp).
 - [ ] **Phase 7 — Billing runs and payments** (built; acceptance waits on the cousin running one real period next to his Excel): bill each contract on its own cadence (monthly, every two weeks, weekly or once at the end, with payment terms in days; set per org in Ajustes and per contract), save any period as a draft run or draft every pending period at once, add discounts or charges, issue it (numbered per org, frozen with its exact engine input and result), void and re-run, record cash, transfer and other payments by hand, and see what's owed per run, per contract and in total. Each run has a PDF billing summary, and Cobros exports a CSV of runs or of bill lines for the accountant. Decisions to confirm are [below](#phase-7-decisions-to-confirm-with-nestor).
-- [ ] Phase 8 — Agents
+- [ ] **Phase 8 — Agents** (built and tested with a scripted model; acceptance waits on running the eval sets with an Anthropic API key): a shared runtime (`packages/agents`) that checks the plan, the owner's on/off switch and the monthly token cap before every model call, meters every call, audits every tool call as `agent:<name>`, and lets agents write only pending drafts. Seven agents on top: field reports over WhatsApp (text or a dashboard photo) that the owner applies from Atención, a WhatsApp assistant that answers customers about their own account and hands the rest to the owner, a policy assistant in the policy editor, column suggestions in the importer, a billing reviewer on draft runs (Batch API), collection reminders the owner sends from their WhatsApp, and an owner copilot that answers questions, writes the morning digest and spots repeat breakdowns. Each has an eval set (50 field reports, 8–15 cases for the others). Usage and cost per org are in Ajustes → Asistentes, and across orgs at `/admin/ia`. Setup and decisions to confirm are [below](#phase-8-agents).
 
 ## Layout
 
@@ -20,6 +20,8 @@ apps/web              Next.js 16 (App Router), Spanish UI via next-intl, Supabas
   src/lib/whatsapp    Message templates, Meta sender, webhook parsing, outbox drain
   src/lib/reminders   The hourly reminders job (pure planner + loader)
   src/lib/billing     Billing runs: draft/refresh, periods, PDF summary, CSV export
+  src/lib/agents      Agent host over Supabase, data ports, WhatsApp jobs, billing reviews, collections
+packages/agents       Agent runtime, the seven agents and their eval sets (no database)
 packages/billing      Pure billing engine (no database)
 packages/maintenance  Pure service-due math and reading checks
 packages/db           Generated Supabase types, the rows → engine input loader, API-level tests
@@ -43,8 +45,8 @@ npm run dev           # http://localhost:3000
 Tests:
 
 ```bash
-npm test              # billing engine + web unit tests (importer, parsing)
-npm run test:db       # pgTAP + API tests (local stack must be running)
+npm test              # billing engine, agents runtime + web unit tests (importer, parsing)
+npm run test:db       # pgTAP + API tests + the agents end to end (local stack must be running)
 npm run typecheck
 ```
 
@@ -134,3 +136,31 @@ The build plan didn't settle these. Each one is easy to change.
 8. **Only owners** create, issue and void runs, add adjustments and record payments (as RLS already required). Staff see Cobros read-only.
 9. **No WhatsApp message on issuing yet.** It would need a new template approved by Meta. The overdue reminder from Phase 6 already reads the new balances.
 
+
+## Phase 8: Agents
+
+### Turning them on
+
+1. Set `ANTHROPIC_API_KEY` on Vercel (and in `apps/web/.env.local` to try them locally; `npm run env:local` keeps it). Without it every agent stays quiet and the pages say so.
+2. In Ajustes → Asistentes, an owner turns on the agents their plan includes. Each one is off until then, because each call costs money. The demo org (Flota) has all of them on.
+3. Field reports and customer questions arrive through the WhatsApp webhook, so WhatsApp must be live (Phase 6). Staff need their WhatsApp number on their member profile; customers on their customer record.
+4. `apps/web/vercel.json` runs `/api/cron/agents` every minute (WhatsApp messages whose run didn't finish, and finished review batches) and `/api/cron/reviews` hourly (draft billing runs to review).
+5. Set `ADMIN_EMAILS` to the emails that may open `/admin/ia` (AI cost per org and month, every org).
+
+Try it locally: the demo org runs every agent; Mario's number is `+50370008888` and El Roble's is `+50370000001`. POST a signed text message from either number to `/api/whatsapp` (as in Phase 6). With a key set, the agent answers within seconds; the reply shows in the dev server log (dry run) and the draft in Atención.
+
+Before turning an agent on for a customer org, run its eval set with real anonymized messages added: `npm run eval -w @bitacora/agents` ([packages/agents/README.md](packages/agents/README.md)). The bar is 90 % of cases per agent.
+
+### Decisions to confirm with Nestor
+
+1. **Which plan has which agent** comes from Phase 2's plans table: Pro has the field reporter and the billing reviewer; Flota and Custom have all seven. Policy setup and the import assistant help with onboarding; they could go in every plan.
+2. **The monthly token cap** counts everything a call processes (input, output, cache writes) with cache reads at a tenth, in the org's calendar month. When it's reached every agent pauses until the 1st: WhatsApp senders get a short "we'll get back to you" and a customer's question becomes a handoff to the owner. The Phase 5 photo check is metered (it shows in the cost) but doesn't count toward the cap, since every plan has it.
+3. **Who a WhatsApp message goes to.** A member's number goes to the field reporter, a customer's to the customer assistant; unknown numbers are only recorded, as before. A number known to several orgs belongs to the one that messaged it last, else the one with its newest active contract. Owners asking questions use the copilot in the dashboard; over WhatsApp they're treated as field staff.
+4. **Field reports are proposals.** Nothing is recorded until the owner taps Aplicar in Atención (staff see them there too). The event or reading keeps WhatsApp as its source and the sender as the reporter. Applying it as is, then editing the event, is the way to correct a detail. A reading sent with a photo keeps the photo, and the photo check runs on it when it's on for the org.
+5. **Voice notes** get a reply asking for text: they need a speech-to-text step first (build plan), not in this version.
+6. **The customer assistant replies directly** (within WhatsApp's 24-hour window, since the customer wrote first), only about that customer's contracts, bills and downtime. Anything else (extensions, quotes, discounts, payment arrangements, bank details, complaints) becomes a handoff: the owners get an immediate WhatsApp alert through the already-approved owner alert template, and it waits in Atención with a button to answer from their WhatsApp.
+7. **Collection reminders are sent by the owner** from their own WhatsApp (a "Abrir en WhatsApp" link with the text ready): a business-initiated free-text message would need a Meta template for every wording. Payment plans are off until the owner sets a maximum of 2 or more installments in Ajustes → Asistentes; plans outside the limits are dropped by code, not trusted from the model.
+8. **The billing reviewer is advisory.** Draft runs get a review for their current numbers within the hour (Message Batches, half price), or right away from the run's page. It never blocks issuing, and a recalculated draft is reviewed again.
+9. **The morning digest** is rewritten by the copilot as one short paragraph, most urgent first, when the org runs it; if that fails, the usual list goes out. A machine that stopped for a repair or parts 3 or more times in 30 days is added to the digest.
+10. **Conversations.** A WhatsApp thread continues if the last message was within 12 hours, and past 24 messages it's replaced by a summary. Transcripts (with customers' words) are visible to owners only, in Ajustes → Asistentes; every tool call is also in the audit log.
+11. **Prices** for the cost figures are in `packages/agents/src/pricing.ts` (Haiku 5.5 $0.10/$0.50, Sonnet 5.5 $2/$10 per million tokens, Oct 2026), stored with each call so later price changes don't rewrite history.
