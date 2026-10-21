@@ -1,5 +1,6 @@
-// Stored rows → billing engine input. Shared by the dashboard's draft bills and, later, by
-// billing runs and scheduled jobs, so every caller bills from exactly the same data.
+// Stored rows → billing engine input. Shared by the dashboard's draft bills, billing runs and
+// scheduled jobs, so every caller bills from exactly the same data. Rows load in a fixed order,
+// so the same data always gives the same input (a draft run compares results to spot changes).
 import { type BillingInputRaw, localPeriod } from "@bitacora/billing";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
@@ -13,6 +14,7 @@ export type ContractMachineRow = Pick<
 export type DowntimeRow = Pick<Tables<"downtime_events">, "id" | "machine_id" | "started_at" | "ended_at" | "reason_code" | "customer_status">;
 export type ReadingRow = Pick<Tables<"usage_readings">, "machine_id" | "read_at" | "hour_meter" | "kind">;
 export type ExtraRow = Pick<Tables<"extras">, "id" | "code" | "label" | "unit" | "quantity" | "unit_price_cents" | "machine_id" | "charged_at">;
+export type AdjustmentRow = Pick<Tables<"adjustments">, "id" | "amount_cents" | "reason">;
 
 export interface BillingSources {
   contract: ContractRow;
@@ -20,6 +22,8 @@ export interface BillingSources {
   downtime: DowntimeRow[];
   readings: ReadingRow[];
   extras: ExtraRow[];
+  /** A billing run's manual adjustments. */
+  adjustments?: AdjustmentRow[];
   holidays: string[];
   timezone: string;
   /** Local dates, inclusive. */
@@ -68,6 +72,7 @@ export function toBillingInput(s: BillingSources): BillingInputRaw {
       machineId: orUndefined(x.machine_id),
       at: orUndefined(x.charged_at),
     })),
+    adjustments: (s.adjustments ?? []).map((a) => ({ id: a.id, amountCents: a.amount_cents, reason: a.reason })),
     period: localPeriod(s.from, s.to, s.timezone),
     timezone: s.timezone,
     holidays: s.holidays,
@@ -76,8 +81,8 @@ export function toBillingInput(s: BillingSources): BillingInputRaw {
 
 /**
  * Loads everything the engine needs to bill one contract over local dates [from, to], acting
- * as whoever the client is signed in as (RLS applies). Returns null when the contract is not
- * visible or has no machines.
+ * as whoever the client is signed in as (RLS applies). With `runId`, that billing run's
+ * adjustments are included. Returns null when the contract is not visible or has no machines.
  */
 export async function loadBillingInput(
   db: SupabaseClient<Database>,
@@ -86,19 +91,29 @@ export async function loadBillingInput(
   from: string,
   to: string,
   timezone: string,
+  runId?: string,
 ): Promise<BillingInputRaw | null> {
-  const [contract, machines, readings, extras, holidays] = await Promise.all([
+  const [contract, machines, readings, extras, holidays, adjustments] = await Promise.all([
     db.from("contracts").select("id, policy_snapshot").eq("id", contractId).eq("org_id", orgId).maybeSingle(),
     db
       .from("contract_machines")
       .select("machine_id, slot, on_rent_at, off_rent_at, rate_overrides, policy_snapshot, machines(name)")
       .eq("contract_id", contractId)
-      .order("on_rent_at"),
-    db.from("usage_readings").select("machine_id, read_at, hour_meter, kind").eq("contract_id", contractId).order("read_at"),
-    db.from("extras").select("id, code, label, unit, quantity, unit_price_cents, machine_id, charged_at").eq("contract_id", contractId),
-    db.from("holidays").select("date").eq("org_id", orgId),
+      .order("on_rent_at")
+      .order("id"),
+    db.from("usage_readings").select("machine_id, read_at, hour_meter, kind").eq("contract_id", contractId).order("read_at").order("id"),
+    db
+      .from("extras")
+      .select("id, code, label, unit, quantity, unit_price_cents, machine_id, charged_at")
+      .eq("contract_id", contractId)
+      .order("charged_at", { nullsFirst: true })
+      .order("id"),
+    db.from("holidays").select("date").eq("org_id", orgId).order("date"),
+    runId
+      ? db.from("adjustments").select("id, amount_cents, reason").eq("billing_run_id", runId).order("created_at").order("id")
+      : Promise.resolve({ data: [] as AdjustmentRow[], error: null }),
   ]);
-  for (const r of [contract, machines, readings, extras, holidays]) if (r.error) throw r.error;
+  for (const r of [contract, machines, readings, extras, holidays, adjustments]) if (r.error) throw r.error;
   if (!contract.data || !machines.data?.length) return null;
 
   // Events tied to this contract, plus events logged without a contract on its machines
@@ -108,7 +123,8 @@ export async function loadBillingInput(
     .from("downtime_events")
     .select("id, machine_id, started_at, ended_at, reason_code, customer_status")
     .or(`contract_id.eq.${contractId},and(contract_id.is.null,machine_id.in.(${ids.join(",")}))`)
-    .order("started_at");
+    .order("started_at")
+    .order("id");
   if (downtime.error) throw downtime.error;
 
   return toBillingInput({
@@ -117,6 +133,7 @@ export async function loadBillingInput(
     downtime: downtime.data,
     readings: readings.data ?? [],
     extras: extras.data ?? [],
+    adjustments: adjustments.data ?? [],
     holidays: (holidays.data ?? []).map((h) => h.date),
     timezone,
     from,

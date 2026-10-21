@@ -7,7 +7,7 @@ type Client = Awaited<ReturnType<typeof createClient>>;
 
 /**
  * The draft bill for one contract over local dates [from, to], computed by the engine from
- * what is stored now. Nothing is saved; issuing runs comes in Phase 6.
+ * what is stored now. Nothing is saved; saving it as a billing run is in ./runs.ts.
  */
 export async function draftBill(
   supabase: Client,

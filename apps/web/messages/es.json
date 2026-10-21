@@ -68,7 +68,11 @@
     "downtimeOverlap": "Ese horario se cruza con otro paro de la misma máquina.",
     "pinFormat": "El PIN son 4 a 6 dígitos.",
     "pinWeak": "Ese PIN es muy fácil de adivinar (como 1234 o 1111). Elige otro.",
-    "pinTaken": "Ese PIN no está disponible. Elige otro."
+    "pinTaken": "Ese PIN no está disponible. Elige otro.",
+    "contractUnsigned": "Solo se cobran contratos firmados.",
+    "runNotDraft": "Solo se puede hacer con cobros en borrador.",
+    "paymentRun": "El pago solo se puede aplicar a un cobro emitido de ese contrato.",
+    "runOverlap": "Este contrato ya tiene un cobro que cubre parte de esas fechas. Bórralo o anúlalo primero."
   },
   "fleet": {
     "title": "Flota",
@@ -222,7 +226,7 @@
       "total": "Total",
       "warnings": "Revisar antes de cobrar",
       "empty": "Nada que cobrar en estas fechas.",
-      "note": "Cálculo con los datos de hoy; no se guarda. Las cuentas oficiales llegan en la fase 6.",
+      "note": "Cálculo con los datos de hoy. Guárdalo como borrador de cobro para revisarlo y emitirlo.",
       "error": "No se pudo calcular la cuenta: {message}"
     },
     "extras": {
@@ -251,7 +255,9 @@
         "fuel": "Combustible",
         "other": "Otro"
       }
-    }
+    },
+    "balance": "Saldo {amount}",
+    "credit": "Saldo a favor {amount}"
   },
   "import": {
     "title": "Importar desde Excel",
@@ -420,11 +426,153 @@
     "missingEnd": "Sin lectura de fin de jornada",
     "allClear": "Nada pendiente.",
     "overduePayments": "Cobros vencidos",
-    "overdueSince": "Venció el {date} · saldo {amount}"
+    "overdueSince": "Venció el {date} · saldo {amount}",
+    "draftRuns": "Cobros en borrador por revisar",
+    "draftRunPeriod": "{period} · {amount}"
   },
   "billing": {
     "title": "Cobros",
-    "comingSoon": "Las corridas de cobro y los pagos llegan en la fase 7."
+    "tabs": {
+      "pending": "Por cobrar",
+      "draft": "Borradores",
+      "paid": "Pagados",
+      "void": "Anulados"
+    },
+    "empty": {
+      "pending": "No hay cobros pendientes.",
+      "draft": "No hay borradores.",
+      "paid": "Todavía no hay cobros pagados.",
+      "void": "No hay cobros anulados."
+    },
+    "summary": {
+      "outstanding": "Por cobrar",
+      "overdue": "Vencido",
+      "drafts": "Borradores"
+    },
+    "status": {
+      "draft": "Borrador",
+      "issued": "Emitido",
+      "void": "Anulado",
+      "overdue": "Vencido",
+      "paid": "Pagado",
+      "pending": "Por cobrar"
+    },
+    "number": "N.º {number}",
+    "dueOn": "Vence el {date}",
+    "issuedOn": "Emitido el {date}",
+    "outstandingAmount": "Saldo {amount}",
+    "export": {
+      "title": "Exportar para el contador",
+      "from": "Periodo desde",
+      "to": "Hasta",
+      "kind": "Contenido",
+      "runs": "Un renglón por cobro",
+      "lines": "Un renglón por línea de cobro",
+      "submit": "Descargar CSV",
+      "hint": "Cobros emitidos y anulados cuyo periodo empieza entre esas fechas."
+    },
+    "detail": {
+      "contract": "Contrato",
+      "period": "Periodo",
+      "pdf": "Descargar PDF",
+      "recalculate": "Recalcular",
+      "issueTitle": "Emitir",
+      "issueHint": "Al emitir, el cobro recibe su número y ya no cambia. Para corregirlo después hay que anularlo.",
+      "dueOn": "Vence el",
+      "issue": "Emitir cobro",
+      "delete": "Borrar borrador",
+      "voidTitle": "Anular",
+      "voidHint": "El cobro queda anulado con su motivo y deja de contar en el saldo. Sus pagos pasan a abonar los cobros más antiguos del contrato.",
+      "voidReason": "Motivo",
+      "rerun": "Calcular de nuevo el mismo periodo con los datos de hoy (conserva los ajustes)",
+      "void": "Anular cobro",
+      "voided": "Anulado el {date}: {reason}",
+      "newDraft": "Nuevo borrador del mismo periodo",
+      "staleDraft": "Los datos cambiaron desde el último cálculo: hoy el total sería {amount}. Recalcula antes de emitir.",
+      "staleIssued": "Cambiaron datos de este periodo después de emitirlo: hoy el total sería {amount}. Si corresponde, anúlalo y calcúlalo de nuevo.",
+      "warningsDraft": "Revisar antes de emitir"
+    },
+    "adjustments": {
+      "title": "Ajustes",
+      "empty": "Sin ajustes.",
+      "kind": "Tipo",
+      "discount": "Descuento",
+      "charge": "Cargo",
+      "amount": "Monto",
+      "reason": "Motivo",
+      "reasonHint": "El cliente lo ve en el cobro: «Ajuste: …».",
+      "add": "Agregar ajuste",
+      "hint": "Se suma como una línea más del cobro y lleva IVA como las demás.",
+      "invalid": "Indica un monto mayor que cero y un motivo.",
+      "frozen": "Los ajustes quedaron fijos al emitir."
+    },
+    "payments": {
+      "title": "Pagos",
+      "empty": "Sin pagos registrados.",
+      "record": "Registrar pago",
+      "amount": "Monto",
+      "method": "Forma de pago",
+      "date": "Fecha",
+      "reference": "Referencia",
+      "referenceHint": "Número de transferencia o de cheque.",
+      "run": "Aplicar a",
+      "runNone": "Ningún cobro (abono a la cuenta)",
+      "methods": {
+        "cash": "Efectivo",
+        "transfer": "Transferencia",
+        "check": "Cheque",
+        "card": "Tarjeta",
+        "other": "Otro"
+      },
+      "badAmount": "Indica un monto mayor que cero.",
+      "overpay": "El pago es mayor que el saldo de ese cobro ({amount}). Regístralo sin cobro para dejar saldo a favor.",
+      "total": "Total",
+      "paid": "Pagado",
+      "outstanding": "Saldo",
+      "fromCredit": "Incluye {amount} de abonos a la cuenta del contrato.",
+      "unassigned": "Abono a la cuenta",
+      "toRun": "Cobro N.º {number}",
+      "toVoidRun": "Cobro N.º {number} (anulado)"
+    },
+    "account": {
+      "title": "Cobros del contrato",
+      "billed": "Facturado",
+      "paid": "Pagado",
+      "balance": "Saldo",
+      "credit": "Saldo a favor",
+      "none": "Este contrato todavía no tiene cobros.",
+      "saveDraft": "Guardar como borrador de cobro"
+    },
+    "calcFailed": "No se pudo calcular el cobro: {message}",
+    "changedReview": "El cobro cambió con datos nuevos desde que lo revisaste. Revisa el resultado y vuelve a emitir.",
+    "voidReasonRequired": "Escribe el motivo de la anulación.",
+    "due": {
+      "title": "Generar borradores pendientes",
+      "until": "Periodos que empiezan hasta el",
+      "hint": "Crea un borrador por cada periodo sin cobrar de cada contrato firmado, según su frecuencia de cobro (la del contrato o la de la empresa). Un contrato atrasado recibe un borrador por periodo.",
+      "submit": "Generar borradores",
+      "result": "{created, plural, =0 {No había periodos pendientes.} one {Se creó # borrador.} other {Se crearon # borradores.}}"
+    },
+    "cadence": {
+      "monthly": "Mensual",
+      "semimonthly": "Quincenal (1–15 y 16–fin de mes)",
+      "weekly": "Semanal (lunes a domingo)",
+      "contract_end": "Al terminar el contrato"
+    },
+    "terms": {
+      "title": "Frecuencia de cobro y plazo de pago",
+      "cadence": "Frecuencia de cobro",
+      "days": "Días para pagar",
+      "daysHint": "Desde que se emite el cobro. 0 = al contado (vence el mismo día).",
+      "settingsHint": "Valen para todos los contratos que no tengan los suyos.",
+      "contractHint": "Déjalos como la empresa o cambia solo los de este contrato. No cambian los cobros ya emitidos.",
+      "orgDefault": "Como la empresa ({value})",
+      "summary": "{cadence} · {days, plural, =0 {pago al contado} one {paga a # día} other {paga a # días}}",
+      "fromOrg": "según la empresa",
+      "own": "propios de este contrato",
+      "invalid": "Elige una frecuencia y de 0 a 180 días para pagar.",
+      "edit": "Cambiar"
+    }
   },
   "maintenance": {
     "title": "Mantenimiento",

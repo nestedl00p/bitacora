@@ -3,11 +3,12 @@ import { getTranslations } from "next-intl/server";
 import { DowntimeRow } from "@/components/downtime-row";
 import { Badge, PageTitle, RowLink } from "@/components/ui";
 import { money } from "@bitacora/billing";
-import { formatDate, formatHours } from "@/lib/format";
+import { runDates } from "@/lib/billing/period";
+import { formatHours, formatLocalDate } from "@/lib/format";
 import { loadMachineDue } from "@/lib/maintenance-data";
 import { requestTime, requireMembership } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
-import { todayLocal } from "@/lib/time";
+import { addDays, todayLocal, wallToIso } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Requiere atención" };
 
@@ -18,7 +19,8 @@ export default async function AttentionPage() {
   const tm = await getTranslations("maintenance");
   const supabase = await createClient();
   const now = requestTime();
-  const [{ data: events }, { data: flagged }, due, { data: runs }] = await Promise.all([
+  const today = todayLocal(m.timezone, new Date(now));
+  const [{ data: events }, { data: flagged }, due, { data: runs }, { data: balances }, { data: drafts }] = await Promise.all([
     supabase
       .from("downtime_events")
       .select("id, started_at, ended_at, reason_code, customer_status, source, notes, customer_note, machines(name), contracts(customers(name))")
@@ -36,15 +38,23 @@ export default async function AttentionPage() {
     // Issued runs past their due date; the ones still owed are listed (and the customer is reminded by WhatsApp).
     supabase
       .from("billing_runs")
-      .select("id, contract_id, due_on, total_cents, contracts(customers(name)), payments(amount_cents)")
+      .select("id, due_on, contracts(customers(name))")
       .eq("org_id", m.orgId)
       .eq("status", "issued")
-      .lt("due_on", todayLocal(m.timezone, new Date(now)))
+      .lt("due_on", today)
       .order("due_on"),
+    supabase.from("billing_run_balances").select("billing_run_id, outstanding_cents").eq("org_id", m.orgId).gt("outstanding_cents", 0).lt("due_on", today),
+    // Drafts whose period has ended or ends tomorrow: ready for the owner to review and issue.
+    supabase
+      .from("billing_runs")
+      .select("id, period_start, period_end, total_cents, contracts(customers(name))")
+      .eq("org_id", m.orgId)
+      .eq("status", "draft")
+      .lte("period_end", wallToIso(addDays(today, 2), "00:00", m.timezone))
+      .order("period_end"),
   ]);
-  const overduePayments = (runs ?? [])
-    .map((r) => ({ ...r, outstanding: r.total_cents - r.payments.reduce((sum, p) => sum + p.amount_cents, 0) }))
-    .filter((r) => r.outstanding > 0);
+  const owed = new Map((balances ?? []).map((b) => [b.billing_run_id!, b.outstanding_cents ?? 0]));
+  const overduePayments = (runs ?? []).filter((r) => owed.has(r.id)).map((r) => ({ ...r, outstanding: owed.get(r.id)! }));
 
   const overdue = due.filter((x) => x.status !== "retired" && x.primary?.status === "overdue");
   const soon = due.filter((x) => x.status !== "retired" && x.primary?.status === "due_soon");
@@ -66,7 +76,8 @@ export default async function AttentionPage() {
   ].filter((g) => g.items.length > 0);
 
   const extra =
-    overdue.length + soon.length + (flagged?.length ?? 0) + missingStart.length + missingEnd.length + overduePayments.length === 0 && groups.length === 0;
+    overdue.length + soon.length + (flagged?.length ?? 0) + missingStart.length + missingEnd.length + overduePayments.length + (drafts?.length ?? 0) === 0 &&
+    groups.length === 0;
 
   return (
     <>
@@ -88,14 +99,34 @@ export default async function AttentionPage() {
             <ul className="space-y-2">
               {overduePayments.map((r) => (
                 <li key={r.id}>
-                  <RowLink href={`/contratos/${r.contract_id}`}>
+                  <RowLink href={`/cobros/${r.id}`}>
                     <p className="font-semibold">{r.contracts?.customers?.name}</p>
-                    <p className="text-sm text-muted">
-                      {t("overdueSince", { date: formatDate(`${r.due_on}T12:00:00Z`, m.timezone), amount: money(r.outstanding) })}
-                    </p>
+                    <p className="text-sm text-muted">{t("overdueSince", { date: formatLocalDate(r.due_on!, m.timezone), amount: money(r.outstanding) })}</p>
                   </RowLink>
                 </li>
               ))}
+            </ul>
+          </section>
+        )}
+        {!!drafts?.length && (
+          <section>
+            <h2 className="mb-2.5 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted">
+              {t("draftRuns")} <Badge tone="warn">{drafts.length}</Badge>
+            </h2>
+            <ul className="space-y-2">
+              {drafts.map((r) => {
+                const { from, to } = runDates(r.period_start, r.period_end, m.timezone);
+                return (
+                  <li key={r.id}>
+                    <RowLink href={`/cobros/${r.id}`}>
+                      <p className="font-semibold">{r.contracts?.customers?.name}</p>
+                      <p className="text-sm text-muted">
+                        {t("draftRunPeriod", { period: `${formatLocalDate(from, m.timezone)} – ${formatLocalDate(to, m.timezone)}`, amount: money(r.total_cents) })}
+                      </p>
+                    </RowLink>
+                  </li>
+                );
+              })}
             </ul>
           </section>
         )}

@@ -39,6 +39,9 @@ const ContractInput = z.object({
   notes: z.string().max(2000).optional(),
   sign: z.literal("on").optional(),
   machines: z.string(),
+  // Blank keeps the org's.
+  cadence: z.enum(["monthly", "semimonthly", "weekly", "contract_end"]).optional(),
+  terms: z.coerce.number().int().min(0).max(180).optional(),
 });
 
 export async function createContract(_: ActionState, form: FormData): Promise<ActionState> {
@@ -91,6 +94,8 @@ export async function createContract(_: ActionState, form: FormData): Promise<Ac
       reference: input.reference ?? null,
       notes: input.notes ?? null,
       sign: input.sign === "on",
+      billing_cadence: input.cadence ?? null,
+      payment_terms_days: input.terms ?? null,
       machines,
     },
   });

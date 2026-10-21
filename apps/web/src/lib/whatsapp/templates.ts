@@ -1,7 +1,7 @@
 import { money } from "@bitacora/billing";
 import { z } from "zod";
 import messages from "../../../messages/es.json";
-import { formatDate, formatDuration, formatEndDate, formatHours } from "../format";
+import { formatDate, formatDuration, formatEndDate, formatHours, formatLocalDate } from "../format";
 
 // Every WhatsApp message the app sends. A notification row stores the message key and raw
 // values; this turns them into what Meta sends. Messages the business starts (prompts,
@@ -241,8 +241,7 @@ export function render(n: { id: string; template: string; payload: unknown }, ct
       const what = p.reference
         ? `el contrato ${p.reference}`
         : `el alquiler del ${formatDate(p.period_start, p.timezone)} al ${formatEndDate(p.period_end, p.timezone)}`;
-      // due_on is a calendar date; noon UTC keeps it on the same day in any American time zone.
-      return template(key, [p.customer, p.org, what, formatDate(`${p.due_on}T12:00:00Z`, p.timezone), money(p.amount_cents)]);
+      return template(key, [p.customer, p.org, what, formatLocalDate(p.due_on, p.timezone), money(p.amount_cents)]);
     }
     case "contract_ending": {
       const p = parse(ContractEndingPayload, n.payload, key);

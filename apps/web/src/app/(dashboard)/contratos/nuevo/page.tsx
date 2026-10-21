@@ -17,7 +17,7 @@ export default async function NewContractPage({ searchParams }: { searchParams: 
     supabase.from("customers").select("id, name").eq("org_id", m.orgId).order("name"),
     supabase.from("machines").select("id, name, status, machine_categories(name)").eq("org_id", m.orgId).neq("status", "retired").order("name"),
     supabase.from("billing_policies").select("id, name").eq("org_id", m.orgId).order("name"),
-    supabase.from("orgs").select("default_policy_id").eq("id", m.orgId).single(),
+    supabase.from("orgs").select("default_policy_id, billing_cadence, payment_terms_days").eq("id", m.orgId).single(),
   ]);
 
   // Today at 07:00 local, a typical start of the working day.
@@ -33,6 +33,7 @@ export default async function NewContractPage({ searchParams }: { searchParams: 
         defaultPolicyId={org?.default_policy_id ?? null}
         defaultStart={start}
         defaultCustomerId={customers?.some((c) => c.id === cliente) ? cliente : undefined}
+        orgTerms={{ cadence: org?.billing_cadence ?? "monthly", termsDays: org?.payment_terms_days ?? 7 }}
       />
     </>
   );

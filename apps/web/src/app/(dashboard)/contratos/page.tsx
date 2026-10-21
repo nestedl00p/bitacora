@@ -17,7 +17,7 @@ export default async function ContractsPage({ searchParams }: { searchParams: Pr
   const m = await requireMembership();
   const t = await getTranslations("contracts");
   const supabase = await createClient();
-  const [{ data: contracts }, ...counts] = await Promise.all([
+  const [{ data: contracts }, { data: balances }, ...counts] = await Promise.all([
     supabase
       .from("contracts")
       .select("id, status, start_at, end_at, reference, policy_snapshot, customers(name), contract_machines(machines(name))")
@@ -25,8 +25,12 @@ export default async function ContractsPage({ searchParams }: { searchParams: Pr
       .eq("status", tab)
       .order("start_at", { ascending: false })
       .limit(200),
+    // Only contracts that have issued bills or payments have a balance to show.
+    supabase.from("contract_balances").select("contract_id, balance_cents").eq("org_id", m.orgId).neq("balance_cents", 0),
     ...TABS.map((s) => supabase.from("contracts").select("id", { count: "exact", head: true }).eq("org_id", m.orgId).eq("status", s)),
   ]);
+
+  const balance = new Map((balances ?? []).map((b) => [b.contract_id!, b.balance_cents ?? 0]));
 
   return (
     <>
@@ -62,7 +66,7 @@ export default async function ContractsPage({ searchParams }: { searchParams: Pr
       <ul className="space-y-2">
         {contracts?.map((c) => (
           <li key={c.id}>
-            <ContractRow contract={c} timezone={m.timezone} />
+            <ContractRow contract={c} timezone={m.timezone} balanceCents={balance.get(c.id)} />
           </li>
         ))}
       </ul>
