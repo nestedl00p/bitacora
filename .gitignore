@@ -14,3 +14,6 @@ packages/photo-reader/eval/results/
 
 # Agent eval runs: one JSON per run, with every answer
 packages/agents/eval/results/
+
+# Hosted demo seed: holds the demo password
+demo-seed.sql
