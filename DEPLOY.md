@@ -16,10 +16,10 @@ You need Node 22 or newer, this repo cloned with `npm install` done, and an Anth
    npx supabase db push                            # applies the 9 migrations in supabase/migrations
    ```
 
-3. Make the demo data with a password only you know (12 characters or more, no single quotes):
+3. Make the demo data with a password only you know (12 characters or more, no quotes or backslashes). Type your own password in place of `mi-clave-de-demo-2026`; this works in any terminal, Windows included:
 
    ```bash
-   DEMO_PASSWORD='<your demo password>' npm run demo:seed
+   npm run demo:seed -- "mi-clave-de-demo-2026"
    ```
 
    This writes `demo-seed.sql` (gitignored). Open the project's **SQL Editor**, paste the whole file and click **Run**. Run it only once: a second run fails on duplicate rows. To start over, run `npx supabase db reset --linked` (it wipes the database and re-applies the migrations), then run the seed again.
