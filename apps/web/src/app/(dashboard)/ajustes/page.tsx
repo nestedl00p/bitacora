@@ -1,9 +1,11 @@
+import { formatUsd } from "@bitacora/agents";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { ActionButton } from "@/components/action-button";
 import { BillingTermsFields } from "@/components/billing-terms-fields";
 import { Badge, Card, Chevron, Field, LinkButton, PageTitle, SectionTitle } from "@/components/ui";
+import { loadAgentOverview } from "@/lib/agents/usage";
 import { formatDate } from "@/lib/format";
 import { requireMembership, requireUser } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
@@ -31,6 +33,7 @@ export default async function SettingsPage() {
     supabase.from("holidays").select("date", { count: "exact", head: true }).eq("org_id", m.orgId),
   ]);
 
+  const agents = await loadAgentOverview(supabase, m.orgId, m.timezone, m.plan.id);
   const limit = (n: number | null) => (n === null ? t("unlimited") : n);
 
   return (
@@ -70,6 +73,17 @@ export default async function SettingsPage() {
         <Card className="space-y-2">
           <SectionTitle action={<LinkButton href="/ajustes/whatsapp">{t("whatsappManage")}</LinkButton>}>{t("whatsapp")}</SectionTitle>
           <p className="text-sm font-medium">{org.data?.whatsapp_enabled ? t("whatsappOn") : t("whatsappOff")}</p>
+        </Card>
+
+        <Card className="space-y-2">
+          <SectionTitle action={<LinkButton href="/ajustes/asistentes">{t("agentsManage")}</LinkButton>}>{t("agents")}</SectionTitle>
+          <p className="text-sm font-medium">
+            {t("agentsSummary", {
+              on: agents.enabled.filter((a) => agents.planAgents.includes(a)).length,
+              available: agents.planAgents.length,
+              cost: formatUsd(agents.costMicrousd),
+            })}
+          </p>
         </Card>
 
         <Card className="space-y-2">

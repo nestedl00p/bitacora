@@ -31,6 +31,118 @@ isOneToOne: false
       referencedColumns: ["org_id","id"]
     }
                   ]
+                },"agent_batches": {
+                  Row: {
+                    "agent": string,"created_at": string,"ended_at": string | null,"id": string,"requests": NonNullable<Json>,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "agent": string,"created_at"?: string,"ended_at"?: string | null,"id": string,"requests": NonNullable<Json>,"status"?: string
+                  }
+                  Update: {
+                    "agent"?: string,"created_at"?: string,"ended_at"?: string | null,"id"?: string,"requests"?: NonNullable<Json>,"status"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"agent_drafts": {
+                  Row: {
+                    "agent": string,"created_at": string,"id": string,"kind": string,"org_id": string,"payload": NonNullable<Json>,"related_id": string | null,"reported_by": string | null,"result_id": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"session_id": string | null,"source": string | null,"status": string,"summary": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "agent": string,"created_at"?: string,"id"?: string,"kind": string,"org_id": string,"payload"?: NonNullable<Json>,"related_id"?: string | null,"reported_by"?: string | null,"result_id"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"session_id"?: string | null,"source"?: string | null,"status"?: string,"summary": string
+                  }
+                  Update: {
+                    "agent"?: string,"created_at"?: string,"id"?: string,"kind"?: string,"org_id"?: string,"payload"?: NonNullable<Json>,"related_id"?: string | null,"reported_by"?: string | null,"result_id"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"session_id"?: string | null,"source"?: string | null,"status"?: string,"summary"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "agent_drafts_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "orgs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "agent_drafts_session_id_fkey"
+      columns: ["session_id"]
+isOneToOne: false
+      referencedRelation: "agent_sessions"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"agent_jobs": {
+                  Row: {
+                    "agent": string,"attempts": number,"created_at": string,"dedupe_key": string | null,"finished_at": string | null,"id": string,"input": NonNullable<Json>,"last_error": string | null,"org_id": string,"run_after": string,"session_id": string | null,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "agent": string,"attempts"?: number,"created_at"?: string,"dedupe_key"?: string | null,"finished_at"?: string | null,"id"?: string,"input": NonNullable<Json>,"last_error"?: string | null,"org_id": string,"run_after"?: string,"session_id"?: string | null,"status"?: string
+                  }
+                  Update: {
+                    "agent"?: string,"attempts"?: number,"created_at"?: string,"dedupe_key"?: string | null,"finished_at"?: string | null,"id"?: string,"input"?: NonNullable<Json>,"last_error"?: string | null,"org_id"?: string,"run_after"?: string,"session_id"?: string | null,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "agent_jobs_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "orgs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "agent_jobs_session_id_fkey"
+      columns: ["session_id"]
+isOneToOne: false
+      referencedRelation: "agent_sessions"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"agent_sessions": {
+                  Row: {
+                    "agent": string,"channel": string,"cost_microusd": number,"created_at": string,"id": string,"input_tokens": number,"last_error": string | null,"messages": NonNullable<Json>,"org_id": string,"output_tokens": number,"status": string,"subject": string,"summary": string | null,"tool_calls": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "agent": string,"channel": string,"cost_microusd"?: number,"created_at"?: string,"id"?: string,"input_tokens"?: number,"last_error"?: string | null,"messages"?: NonNullable<Json>,"org_id": string,"output_tokens"?: number,"status"?: string,"subject": string,"summary"?: string | null,"tool_calls"?: number,"updated_at"?: string
+                  }
+                  Update: {
+                    "agent"?: string,"channel"?: string,"cost_microusd"?: number,"created_at"?: string,"id"?: string,"input_tokens"?: number,"last_error"?: string | null,"messages"?: NonNullable<Json>,"org_id"?: string,"output_tokens"?: number,"status"?: string,"subject"?: string,"summary"?: string | null,"tool_calls"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "agent_sessions_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "orgs"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"agent_usage": {
+                  Row: {
+                    "agent": string,"at": string,"batch": boolean,"cache_read_tokens": number,"cache_write_tokens": number,"cost_microusd": number,"counted_tokens": number,"id": number,"input_tokens": number,"model": string,"org_id": string,"output_tokens": number,"session_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "agent": string,"at"?: string,"batch"?: boolean,"cache_read_tokens"?: number,"cache_write_tokens"?: number,"cost_microusd": number,"counted_tokens": number,"id"?: never,"input_tokens"?: number,"model": string,"org_id": string,"output_tokens"?: number,"session_id"?: string | null
+                  }
+                  Update: {
+                    "agent"?: string,"at"?: string,"batch"?: boolean,"cache_read_tokens"?: number,"cache_write_tokens"?: number,"cost_microusd"?: number,"counted_tokens"?: number,"id"?: never,"input_tokens"?: number,"model"?: string,"org_id"?: string,"output_tokens"?: number,"session_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "agent_usage_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "orgs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "agent_usage_session_id_fkey"
+      columns: ["session_id"]
+isOneToOne: false
+      referencedRelation: "agent_sessions"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"audit_log": {
                   Row: {
                     "action": string,"actor": string,"at": string,"diff": Json | null,"entity": string,"entity_id": string | null,"id": number,"org_id": string
@@ -449,14 +561,14 @@ isOneToOne: false
                   ]
                 },"orgs": {
                   Row: {
-                    "billing_cadence": Database["public"]['Enums']["billing_cadence"],"country": string,"created_at": string,"currency": string,"default_policy_id": string | null,"id": string,"locale": string,"name": string,"payment_terms_days": number,"photo_check": boolean,"plan_id": string,"timezone": string,"whatsapp_enabled": boolean
+                    "agents_enabled": (string)[],"billing_cadence": Database["public"]['Enums']["billing_cadence"],"country": string,"created_at": string,"currency": string,"default_policy_id": string | null,"id": string,"locale": string,"name": string,"payment_plan_max_days": number,"payment_plan_max_installments": number,"payment_terms_days": number,"photo_check": boolean,"plan_id": string,"timezone": string,"whatsapp_enabled": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "billing_cadence"?: Database["public"]['Enums']["billing_cadence"],"country"?: string,"created_at"?: string,"currency"?: string,"default_policy_id"?: string | null,"id"?: string,"locale"?: string,"name": string,"payment_terms_days"?: number,"photo_check"?: boolean,"plan_id"?: string,"timezone"?: string,"whatsapp_enabled"?: boolean
+                    "agents_enabled"?: (string)[],"billing_cadence"?: Database["public"]['Enums']["billing_cadence"],"country"?: string,"created_at"?: string,"currency"?: string,"default_policy_id"?: string | null,"id"?: string,"locale"?: string,"name": string,"payment_plan_max_days"?: number,"payment_plan_max_installments"?: number,"payment_terms_days"?: number,"photo_check"?: boolean,"plan_id"?: string,"timezone"?: string,"whatsapp_enabled"?: boolean
                   }
                   Update: {
-                    "billing_cadence"?: Database["public"]['Enums']["billing_cadence"],"country"?: string,"created_at"?: string,"currency"?: string,"default_policy_id"?: string | null,"id"?: string,"locale"?: string,"name"?: string,"payment_terms_days"?: number,"photo_check"?: boolean,"plan_id"?: string,"timezone"?: string,"whatsapp_enabled"?: boolean
+                    "agents_enabled"?: (string)[],"billing_cadence"?: Database["public"]['Enums']["billing_cadence"],"country"?: string,"created_at"?: string,"currency"?: string,"default_policy_id"?: string | null,"id"?: string,"locale"?: string,"name"?: string,"payment_plan_max_days"?: number,"payment_plan_max_installments"?: number,"payment_terms_days"?: number,"photo_check"?: boolean,"plan_id"?: string,"timezone"?: string,"whatsapp_enabled"?: boolean
                   }
                   Relationships: [
                     {
@@ -560,7 +672,21 @@ isOneToOne: false
                 }
           }
           Views: {
-            "billing_run_balances": {
+            "agent_usage_monthly": {
+                  Row: {
+                    "agent": string | null,"calls": number | null,"cost_microusd": number | null,"counted_tokens": number | null,"input_tokens": number | null,"month": string | null,"org_id": string | null,"output_tokens": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "agent_usage_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "orgs"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"billing_run_balances": {
                   Row: {
                     "billing_run_id": string | null,"contract_id": string | null,"due_on": string | null,"org_id": string | null,"outstanding_cents": number | null,"paid_cents": number | null,"total_cents": number | null
                   }
@@ -614,9 +740,36 @@ isOneToOne: false
             "add_contract_machine":
 { Args: { "p_contract": string,"p_machine": string,"p_on_rent": string,"p_rate_overrides"?: Json,"p_replaces"?: string }; Returns: string
                            },
+"agent_budget":
+{ Args: { "p_agent": string,"p_org": string }; Returns: Json
+                           },
+"apply_agent_draft":
+{ Args: { "p_draft": string,"p_patch"?: Json }; Returns: string
+                           },
 "auto_confirm_downtime":
 { Args: { "p_notification": string }; Returns: boolean
                            },
+"claim_agent_jobs":
+{ Args: { "p_ids"?: (string)[],"p_limit": number }; Returns: {
+              "agent": string,
+"attempts": number,
+"created_at": string,
+"dedupe_key": string | null,
+"finished_at": string | null,
+"id": string,
+"input": NonNullable<Json>,
+"last_error": string | null,
+"org_id": string,
+"run_after": string,
+"session_id": string | null,
+"status": string
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "agent_jobs"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
 "claim_notifications":
 { Args: { "p_limit": number }; Returns: {
               "attempts": number,
@@ -682,6 +835,9 @@ isOneToOne: false
 "regenerate_qr_token":
 { Args: { "p_machine": string }; Returns: string
                            },
+"resolve_agent_draft":
+{ Args: { "p_draft": string,"p_result"?: string,"p_status": string }; Returns: undefined
+                           },
 "save_policy":
 { Args: { "p_config": Json,"p_name": string,"p_org": string,"p_policy": string }; Returns: string
                            },
@@ -696,6 +852,9 @@ isOneToOne: false
                            },
 "whatsapp_reply":
 { Args: { "p_from": string,"p_message_id": string,"p_payload": string,"p_text": string }; Returns: Json
+                           },
+"whatsapp_route":
+{ Args: { "p_from": string }; Returns: Json
                            },
 "whatsapp_status":
 { Args: { "p_at": string,"p_error"?: string,"p_message_id": string,"p_status": string }; Returns: undefined

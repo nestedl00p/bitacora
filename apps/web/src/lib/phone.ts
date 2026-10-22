@@ -20,3 +20,6 @@ export function formatPhone(e164: string | null | undefined): string {
   const m = e164.match(/^\+503(\d{4})(\d{4})$/);
   return m ? `${m[1]}-${m[2]}` : e164;
 }
+
+/** wa.me link that opens the user's own WhatsApp with a message to this number ready to send. */
+export const waLink = (e164: string, body = "") => `https://wa.me/${e164.replace(/\D/g, "")}${body ? `?text=${encodeURIComponent(body)}` : ""}`;

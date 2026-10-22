@@ -11,3 +11,6 @@ next-env.d.ts
 packages/photo-reader/eval/photos/
 packages/photo-reader/eval/labels.csv
 packages/photo-reader/eval/results/
+
+# Agent eval runs: one JSON per run, with every answer
+packages/agents/eval/results/

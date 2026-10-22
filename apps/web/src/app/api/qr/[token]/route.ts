@@ -128,7 +128,7 @@ export async function POST(request: NextRequest, ctx: RouteContext<"/api/qr/[tok
       if (attach.error) return fail("server");
       if (r.photo_check && report.hour_meter !== undefined) {
         try {
-          await checkReadingPhoto(db, report.id, report.hour_meter, photo);
+          await checkReadingPhoto(db, r.org_id, report.id, report.hour_meter, photo);
         } catch {
           // The reading is saved; an unverified photo is not a failed report.
         }

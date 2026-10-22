@@ -15,13 +15,18 @@ export default async function ImportPage() {
   const supabase = await createClient();
   const [{ data: policies }, { data: org }] = await Promise.all([
     supabase.from("billing_policies").select("id, name").eq("org_id", m.orgId).order("name"),
-    supabase.from("orgs").select("default_policy_id").eq("id", m.orgId).single(),
+    supabase.from("orgs").select("default_policy_id, agents_enabled, plans(agents)").eq("id", m.orgId).single(),
   ]);
   return (
     <>
       <PageTitle back={{ href: "/contratos", label: tk("title") }}>{t("title")}</PageTitle>
       {m.role === "owner" ? (
-        <Importer policies={policies ?? []} defaultPolicyId={org?.default_policy_id ?? null} timezone={m.timezone} />
+        <Importer
+          policies={policies ?? []}
+          defaultPolicyId={org?.default_policy_id ?? null}
+          timezone={m.timezone}
+          assistant={!!org?.agents_enabled.includes("excel_import") && !!org.plans?.agents.includes("excel_import")}
+        />
       ) : (
         <Notice tone="info">{tc("ownerOnly")}</Notice>
       )}

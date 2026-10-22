@@ -6,6 +6,7 @@ import { getTranslations } from "next-intl/server";
 import { ActionButton } from "@/components/action-button";
 import { BillTable, billLabels } from "@/components/bill-table";
 import { PaymentFields } from "@/components/payment-fields";
+import { RunReview } from "@/components/run-review";
 import { RUN_TONE } from "@/components/run-row";
 import { Badge, Card, Checkbox, Disclosure, Field, LinkButton, Notice, PageTitle, Select, SectionTitle } from "@/components/ui";
 import { billingTerms, dueOn, runDates, runState, sameResult } from "@/lib/billing/period";
@@ -49,6 +50,19 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
   const directPaid = run.payments.reduce((s, p) => s + p.amount_cents, 0);
   // The contract's payment terms (else the org's) set the proposed due date when issuing.
   const terms = run.status === "draft" ? billingTerms(await loadOrgTerms(supabase, m.orgId), run.contracts) : null;
+  // The billing reviewer's latest notes, when the org runs it (Phase 8).
+  const [{ data: org }, { data: review }] = await Promise.all([
+    supabase.from("orgs").select("agents_enabled, plans(agents)").eq("id", m.orgId).single(),
+    supabase
+      .from("agent_drafts")
+      .select("id, status, payload")
+      .eq("related_id", run.id)
+      .eq("kind", "run_review")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  ]);
+  const reviewer = !!org?.agents_enabled.includes("billing_reviewer") && !!org.plans?.agents.includes("billing_reviewer");
 
   return (
     <>
@@ -89,6 +103,10 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
             labels={{ ...billLabels(tb, run.result), warnings: run.status === "draft" ? t("detail.warningsDraft") : tb("warnings") }}
           />
         </Card>
+
+        {run.status === "draft" && reviewer && (
+          <RunReview runId={run.id} result={run.result} review={review ?? null} owner={owner} canReview={!stale} />
+        )}
 
         <div className="flex flex-wrap gap-2">
           <LinkButton href={`/cobros/${run.id}/pdf`} target="_blank">

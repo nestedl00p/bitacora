@@ -106,6 +106,24 @@ describe("templates", () => {
     });
   });
 
+  it("sends an agent's answer as plain text, and tells the owner a customer needs an answer", () => {
+    expect(render({ id: "n-8", template: "agent_reply", payload: { body: "Anotado: Retro 3 detenida." } }, ctx)).toMatchObject({
+      kind: "text",
+      body: "Anotado: Retro 3 detenida.",
+    });
+    expect(() => render({ id: "n-9", template: "agent_reply", payload: {} }, ctx)).toThrow(RenderError);
+    const handoff = render(
+      {
+        id: "n-10",
+        template: "owner_alert",
+        payload: { kind: "handoff", draft_id: "d-1", customer: "Constructora El Roble", question: "Quiere extender la retro", org: "Alquileres Demo", timezone: "America/El_Salvador" },
+      },
+      ctx,
+    );
+    expect(handoff.preview).toContain('Constructora El Roble escribió y necesita respuesta: "Quiere extender la retro"');
+    expect(handoff.preview).toContain("https://app.test/atencion");
+  });
+
   it("never prints a double period after a time", () => {
     for (const template of ["downtime_opened", "downtime_closed", "downtime_corrected", "downtime_reminder"]) {
       expect(render({ id: "n", template, payload: { ...downtime, started_at: "2026-10-12T20:30:00Z" } }, ctx).preview).not.toContain("..");
@@ -197,7 +215,9 @@ describe("webhook", () => {
                 { from: "50370000001", id: "wamid.a", timestamp: "1760000000", type: "button", button: { payload: "dt:n-1:c", text: "Confirmar" } },
                 { from: "50370000001", id: "wamid.b", type: "text", text: { body: "Paró a las 11" } },
                 { from: "50370000001", id: "wamid.c", type: "interactive", interactive: { type: "button_reply", button_reply: { id: "dt:n-1:d", title: "No" } } },
-                { from: "50370000001", id: "wamid.d", type: "image", image: { id: "media" } },
+                { from: "50370000001", id: "wamid.d", type: "image", image: { id: "media", mime_type: "image/jpeg", caption: "inicio 4520" } },
+                { from: "50370000001", id: "wamid.e", type: "audio", audio: { id: "voice", mime_type: "audio/ogg" } },
+                { from: "50370000001", id: "wamid.f", type: "sticker", sticker: { id: "s" } },
               ],
               statuses: [
                 { id: "wamid.out1", status: "read", timestamp: "1760000100", recipient_id: "50370000001" },
@@ -220,13 +240,15 @@ describe("webhook", () => {
     expect(validSignature(body, sig, "")).toBe(false);
   });
 
-  it("reads button presses, text and statuses", () => {
+  it("reads button presses, text, photos, voice notes and statuses", () => {
     const { messages, statuses } = parseWebhook(JSON.parse(body));
     expect(messages).toEqual([
-      { id: "wamid.a", from: "+50370000001", payload: "dt:n-1:c", text: null },
-      { id: "wamid.b", from: "+50370000001", payload: null, text: "Paró a las 11" },
-      { id: "wamid.c", from: "+50370000001", payload: "dt:n-1:d", text: null },
-      { id: "wamid.d", from: "+50370000001", payload: null, text: null },
+      { id: "wamid.a", from: "+50370000001", payload: "dt:n-1:c", text: null, media: null },
+      { id: "wamid.b", from: "+50370000001", payload: null, text: "Paró a las 11", media: null },
+      { id: "wamid.c", from: "+50370000001", payload: "dt:n-1:d", text: null, media: null },
+      { id: "wamid.d", from: "+50370000001", payload: null, text: "inicio 4520", media: { kind: "image", id: "media", mimeType: "image/jpeg" } },
+      { id: "wamid.e", from: "+50370000001", payload: null, text: null, media: { kind: "audio", id: "voice", mimeType: "audio/ogg" } },
+      { id: "wamid.f", from: "+50370000001", payload: null, text: null, media: null },
     ]);
     expect(statuses).toEqual([
       { id: "wamid.out1", status: "read", at: new Date(1_760_000_100_000).toISOString(), error: null },

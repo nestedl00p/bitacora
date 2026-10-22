@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { AgentDrafts } from "@/components/agent-drafts";
 import { DowntimeRow } from "@/components/downtime-row";
 import { Badge, PageTitle, RowLink } from "@/components/ui";
 import { money } from "@bitacora/billing";
@@ -17,10 +18,11 @@ export default async function AttentionPage() {
   const t = await getTranslations("attention");
   const tr = await getTranslations("readings");
   const tm = await getTranslations("maintenance");
+  const ta = await getTranslations("agents");
   const supabase = await createClient();
   const now = requestTime();
   const today = todayLocal(m.timezone, new Date(now));
-  const [{ data: events }, { data: flagged }, due, { data: runs }, { data: balances }, { data: drafts }] = await Promise.all([
+  const [{ data: events }, { data: flagged }, due, { data: runs }, { data: balances }, { data: drafts }, { data: proposals }, { data: members }] = await Promise.all([
     supabase
       .from("downtime_events")
       .select("id, started_at, ended_at, reason_code, customer_status, source, notes, customer_note, machines(name), contracts(customers(name))")
@@ -52,7 +54,18 @@ export default async function AttentionPage() {
       .eq("status", "draft")
       .lte("period_end", wallToIso(addDays(today, 2), "00:00", m.timezone))
       .order("period_end"),
+    // Field reports and customer questions the agents left for the owner (Phase 8).
+    supabase
+      .from("agent_drafts")
+      .select("id, kind, summary, payload, source, created_at, reported_by")
+      .eq("org_id", m.orgId)
+      .eq("status", "pending")
+      .in("kind", ["downtime", "reading", "handoff"])
+      .order("created_at", { ascending: false }),
+    supabase.from("org_members").select("user_id, display_name").eq("org_id", m.orgId),
   ]);
+  const names = new Map((members ?? []).map((x) => [x.user_id, x.display_name]));
+  const pendingDrafts = (proposals ?? []).map((d) => ({ ...d, reporter: d.reported_by ? (names.get(d.reported_by) ?? null) : null }));
   const owed = new Map((balances ?? []).map((b) => [b.billing_run_id!, b.outstanding_cents ?? 0]));
   const overduePayments = (runs ?? []).filter((r) => owed.has(r.id)).map((r) => ({ ...r, outstanding: owed.get(r.id)! }));
 
@@ -76,7 +89,7 @@ export default async function AttentionPage() {
   ].filter((g) => g.items.length > 0);
 
   const extra =
-    overdue.length + soon.length + (flagged?.length ?? 0) + missingStart.length + missingEnd.length + overduePayments.length + (drafts?.length ?? 0) === 0 &&
+    overdue.length + soon.length + (flagged?.length ?? 0) + missingStart.length + missingEnd.length + overduePayments.length + (drafts?.length ?? 0) + pendingDrafts.length === 0 &&
     groups.length === 0;
 
   return (
@@ -91,6 +104,14 @@ export default async function AttentionPage() {
         </div>
       )}
       <div className="space-y-6">
+        {pendingDrafts.length > 0 && (
+          <section>
+            <h2 className="mb-2.5 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted">
+              {ta("proposals")} <Badge tone="warn">{pendingDrafts.length}</Badge>
+            </h2>
+            <AgentDrafts drafts={pendingDrafts} timezone={m.timezone} owner={m.role === "owner"} />
+          </section>
+        )}
         {overduePayments.length > 0 && (
           <section>
             <h2 className="mb-2.5 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted">

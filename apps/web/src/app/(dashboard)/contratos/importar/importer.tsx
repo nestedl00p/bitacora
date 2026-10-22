@@ -5,7 +5,7 @@ import { useMemo, useState, useTransition } from "react";
 import { Badge, Button, Card, Checkbox, ErrorText, LinkButton, Notice, Select } from "@/components/ui";
 import { type Cell, type DateOrder, FIELDS, type Field, guessMapping, type Mapping, planImport, REQUIRED_FIELDS } from "@/lib/import/schedule";
 import { formatDate, formatEndDate } from "@/lib/format";
-import { importSchedule, type ImportResult } from "./actions";
+import { importSchedule, type ImportResult, type SuggestResult, suggestMapping } from "./actions";
 
 interface Sheet {
   name: string;
@@ -49,12 +49,18 @@ export function Importer({
   policies,
   defaultPolicyId,
   timezone,
+  assistant = false,
 }: {
   policies: { id: string; name: string }[];
   defaultPolicyId: string | null;
   timezone: string;
+  /** The import assistant is on: offer to suggest the mapping. */
+  assistant?: boolean;
 }) {
   const t = useTranslations("import");
+  const ta = useTranslations("agents.import");
+  const [suggestion, setSuggestion] = useState<SuggestResult | null>(null);
+  const [suggesting, startSuggest] = useTransition();
   const tk = useTranslations("contracts");
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [mapping, setMapping] = useState<Mapping | null>(null);
@@ -75,10 +81,23 @@ export function Importer({
   const errorRows = plan?.rows.filter((r) => r.issues.some((i) => i.level === "error")).length ?? 0;
   const warningRows = plan?.rows.filter((r) => r.issues.length && r.issues.every((i) => i.level === "warning")).length ?? 0;
 
+  function suggest() {
+    if (!sheet) return;
+    startSuggest(async () => {
+      const r = await suggestMapping({ headers: sheet.headers, rows: sheet.rows.slice(0, 25) });
+      setSuggestion(r);
+      if ("mapping" in r) {
+        setMapping(Object.fromEntries(FIELDS.map((f) => [f, r.mapping[f] ?? null])) as Mapping);
+        setDateOrder(r.dateOrder);
+      }
+    });
+  }
+
   async function onFile(file: File | undefined) {
     setResult(null);
     setReadError(null);
     setSheet(null);
+    setSuggestion(null);
     if (!file) return;
     try {
       const s = await readFile(file);
@@ -94,7 +113,9 @@ export function Importer({
   function submit() {
     if (!sheet || !mapping) return;
     startTransition(async () => {
-      setResult(await importSchedule({ rows: sheet.rows, mapping, dateOrder, policyId }));
+      setResult(
+        await importSchedule({ rows: sheet.rows, mapping, dateOrder, policyId, proposalId: suggestion && "proposalId" in suggestion ? suggestion.proposalId : null }),
+      );
     });
   }
 
@@ -148,6 +169,23 @@ export function Importer({
               <p className="text-sm text-muted">{t("sheet", { name: sheet.name, count: sheet.rows.length })}</p>
               <p className="text-sm text-muted">{t("mappingHint")}</p>
             </div>
+            {assistant && (
+              <div className="space-y-2">
+                <Button type="button" small variant="secondary" onClick={suggest} disabled={suggesting}>
+                  {suggesting ? ta("working") : ta("suggest")}
+                </Button>
+                {suggestion && "error" in suggestion && <ErrorText>{suggestion.error}</ErrorText>}
+                {suggestion && "mapping" in suggestion && (
+                  <Notice tone={suggestion.layout === "calendar_grid" ? "warn" : "info"}>
+                    <p>{suggestion.layout === "calendar_grid" ? ta("calendar") : ta("applied")}</p>
+                    {suggestion.notes && <p className="mt-1 font-normal">{suggestion.notes}</p>}
+                    {suggestion.flaggedRows.length > 0 && (
+                      <p className="mt-1 font-normal">{ta("flagged", { rows: suggestion.flaggedRows.map((n) => n + 1).join(", ") })}</p>
+                    )}
+                  </Notice>
+                )}
+              </div>
+            )}
             <div className="grid gap-3 sm:grid-cols-2">
               {FIELDS.map((f: Field) => (
                 <Select

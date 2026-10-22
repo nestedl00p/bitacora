@@ -11,6 +11,10 @@ export type Enums<T extends keyof PublicSchema["Enums"]> = PublicSchema["Enums"]
 /** Every table that carries org_id (kept in sync with the schema by test/isolation.test.ts). */
 export const ORG_TABLES = [
   "adjustments",
+  "agent_drafts",
+  "agent_jobs",
+  "agent_sessions",
+  "agent_usage",
   "audit_log",
   "billing_policies",
   "billing_policy_versions",
@@ -31,6 +35,9 @@ export const ORG_TABLES = [
   "usage_readings",
 ] as const satisfies readonly (keyof PublicSchema["Tables"])[];
 
+/** Org tables only owners can read: agent transcripts, AI usage and jobs. */
+export const OWNER_ONLY_TABLES: readonly (typeof ORG_TABLES)[number][] = ["agent_jobs", "agent_sessions", "agent_usage"];
+
 /** Hints raised by database triggers (see supabase/migrations/*_security.sql). */
 export type DbRuleHint =
   | "immutable"
@@ -49,6 +56,9 @@ export type DbRuleHint =
   | "pin_taken"
   | "contract_unsigned"
   | "run_not_draft"
-  | "payment_run";
+  | "payment_run"
+  | "draft_resolved"
+  | "draft_kind"
+  | "no_open_downtime";
 
 export { type AdjustmentRow, loadBillingInput, toBillingInput, type BillingSources } from "./billing";

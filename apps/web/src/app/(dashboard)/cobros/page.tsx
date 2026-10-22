@@ -2,6 +2,7 @@ import { money } from "@bitacora/billing";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { CollectionDrafts } from "@/components/collection-drafts";
 import { RunRow } from "@/components/run-row";
 import { Button, Card, Disclosure, Field, PageTitle, Select } from "@/components/ui";
 import type { RunState } from "@/lib/billing/period";
@@ -35,6 +36,12 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
     .filter((r) => IN_TAB[tab].includes(r.state))
     .sort((a, b) => (tab === "pending" ? (a.dueOn ?? "").localeCompare(b.dueOn ?? "") : 0));
   const month = monthBounds(today);
+  // Collections (Phase 8): reminders drafted for customers with overdue bills.
+  const [{ data: org }, { data: reminders }] = await Promise.all([
+    supabase.from("orgs").select("agents_enabled, plans(agents)").eq("id", m.orgId).single(),
+    supabase.from("agent_drafts").select("id, payload").eq("org_id", m.orgId).eq("kind", "collection_message").eq("status", "pending").order("created_at"),
+  ]);
+  const collections = m.role === "owner" && !!org?.agents_enabled.includes("collections") && !!org.plans?.agents.includes("collections");
 
   return (
     <>
@@ -54,6 +61,8 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
           <p className="text-lg font-bold tabular-nums">{runs.filter((r) => r.state === "draft").length}</p>
         </Card>
       </div>
+
+      {collections && (overdue.length > 0 || !!reminders?.length) && <CollectionDrafts drafts={reminders ?? []} />}
 
       {m.role === "owner" && (
         <div className="mb-5 space-y-2">

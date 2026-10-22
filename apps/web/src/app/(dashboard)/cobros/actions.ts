@@ -9,7 +9,11 @@ import { billingTerms, periodsUntil, runDates } from "@/lib/billing/period";
 import { billedThrough, loadOrgTerms } from "@/lib/billing/run-data";
 import { createDraftRun, refreshDraftRun, type StoredRun } from "@/lib/billing/runs";
 import { parseDollars } from "@/lib/money";
-import { requireMembership } from "@/lib/session";
+import { prepareCollections } from "@/lib/agents/collections";
+import { agentHost, aiConfigured } from "@/lib/agents/host";
+import { reviewRunNow } from "@/lib/agents/review";
+import { requireMembership, requireUser } from "@/lib/session";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { isLocalDate, wallToIso } from "@/lib/time";
 
@@ -287,5 +291,33 @@ export async function deletePayment(paymentId: string): Promise<ActionState> {
   if (error) return dbFailure(error);
   if (!data.length) return failure("errors.forbidden");
   refresh(data[0]!.billing_run_id ?? undefined, data[0]!.contract_id);
+  return { ok: true };
+}
+
+/** The billing reviewer on one draft, now (the hourly batch does the rest). */
+export async function reviewRun(runId: string): Promise<ActionState> {
+  const m = await requireMembership();
+  if (m.role !== "owner") return failure("errors.forbidden");
+  if (!aiConfigured()) return failure("agents.noKey");
+  const admin = createAdminClient();
+  const budget = await agentHost(admin, { orgId: m.orgId, timezone: m.timezone, source: "dashboard" }).budget("billing_reviewer");
+  if (!budget.allowed) return failure(budget.reason === "cap_reached" ? "agents.errors.capped" : "agents.errors.disabled");
+  const r = await reviewRunNow(admin, m.orgId, runId);
+  if ("error" in r) return failure(r.error === "not_draft" ? "agents.errors.notDraft" : `agents.errors.${r.error}`);
+  refresh(runId);
+  return { ok: true };
+}
+
+/** Collections: a reminder draft for each customer with overdue bills. */
+export async function prepareReminders(): Promise<ActionState> {
+  const [m, user] = await Promise.all([requireMembership(), requireUser()]);
+  if (m.role !== "owner") return failure("errors.forbidden");
+  if (!aiConfigured()) return failure("agents.noKey");
+  const admin = createAdminClient();
+  const budget = await agentHost(admin, { orgId: m.orgId, timezone: m.timezone, source: "dashboard" }).budget("collections");
+  if (!budget.allowed) return failure(budget.reason === "cap_reached" ? "agents.errors.capped" : "agents.errors.disabled");
+  const r = await prepareCollections(admin, m.orgId, user.id);
+  revalidatePath("/cobros");
+  if (r.capped && r.drafted === 0) return failure("agents.errors.capped");
   return { ok: true };
 }
