@@ -30,6 +30,10 @@ supabase/seed.sql     Two demo orgs (logins and password are in the file header)
 supabase/tests        pgTAP tests
 ```
 
+## Hosted demo
+
+To put the app online on Vercel and Supabase with the demo data, follow [DEPLOY.md](DEPLOY.md).
+
 ## Local development
 
 Needs Node 24 and Docker Desktop running.
@@ -109,7 +113,7 @@ The build plan didn't settle these. Each one is easy to change.
 4. Register the webhook `https://<app>/api/whatsapp` with the verify token, and subscribe to the `messages` field.
 5. Once Meta approves the templates, turn WhatsApp on in Ajustes → WhatsApp and add the owners' numbers.
 
-`apps/web/vercel.json` runs the outbox every minute and the reminders hourly. That needs Vercel Pro, since Hobby only runs cron jobs once a day. Supabase `pg_cron` + `pg_net` calling the same two URLs with the bearer token works too.
+`apps/web/vercel.json` runs every job once a day for now, so the demo deploys on Vercel Hobby (see [DEPLOY.md](DEPLOY.md)). Going live needs the outbox every minute and the reminders hourly: switch to the live schedules in DEPLOY.md on Vercel Pro, or call the same URLs with the bearer token from Supabase `pg_cron` + `pg_net`.
 
 ### Decisions to confirm with Nestor
 
@@ -144,7 +148,7 @@ The build plan didn't settle these. Each one is easy to change.
 1. Set `ANTHROPIC_API_KEY` on Vercel (and in `apps/web/.env.local` to try them locally; `npm run env:local` keeps it). Without it every agent stays quiet and the pages say so.
 2. In Ajustes → Asistentes, an owner turns on the agents their plan includes. Each one is off until then, because each call costs money. The demo org (Flota) has all of them on.
 3. Field reports and customer questions arrive through the WhatsApp webhook, so WhatsApp must be live (Phase 6). Staff need their WhatsApp number on their member profile; customers on their customer record.
-4. `apps/web/vercel.json` runs `/api/cron/agents` every minute (WhatsApp messages whose run didn't finish, and finished review batches) and `/api/cron/reviews` hourly (draft billing runs to review).
+4. Live, `/api/cron/agents` runs every minute (WhatsApp messages whose run didn't finish, and finished review batches) and `/api/cron/reviews` hourly (draft billing runs to review). The demo runs both once a day; see [DEPLOY.md](DEPLOY.md).
 5. Set `ADMIN_EMAILS` to the emails that may open `/admin/ia` (AI cost per org and month, every org).
 
 Try it locally: the demo org runs every agent; Mario's number is `+50370008888` and El Roble's is `+50370000001`. POST a signed text message from either number to `/api/whatsapp` (as in Phase 6). With a key set, the agent answers within seconds; the reply shows in the dev server log (dry run) and the draft in Atención.
