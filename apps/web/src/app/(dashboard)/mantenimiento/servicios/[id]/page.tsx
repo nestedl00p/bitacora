@@ -89,6 +89,7 @@ export default async function MaintenanceEventPage({ params }: { params: Promise
           <Card>
             <EventEditForm
               action={updateMaintenance.bind(null, e.id)}
+              kind={e.kind}
               maxAt={nowInput}
               values={{
                 performedAt: isoToLocalInput(e.performed_at, m.timezone),

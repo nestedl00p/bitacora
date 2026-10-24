@@ -120,6 +120,13 @@ create view public.part_stock with (security_invoker = true) as
 grant select on public.part_stock to authenticated;
 revoke all on public.part_stock from anon;
 
+-- Lets the API embed a part's stock (parts?select=…,part_stock(on_hand)): PostgREST can't infer
+-- the link through the view's aggregates, so it's declared as a computed relationship.
+create function public.part_stock(public.parts) returns setof public.part_stock rows 1
+language sql stable set search_path = '' as $$
+  select * from public.part_stock s where s.part_id = $1.id;
+$$;
+
 -- Using a part: it must be in stock, and it's priced at the stock's average cost. The part row
 -- is locked so two usages can't both take the last unit.
 create function private.before_part_usage() returns trigger

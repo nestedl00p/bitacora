@@ -9,10 +9,12 @@ type Action = (state: { error?: string; ok?: boolean }, form: FormData) => Promi
 /** Date, hour meter, cost and notes of a recorded service or repair. */
 export function EventEditForm({
   action,
+  kind,
   maxAt,
   values,
 }: {
   action: Action;
+  kind: "service" | "repair";
   maxAt: string;
   values: { performedAt: string; hourMeter: string; cost: string; notes: string };
 }) {
@@ -22,7 +24,7 @@ export function EventEditForm({
   return (
     <form action={formAction} className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label={t("performedAt")} name="performedAt" type="datetime-local" required max={maxAt} defaultValue={values.performedAt} />
+        <Field label={kind === "repair" ? t("repairedAt") : t("performedAt")} name="performedAt" type="datetime-local" required max={maxAt} defaultValue={values.performedAt} />
         <Field label={t("hourMeter")} name="hourMeter" inputMode="decimal" required defaultValue={values.hourMeter} />
       </div>
       <Field label={t("cost")} name="cost" inputMode="decimal" required defaultValue={values.cost} hint={t("costHint")} />

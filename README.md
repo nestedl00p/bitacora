@@ -38,6 +38,17 @@ To put the app online on Vercel and Supabase with the demo data, follow [DEPLOY.
 
 Set `APP_MODE=maintenance` (in `apps/web/.env.local`, or in Vercel's environment variables) to ship fleet, downtime, hour-meter readings and maintenance before contracts and billing are in use. The Contratos and Cobros tabs, the copilot, and the billing, WhatsApp, agents, policies and holidays sections of Ajustes are hidden, and their pages redirect to Mantenimiento. Atención lists only service due, readings to review, missing readings and open downtime, and downtime has no customer confirmation. Nothing in the database changes: unset it to turn everything back on. Screenshots are in [docs/screenshots/maintenance-only](docs/screenshots/maintenance-only).
 
+## Machine costs
+
+Every service and repair needs its cost: labor and anything else, typed in US$ (0 when there was none). Parts are added on top at their stock cost. Services recorded before costs were required show "Sin costo" and are listed in Atención until someone fills one in.
+
+- **Repairs** are recorded from the machine's page, next to services. A repair can name the stop it fixed and close it. Each repair shows how long it held: hours and days until that machine's next repair, or "sin fallas desde hace…" while it holds. The machine page also shows the average time between repairs.
+- **Parts** (Mantenimiento → Repuestos) are one shared stock. An order is pending until it's marked received; then its parts enter stock and the order can't change. An order can be for a machine (a repair waiting on a part). Using a part on a service or repair takes it out of stock at the average cost of everything received. Deleting the service or repair puts the part back. Pending orders past their date and parts below their minimum show in Atención.
+- **Fuel**: operators log fills from the QR page (liters and, optionally, the hour meter, with no price). The office logs fills from the machine's page and adds the cost; fills without a cost show in Atención. Liters per hour assume a full tank each time: a fill's liters divided by the hours since the previous fill that has an hour meter.
+- **Costos** (Mantenimiento → Costos, owners only): per machine and per year, income against expenses (services, repairs, parts used and fuel) and the margin, with a CSV export. Income is the issued bills' lines for that machine, counted by the end of the billed period, plus income entered by hand per machine and month for work that isn't billed in Bitácora. In maintenance-only mode there are no bills, so it's the income entered by hand. Bill lines that aren't for one machine (contract-wide charges and discounts) count in the total only.
+
+Screenshots are in [docs/screenshots/machine-costs](docs/screenshots/machine-costs).
+
 ## Local development
 
 Needs Node 24 and Docker Desktop running.

@@ -104,8 +104,8 @@ export function MaintenanceForm({
       <div className="space-y-2">
         <p className="text-sm font-semibold">{t("partsUsed")}</p>
         {rows.map((row) => (
-          <div key={row.key} className="flex items-end gap-2">
-            <div className="min-w-0 flex-1">
+          <div key={row.key} className="grid grid-cols-[1fr_6rem_auto] items-end gap-2 sm:grid-cols-[1fr_7rem_auto]">
+            <div className="col-span-3 min-w-0 sm:col-span-1">
               <Select
                 label={t("part")}
                 name="partId"
@@ -123,7 +123,7 @@ export function MaintenanceForm({
                 ))}
               </Select>
             </div>
-            <div className="w-24">
+            <div className="col-span-2 sm:col-span-1">
               <Field label={t("quantity")} name="partQty" inputMode="decimal" required defaultValue="1" />
             </div>
             <Button type="button" small variant="secondary" onClick={() => setRows(rows.filter((r) => r.key !== row.key))}>

@@ -26,6 +26,7 @@ import { loadDueInputs } from "@/lib/maintenance-data";
 import { MAINTENANCE_ONLY } from "@/lib/modules";
 import { appOrigin } from "@/lib/origin";
 import { qrMatrix, qrPath, reporterUrl } from "@/lib/qr/code";
+import { stockOf } from "@/lib/parts";
 import { requestTime, requireMembership } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { isoToLocalInput } from "@/lib/time";
@@ -137,7 +138,7 @@ export default async function MachinePage({ params }: { params: Promise<{ id: st
   const fills = (fuel ?? []).map((f) => ({ id: f.id, machineId: id, filledAt: Date.parse(f.filled_at), liters: Number(f.liters), hourMeter: f.hour_meter === null ? null : Number(f.hour_meter) }));
   const rates = fuelRates(fills, dueInputs.readings);
   const avgRate = averageFuelRate(fills, rates);
-  const partOptions = (parts ?? []).map((p) => ({ id: p.id, name: p.name, unit: p.unit, onHand: Number(p.part_stock[0]?.on_hand ?? 0) }));
+  const partOptions = (parts ?? []).map((p) => ({ id: p.id, name: p.name, unit: p.unit, onHand: Number(stockOf(p.part_stock)?.on_hand ?? 0) }));
   const stopSince = now - STOP_DAYS * 86_400_000;
   const stops = (events ?? [])
     .filter((e) => e.reason_code !== "maintenance" && (e.ended_at === null || Date.parse(e.started_at) >= stopSince))

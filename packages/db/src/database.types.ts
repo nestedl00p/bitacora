@@ -753,9 +753,15 @@ isOneToOne: false
                   ]
                 },"parts": {
                   Row: {
-                    "active": boolean,"created_at": string,"id": string,"min_stock": number,"name": string,"notes": string | null,"org_id": string,"part_number": string | null,"unit": string
+                    "active": boolean,"created_at": string,"id": string,"min_stock": number,"name": string,"notes": string | null,"org_id": string,"part_number": string | null,"unit": string,"part_stock": {
+              "avg_cost_cents": number | null,
+"on_hand": number | null,
+"on_order": number | null,
+"org_id": string | null,
+"part_id": string | null
+            } | null
                   }
-                  ComputedFields: never
+                  ComputedFields: "part_stock"
                   Insert: {
                     "active"?: boolean,"created_at"?: string,"id"?: string,"min_stock"?: number,"name": string,"notes"?: string | null,"org_id": string,"part_number"?: string | null,"unit"?: string
                   }
@@ -1017,6 +1023,20 @@ isOneToOne: false
               "hour_meter": number,"kind": Database["public"]['Enums']["reading_kind"],"machine_id": string,"read_at": string
             }[]
                            },
+"part_stock":
+{ Args: { "": Database["public"]['Tables']["parts"]['Row'] }; Returns: {
+              "avg_cost_cents": number | null,
+"on_hand": number | null,
+"on_order": number | null,
+"org_id": string | null,
+"part_id": string | null
+            }
+                          SetofOptions: {
+          from: "parts"
+          to: "part_stock"
+          isOneToOne: true
+          isSetofReturn: true
+        } },
 "qr_attach_photo":
 { Args: { "p_path": string,"p_report": string }; Returns: undefined
                            },

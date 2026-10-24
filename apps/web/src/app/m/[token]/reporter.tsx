@@ -139,7 +139,7 @@ export function Reporter({ token, initial, renderedAt }: { token: string; initia
     const sent = res?.delivered.find((d) => d.report.id === report.id);
     if (sent) {
       setNotice({
-        tone: sent.response.result === "opened" || sent.response.result === "closed" || sent.response.result === "recorded" ? "good" : "warn",
+        tone: ["opened", "closed", "recorded", "fueled"].includes(sent.response.result) ? "good" : "warn",
         text: resultText(sent.response),
       });
       setStep(null);
@@ -233,9 +233,14 @@ export function Reporter({ token, initial, renderedAt }: { token: string; initia
           <BigButton tone="up" emphasized={isDown} onClick={() => start("up")}>
             {t("up")}
           </BigButton>
+          <BigButton tone="fuel" emphasized={false} onClick={() => start("fuel")}>
+            {t("fuel")}
+          </BigButton>
         </div>
       ) : step === "reading" ? (
         <ReadingForm suggested={suggested} lastHours={lastHours} onCancel={() => setStep(null)} onSubmit={submit} />
+      ) : step === "fuel" ? (
+        <FuelForm lastHours={lastHours} onCancel={() => setStep(null)} onSubmit={submit} />
       ) : (
         <ReportForm kind={step} onCancel={() => setStep(null)} onSubmit={submit} reasonLabel={(c) => tr(c)} />
       )}
@@ -287,7 +292,7 @@ function BigButton({
   onClick,
   children,
 }: {
-  tone: "down" | "up" | "read";
+  tone: "down" | "up" | "read" | "fuel";
   emphasized: boolean;
   onClick: () => void;
   children: string;
@@ -301,7 +306,9 @@ function BigButton({
         ? emphasized
           ? "bg-good-strong text-white shadow-lg shadow-good-strong/30"
           : "border-[3px] border-good/60 bg-surface text-good"
-        : "bg-accent text-accent-foreground shadow-lg shadow-accent/30";
+        : tone === "fuel"
+          ? "min-h-20 border-[3px] border-border-strong/60 bg-surface text-foreground"
+          : "bg-accent text-accent-foreground shadow-lg shadow-accent/30";
   return (
     <button type="button" onClick={onClick} className={`min-h-28 rounded-2xl px-4 text-2xl font-bold active:scale-[0.98] ${colors}`}>
       {children}
@@ -460,6 +467,122 @@ function ReadingForm({
       <div className="grid gap-2">
         <button type="submit" disabled={pending} className="min-h-14 w-full rounded-xl bg-accent px-4 text-lg font-bold text-accent-foreground active:scale-[0.98] disabled:opacity-60">
           {pending ? t("sending") : t("sendReading")}
+        </button>
+        <Button type="button" variant="secondary" onClick={onCancel} disabled={pending}>
+          {t("cancel")}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+/** A fuel fill: liters, and the hour meter for liters per hour. The office adds the price. */
+function FuelForm({
+  lastHours,
+  onCancel,
+  onSubmit,
+}: {
+  lastHours: number | null;
+  onCancel: () => void;
+  onSubmit: (fields: Omit<QueuedReport, "id" | "token" | "machineName" | "createdAt" | "attempts">) => Promise<string | null>;
+}) {
+  const t = useTranslations("qr");
+  const [earlier, setEarlier] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  const [now] = useState(() => Date.now());
+
+  async function handle(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    const pin = String(form.get("pin") ?? "").trim();
+    const liters = Number(String(form.get("liters") ?? "").replace(",", "."));
+    const metered = String(form.get("hour_meter") ?? "").trim();
+    const hours = metered === "" ? undefined : Number(metered.replace(",", "."));
+    const when = earlier ? new Date(String(form.get("when") ?? "")).getTime() : Date.now();
+    if (!Number.isFinite(liters) || liters <= 0 || liters >= 100_000) return setError(t("badLiters"));
+    if (hours !== undefined && (!Number.isFinite(hours) || hours < 0)) return setError(t("badMeter"));
+    if (Number.isNaN(when) || when > Date.now() + 60_000 || when < Date.now() - MAX_AGE_MS) return setError(t("badTime"));
+    if (!/^\d{4,6}$/.test(pin)) return setError(t("badPinFormat"));
+
+    setPending(true);
+    setError(null);
+    const message = await onSubmit({
+      kind: "fuel",
+      liters: Math.round(liters * 100) / 100,
+      ...(hours !== undefined ? { hourMeter: Math.round(hours * 10) / 10 } : {}),
+      at: new Date(when).toISOString(),
+      pin,
+    });
+    setPending(false);
+    setError(message);
+  }
+
+  const big =
+    "min-h-14 w-full rounded-xl border border-border-strong/70 bg-surface px-3 py-3 text-center text-3xl font-bold outline-none focus:border-accent focus:ring-4 focus:ring-accent/20";
+  return (
+    <form onSubmit={handle} className="space-y-4 rounded-2xl border-2 border-border-strong/40 bg-surface p-4 shadow-card">
+      <h2 className="text-xl font-bold">{t("fuelTitle")}</h2>
+      <label className="block space-y-1.5">
+        <span className="block text-sm font-semibold">{t("liters")}</span>
+        <input type="text" inputMode="decimal" name="liters" required placeholder="0" className={big} />
+      </label>
+      <label className="block space-y-1.5">
+        <span className="block text-sm font-semibold">{t("fuelHourMeter")}</span>
+        <input type="text" inputMode="decimal" name="hour_meter" placeholder={lastHours !== null ? formatHours(lastHours) : "0.0"} className={big} />
+        <span className="block text-xs text-muted">{t("fuelHourMeterHint")}</span>
+      </label>
+
+      <fieldset className="space-y-2">
+        <legend className="mb-1.5 text-sm font-semibold">{t("when")}</legend>
+        <div className="grid grid-cols-2 gap-2">
+          {[false, true].map((v) => (
+            <button
+              key={String(v)}
+              type="button"
+              aria-pressed={earlier === v}
+              onClick={() => setEarlier(v)}
+              className={`min-h-12 rounded-xl border-2 px-3 font-semibold ${earlier === v ? "border-accent bg-accent-soft text-accent" : "border-border text-muted"}`}
+            >
+              {v ? t("earlier") : t("now")}
+            </button>
+          ))}
+        </div>
+        {earlier && (
+          <label className="block space-y-1.5">
+            <span className="block text-sm font-semibold">{t("whenFueled")}</span>
+            <input
+              type="datetime-local"
+              name="when"
+              required
+              max={localInput(now)}
+              min={localInput(now - MAX_AGE_MS)}
+              defaultValue={localInput(now - 3_600_000)}
+              className="min-h-12 w-full rounded-xl border border-border-strong/70 bg-surface px-3.5 py-2.5 text-base outline-none focus:border-accent focus:ring-4 focus:ring-accent/20"
+            />
+          </label>
+        )}
+      </fieldset>
+
+      <label className="block space-y-1.5">
+        <span className="block text-sm font-semibold">{t("pin")}</span>
+        <input
+          type="password"
+          name="pin"
+          inputMode="numeric"
+          autoComplete="off"
+          pattern="\d{4,6}"
+          maxLength={6}
+          required
+          className="min-h-14 w-full rounded-xl border border-border-strong/70 bg-surface px-3 py-3 text-center text-3xl font-bold tracking-[0.5em] outline-none focus:border-accent focus:ring-4 focus:ring-accent/20"
+        />
+        <span className="block text-xs text-muted">{t("pinHint")}</span>
+      </label>
+
+      <ErrorText>{error}</ErrorText>
+      <div className="grid gap-2">
+        <button type="submit" disabled={pending} className="min-h-14 w-full rounded-xl bg-accent px-4 text-lg font-bold text-accent-foreground active:scale-[0.98] disabled:opacity-60">
+          {pending ? t("sending") : t("sendFuel")}
         </button>
         <Button type="button" variant="secondary" onClick={onCancel} disabled={pending}>
           {t("cancel")}

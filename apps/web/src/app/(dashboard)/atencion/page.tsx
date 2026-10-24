@@ -5,9 +5,10 @@ import { DowntimeRow } from "@/components/downtime-row";
 import { Badge, PageTitle, RowLink } from "@/components/ui";
 import { money } from "@bitacora/billing";
 import { runDates } from "@/lib/billing/period";
-import { formatHours, formatLocalDate } from "@/lib/format";
+import { formatDateTime, formatHours, formatLocalDate } from "@/lib/format";
 import { loadMachineDue } from "@/lib/maintenance-data";
 import { MAINTENANCE_ONLY } from "@/lib/modules";
+import { stockOf } from "@/lib/parts";
 import { requestTime, requireMembership } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { addDays, todayLocal, wallToIso } from "@/lib/time";
@@ -20,10 +21,25 @@ export default async function AttentionPage() {
   const tr = await getTranslations("readings");
   const tm = await getTranslations("maintenance");
   const ta = await getTranslations("agents");
+  const tp = await getTranslations("parts");
+  const tf = await getTranslations("fuel");
   const supabase = await createClient();
   const now = requestTime();
   const today = todayLocal(m.timezone, new Date(now));
-  const [{ data: events }, { data: flagged }, due, { data: runs }, { data: balances }, { data: drafts }, { data: proposals }, { data: members }] = await Promise.all([
+  const [
+    { data: events },
+    { data: flagged },
+    due,
+    { data: runs },
+    { data: balances },
+    { data: drafts },
+    { data: proposals },
+    { data: members },
+    { data: uncostedFuel },
+    { data: uncostedServices },
+    { data: lateOrders },
+    { data: parts },
+  ] = await Promise.all([
     supabase
       .from("downtime_events")
       .select("id, started_at, ended_at, reason_code, customer_status, source, notes, customer_note, machines(name), contracts(customers(name))")
@@ -64,7 +80,29 @@ export default async function AttentionPage() {
       .in("kind", ["downtime", "reading", "handoff"])
       .order("created_at", { ascending: false }),
     supabase.from("org_members").select("user_id, display_name").eq("org_id", m.orgId),
+    // Machine costs: fills and services without a cost leave the yearly report short.
+    supabase
+      .from("fuel_logs")
+      .select("id, filled_at, liters, machines(name)")
+      .eq("org_id", m.orgId)
+      .is("cost_cents", null)
+      .order("filled_at", { ascending: false }),
+    supabase
+      .from("maintenance_events")
+      .select("id, kind, performed_at, machines(name), maintenance_schedules(name)")
+      .eq("org_id", m.orgId)
+      .is("cost_cents", null)
+      .order("performed_at", { ascending: false }),
+    supabase
+      .from("part_orders")
+      .select("id, supplier, reference, expected_on, machines(name)")
+      .eq("org_id", m.orgId)
+      .eq("status", "ordered")
+      .lt("expected_on", today)
+      .order("expected_on"),
+    supabase.from("parts").select("id, name, unit, min_stock, part_stock(on_hand)").eq("org_id", m.orgId).eq("active", true).gt("min_stock", 0).order("name"),
   ]);
+  const lowParts = (parts ?? []).filter((p) => Number(stockOf(p.part_stock)?.on_hand ?? 0) < Number(p.min_stock));
   const names = new Map((members ?? []).map((x) => [x.user_id, x.display_name]));
   const pendingDrafts = (MAINTENANCE_ONLY ? [] : (proposals ?? [])).map((d) => ({ ...d, reporter: d.reported_by ? (names.get(d.reported_by) ?? null) : null }));
   const owed = new Map((balances ?? []).map((b) => [b.billing_run_id!, b.outstanding_cents ?? 0]));
@@ -92,7 +130,8 @@ export default async function AttentionPage() {
   ].filter((g) => g.items.length > 0);
 
   const extra =
-    overdue.length + soon.length + (flagged?.length ?? 0) + missingStart.length + missingEnd.length + overduePayments.length + draftRuns.length + pendingDrafts.length === 0 &&
+    overdue.length + soon.length + (flagged?.length ?? 0) + missingStart.length + missingEnd.length + overduePayments.length + draftRuns.length + pendingDrafts.length +
+      (uncostedFuel?.length ?? 0) + (uncostedServices?.length ?? 0) + (lateOrders?.length ?? 0) + lowParts.length === 0 &&
     groups.length === 0;
 
   return (
@@ -182,6 +221,86 @@ export default async function AttentionPage() {
                   <RowLink href={`/flota/${x.id}`}>
                     <p className="font-semibold">{x.name}</p>
                     <p className="text-sm text-muted">{tm("remaining", { hours: formatHours(x.primary!.remaining).replace(" h", "") })}</p>
+                  </RowLink>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {!!lateOrders?.length && (
+          <section>
+            <h2 className="mb-2.5 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted">
+              {t("lateOrders")} <Badge tone="bad">{lateOrders.length}</Badge>
+            </h2>
+            <ul className="space-y-2">
+              {lateOrders.map((o) => (
+                <li key={o.id}>
+                  <RowLink href={`/mantenimiento/pedidos/${o.id}`}>
+                    <p className="font-semibold">
+                      {o.supplier ?? tp("noSupplier")}
+                      {o.reference && ` · ${o.reference}`}
+                    </p>
+                    <p className="text-sm text-muted">
+                      {tp("expected", { date: formatLocalDate(o.expected_on!, m.timezone) })}
+                      {o.machines && ` · ${o.machines.name}`}
+                    </p>
+                  </RowLink>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {lowParts.length > 0 && (
+          <section>
+            <h2 className="mb-2.5 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted">
+              {t("lowParts")} <Badge tone="warn">{lowParts.length}</Badge>
+            </h2>
+            <ul className="space-y-2">
+              {lowParts.map((p) => (
+                <li key={p.id}>
+                  <RowLink href={`/mantenimiento/repuestos/${p.id}`}>
+                    <p className="font-semibold">{p.name}</p>
+                    <p className="text-sm text-muted">
+                      {tp("onHand", { qty: Number(stockOf(p.part_stock)?.on_hand ?? 0), unit: p.unit })} · {tp("minStockValue", { qty: Number(p.min_stock), unit: p.unit })}
+                    </p>
+                  </RowLink>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {!!uncostedFuel?.length && (
+          <section>
+            <h2 className="mb-2.5 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted">
+              {t("uncostedFuel")} <Badge tone="warn">{uncostedFuel.length}</Badge>
+            </h2>
+            <ul className="space-y-2">
+              {uncostedFuel.map((f) => (
+                <li key={f.id}>
+                  <RowLink href={`/mantenimiento/combustible/${f.id}`}>
+                    <p className="font-semibold">
+                      {f.machines?.name} · {tf("liters_value", { liters: Number(f.liters) })}
+                    </p>
+                    <p className="text-sm text-muted">{formatDateTime(f.filled_at, m.timezone)}</p>
+                  </RowLink>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {!!uncostedServices?.length && (
+          <section>
+            <h2 className="mb-2.5 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted">
+              {t("uncostedServices")} <Badge tone="warn">{uncostedServices.length}</Badge>
+            </h2>
+            <ul className="space-y-2">
+              {uncostedServices.map((e) => (
+                <li key={e.id}>
+                  <RowLink href={`/mantenimiento/servicios/${e.id}`}>
+                    <p className="font-semibold">
+                      {e.machines?.name} · {e.kind === "repair" ? tm("kinds.repair") : (e.maintenance_schedules?.name ?? tm("kinds.service"))}
+                    </p>
+                    <p className="text-sm text-muted">{formatDateTime(e.performed_at, m.timezone)}</p>
                   </RowLink>
                 </li>
               ))}

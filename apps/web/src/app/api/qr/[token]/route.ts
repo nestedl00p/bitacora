@@ -20,13 +20,14 @@ const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 
 const ReportForm = z.object({
   id: z.uuid(),
-  kind: z.enum(["down", "up", "reading"]),
+  kind: z.enum(["down", "up", "reading", "fuel"]),
   at: z.iso.datetime({ offset: true }),
   pin: z.string().regex(/^\d{4,6}$/),
   reason: z.enum(REASON_CODES).optional(),
   notes: z.string().max(1000).optional(),
   reading_kind: z.enum(READING_KINDS).optional(),
   hour_meter: z.coerce.number().nonnegative().max(999_999_999.9).optional(),
+  liters: z.coerce.number().positive().max(99_999).optional(),
 });
 
 const STATUS: Record<ReportError, number> = {
@@ -66,7 +67,7 @@ export async function GET(_request: NextRequest, ctx: RouteContext<"/api/qr/[tok
 }
 
 /**
- * A report (multipart form: id, kind, at, pin, reason?, notes?, reading_kind?, hour_meter?, photo?).
+ * A report (multipart form: id, kind, at, pin, reason?, notes?, reading_kind?, hour_meter?, liters?, photo?).
  * Safe to resend: the device-generated id makes a repeat return the first answer, and a photo
  * that failed to upload is attached on the retry.
  */
@@ -86,6 +87,7 @@ export async function POST(request: NextRequest, ctx: RouteContext<"/api/qr/[tok
   if (parsed.data.kind === "reading" && (parsed.data.reading_kind === undefined || parsed.data.hour_meter === undefined)) {
     return fail("invalid");
   }
+  if (parsed.data.kind === "fuel" && parsed.data.liters === undefined) return fail("invalid");
   const photo = form.get("photo");
   const hasPhoto = photo instanceof File && photo.size > 0;
   if (hasPhoto && (photo.size > MAX_PHOTO_BYTES || !PHOTO_TYPES[photo.type])) return fail("invalid");
