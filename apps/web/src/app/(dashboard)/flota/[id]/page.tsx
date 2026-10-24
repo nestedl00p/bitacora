@@ -11,6 +11,7 @@ import { Badge, Card, Disclosure, LinkButton, PageTitle, RowLink, SectionTitle }
 import { formatDateTime, formatHours } from "@/lib/format";
 import { dueForMachine, schedulesForMachine } from "@bitacora/maintenance";
 import { loadDueInputs } from "@/lib/maintenance-data";
+import { MAINTENANCE_ONLY } from "@/lib/modules";
 import { appOrigin } from "@/lib/origin";
 import { qrMatrix, qrPath, reporterUrl } from "@/lib/qr/code";
 import { requestTime, requireMembership } from "@/lib/session";
@@ -219,17 +220,19 @@ export default async function MachinePage({ params }: { params: Promise<{ id: st
 
         <MachineForm machine={machine} categories={categories ?? []} />
 
-        <section>
-          <SectionTitle>{t("history")}</SectionTitle>
-          {contracts.length === 0 && <p className="text-sm text-muted">{t("noHistory")}</p>}
-          <ul className="space-y-2">
-            {contracts.map((c) => (
-              <li key={c.id}>
-                <ContractRow contract={c} timezone={m.timezone} />
-              </li>
-            ))}
-          </ul>
-        </section>
+        {!MAINTENANCE_ONLY && (
+          <section>
+            <SectionTitle>{t("history")}</SectionTitle>
+            {contracts.length === 0 && <p className="text-sm text-muted">{t("noHistory")}</p>}
+            <ul className="space-y-2">
+              {contracts.map((c) => (
+                <li key={c.id}>
+                  <ContractRow contract={c} timezone={m.timezone} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         {retired ? (
           <ActionButton action={setRetired.bind(null, machine.id, false)} label={t("reactivate")} />

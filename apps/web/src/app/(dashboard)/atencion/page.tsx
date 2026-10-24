@@ -7,6 +7,7 @@ import { money } from "@bitacora/billing";
 import { runDates } from "@/lib/billing/period";
 import { formatHours, formatLocalDate } from "@/lib/format";
 import { loadMachineDue } from "@/lib/maintenance-data";
+import { MAINTENANCE_ONLY } from "@/lib/modules";
 import { requestTime, requireMembership } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { addDays, todayLocal, wallToIso } from "@/lib/time";
@@ -27,7 +28,7 @@ export default async function AttentionPage() {
       .from("downtime_events")
       .select("id, started_at, ended_at, reason_code, customer_status, source, notes, customer_note, machines(name), contracts(customers(name))")
       .eq("org_id", m.orgId)
-      .or("ended_at.is.null,customer_status.neq.confirmed")
+      .or(MAINTENANCE_ONLY ? "ended_at.is.null" : "ended_at.is.null,customer_status.neq.confirmed")
       .order("started_at", { ascending: false }),
     supabase
       .from("usage_readings")
@@ -65,9 +66,11 @@ export default async function AttentionPage() {
     supabase.from("org_members").select("user_id, display_name").eq("org_id", m.orgId),
   ]);
   const names = new Map((members ?? []).map((x) => [x.user_id, x.display_name]));
-  const pendingDrafts = (proposals ?? []).map((d) => ({ ...d, reporter: d.reported_by ? (names.get(d.reported_by) ?? null) : null }));
+  const pendingDrafts = (MAINTENANCE_ONLY ? [] : (proposals ?? [])).map((d) => ({ ...d, reporter: d.reported_by ? (names.get(d.reported_by) ?? null) : null }));
   const owed = new Map((balances ?? []).map((b) => [b.billing_run_id!, b.outstanding_cents ?? 0]));
-  const overduePayments = (runs ?? []).filter((r) => owed.has(r.id)).map((r) => ({ ...r, outstanding: owed.get(r.id)! }));
+  // Maintenance-only hides billing and the agents, and with no customers nothing awaits a confirmation: only open downtime is listed.
+  const overduePayments = MAINTENANCE_ONLY ? [] : (runs ?? []).filter((r) => owed.has(r.id)).map((r) => ({ ...r, outstanding: owed.get(r.id)! }));
+  const draftRuns = MAINTENANCE_ONLY ? [] : (drafts ?? []);
 
   const overdue = due.filter((x) => x.status !== "retired" && x.primary?.status === "overdue");
   const soon = due.filter((x) => x.status !== "retired" && x.primary?.status === "due_soon");
@@ -89,7 +92,7 @@ export default async function AttentionPage() {
   ].filter((g) => g.items.length > 0);
 
   const extra =
-    overdue.length + soon.length + (flagged?.length ?? 0) + missingStart.length + missingEnd.length + overduePayments.length + (drafts?.length ?? 0) + pendingDrafts.length === 0 &&
+    overdue.length + soon.length + (flagged?.length ?? 0) + missingStart.length + missingEnd.length + overduePayments.length + draftRuns.length + pendingDrafts.length === 0 &&
     groups.length === 0;
 
   return (
@@ -129,13 +132,13 @@ export default async function AttentionPage() {
             </ul>
           </section>
         )}
-        {!!drafts?.length && (
+        {draftRuns.length > 0 && (
           <section>
             <h2 className="mb-2.5 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted">
-              {t("draftRuns")} <Badge tone="warn">{drafts.length}</Badge>
+              {t("draftRuns")} <Badge tone="warn">{draftRuns.length}</Badge>
             </h2>
             <ul className="space-y-2">
-              {drafts.map((r) => {
+              {draftRuns.map((r) => {
                 const { from, to } = runDates(r.period_start, r.period_end, m.timezone);
                 return (
                   <li key={r.id}>

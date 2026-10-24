@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Card, Notice, PageTitle, SectionTitle } from "@/components/ui";
+import { MAINTENANCE_ONLY } from "@/lib/modules";
 import { requireMembership } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { CategoryForm } from "./category-form";
@@ -29,13 +30,13 @@ export default async function CategoriesPage() {
         {categories?.map((c) => (
           <Card key={c.id}>
             <p className="mb-2 text-sm text-muted">{t("machines", { count: c.machines[0]?.count ?? 0 })}</p>
-            <CategoryForm key={`${c.name}-${c.default_policy_id}`} category={c} policies={policies ?? []} disabled={readOnly} />
+            <CategoryForm key={`${c.name}-${c.default_policy_id}`} category={c} policies={MAINTENANCE_ONLY ? null : (policies ?? [])} disabled={readOnly} />
           </Card>
         ))}
         {!readOnly && (
           <Card>
             <SectionTitle>{t("new")}</SectionTitle>
-            <CategoryForm policies={policies ?? []} disabled={false} />
+            <CategoryForm policies={MAINTENANCE_ONLY ? null : (policies ?? [])} disabled={false} />
           </Card>
         )}
       </div>

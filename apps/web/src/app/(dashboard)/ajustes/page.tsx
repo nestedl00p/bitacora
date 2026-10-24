@@ -7,6 +7,7 @@ import { BillingTermsFields } from "@/components/billing-terms-fields";
 import { Badge, Card, Chevron, Field, LinkButton, PageTitle, SectionTitle } from "@/components/ui";
 import { loadAgentOverview } from "@/lib/agents/usage";
 import { formatDate } from "@/lib/format";
+import { MAINTENANCE_ONLY } from "@/lib/modules";
 import { requireMembership, requireUser } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { removePin, saveBillingDefaults, setPhotoCheck, setPin } from "./actions";
@@ -55,7 +56,7 @@ export default async function SettingsPage() {
           <p className="text-sm">{t("usersUsed", { used: members.data?.length ?? 0, max: limit(m.plan.maxUsers) })}</p>
         </Card>
 
-        {org.data && (
+        {!MAINTENANCE_ONLY && org.data && (
           <Card className="space-y-2">
             <SectionTitle>{tb("terms.title")}</SectionTitle>
             <p className="text-sm font-medium">
@@ -70,21 +71,25 @@ export default async function SettingsPage() {
           </Card>
         )}
 
-        <Card className="space-y-2">
-          <SectionTitle action={<LinkButton href="/ajustes/whatsapp">{t("whatsappManage")}</LinkButton>}>{t("whatsapp")}</SectionTitle>
-          <p className="text-sm font-medium">{org.data?.whatsapp_enabled ? t("whatsappOn") : t("whatsappOff")}</p>
-        </Card>
+        {!MAINTENANCE_ONLY && (
+          <>
+            <Card className="space-y-2">
+              <SectionTitle action={<LinkButton href="/ajustes/whatsapp">{t("whatsappManage")}</LinkButton>}>{t("whatsapp")}</SectionTitle>
+              <p className="text-sm font-medium">{org.data?.whatsapp_enabled ? t("whatsappOn") : t("whatsappOff")}</p>
+            </Card>
 
-        <Card className="space-y-2">
-          <SectionTitle action={<LinkButton href="/ajustes/asistentes">{t("agentsManage")}</LinkButton>}>{t("agents")}</SectionTitle>
-          <p className="text-sm font-medium">
-            {t("agentsSummary", {
-              on: agents.enabled.filter((a) => agents.planAgents.includes(a)).length,
-              available: agents.planAgents.length,
-              cost: formatUsd(agents.costMicrousd),
-            })}
-          </p>
-        </Card>
+            <Card className="space-y-2">
+              <SectionTitle action={<LinkButton href="/ajustes/asistentes">{t("agentsManage")}</LinkButton>}>{t("agents")}</SectionTitle>
+              <p className="text-sm font-medium">
+                {t("agentsSummary", {
+                  on: agents.enabled.filter((a) => agents.planAgents.includes(a)).length,
+                  available: agents.planAgents.length,
+                  cost: formatUsd(agents.costMicrousd),
+                })}
+              </p>
+            </Card>
+          </>
+        )}
 
         <Card className="space-y-2">
           <SectionTitle>{t("photoCheck")}</SectionTitle>
@@ -147,34 +152,38 @@ export default async function SettingsPage() {
           </ul>
         </Card>
 
-        <Card>
-          <SectionTitle action={m.role === "owner" && <LinkButton href="/ajustes/politicas/nueva">{tp("new")}</LinkButton>}>
-            {t("policies")}
-          </SectionTitle>
-          <ul className="divide-y divide-border">
-            {policies.data?.map((p) => (
-              <li key={p.id}>
-                <Link href={`/ajustes/politicas/${p.id}`} className="flex min-h-12 items-center justify-between gap-2 py-2 hover:text-accent">
-                  <span className="font-semibold">
-                    {p.name}{" "}
-                    <span className="text-sm font-normal text-muted">
-                      · {t("version", { version: p.billing_policy_versions?.version ?? 1 })}
-                    </span>
-                  </span>
-                  <span className="flex items-center gap-2">
-                    {org.data?.default_policy_id === p.id && <Badge tone="good">{t("default")}</Badge>}
-                    <Chevron className="size-5 text-muted/60" />
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </Card>
-
-        <Card>
-          <SectionTitle>{t("holidays")}</SectionTitle>
-          <p className="text-sm text-muted">{t("holidaysCount", { count: holidays.count ?? 0 })}</p>
-        </Card>
+        {!MAINTENANCE_ONLY && (
+          <>
+            <Card>
+              <SectionTitle action={m.role === "owner" && <LinkButton href="/ajustes/politicas/nueva">{tp("new")}</LinkButton>}>
+                {t("policies")}
+              </SectionTitle>
+              <ul className="divide-y divide-border">
+                {policies.data?.map((p) => (
+                  <li key={p.id}>
+                    <Link href={`/ajustes/politicas/${p.id}`} className="flex min-h-12 items-center justify-between gap-2 py-2 hover:text-accent">
+                      <span className="font-semibold">
+                        {p.name}{" "}
+                        <span className="text-sm font-normal text-muted">
+                          · {t("version", { version: p.billing_policy_versions?.version ?? 1 })}
+                        </span>
+                      </span>
+                      <span className="flex items-center gap-2">
+                        {org.data?.default_policy_id === p.id && <Badge tone="good">{t("default")}</Badge>}
+                        <Chevron className="size-5 text-muted/60" />
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+    
+            <Card>
+              <SectionTitle>{t("holidays")}</SectionTitle>
+              <p className="text-sm text-muted">{t("holidaysCount", { count: holidays.count ?? 0 })}</p>
+            </Card>
+          </>
+        )}
       </div>
     </>
   );

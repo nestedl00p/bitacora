@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { formatDateTime, formatDuration } from "@/lib/format";
+import { MAINTENANCE_ONLY } from "@/lib/modules";
 import { Badge, RowLink, type Tone } from "./ui";
 
 export const CONFIRMATION_TONE: Record<string, Tone> = { pending: "neutral", confirmed: "good", disputed: "bad" };
@@ -51,7 +52,7 @@ export async function DowntimeRow({
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1">
           {!e.ended_at && <Badge tone="warn">{t("open")}</Badge>}
-          <Badge tone={CONFIRMATION_TONE[e.customer_status]}>{t(`customerStatus.${e.customer_status}`)}</Badge>
+          {!MAINTENANCE_ONLY && <Badge tone={CONFIRMATION_TONE[e.customer_status]}>{t(`customerStatus.${e.customer_status}`)}</Badge>}
           <span className="text-xs font-medium text-muted">{t(`sources.${e.source}`)}</span>
         </div>
       </div>

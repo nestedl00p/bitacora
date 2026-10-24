@@ -34,6 +34,10 @@ supabase/tests        pgTAP tests
 
 To put the app online on Vercel and Supabase with the demo data, follow [DEPLOY.md](DEPLOY.md).
 
+## Maintenance-only release
+
+Set `APP_MODE=maintenance` (in `apps/web/.env.local`, or in Vercel's environment variables) to ship fleet, downtime, hour-meter readings and maintenance before contracts and billing are in use. The Contratos and Cobros tabs, the copilot, and the billing, WhatsApp, agents, policies and holidays sections of Ajustes are hidden, and their pages redirect to Mantenimiento. Atención lists only service due, readings to review, missing readings and open downtime, and downtime has no customer confirmation. Nothing in the database changes: unset it to turn everything back on. Screenshots are in [docs/screenshots/maintenance-only](docs/screenshots/maintenance-only).
+
 ## Local development
 
 Needs Node 24 and Docker Desktop running.
