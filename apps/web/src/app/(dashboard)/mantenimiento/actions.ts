@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { type ActionState, dbFailure, failure, formValues } from "@/lib/action";
 import { parseDollars } from "@/lib/money";
@@ -12,32 +13,56 @@ const SLACK_MS = 60_000;
 
 function revalidate() {
   revalidatePath("/flota", "layout");
-  revalidatePath("/mantenimiento");
   revalidatePath("/atencion");
+  revalidatePath("/mantenimiento", "layout");
 }
 
 const ServiceInput = z.object({
-  scheduleId: z.uuid(),
+  kind: z.enum(["service", "repair"]),
+  scheduleId: z.uuid().optional(),
+  downtimeId: z.uuid().optional(),
+  closeStop: z.string().optional(),
   performedAt: z.string(),
   hourMeter: z.coerce.number().nonnegative().max(999_999_999.9),
   notes: z.string().max(1000).optional(),
-  cost: z.string().optional(),
+  cost: z.string(),
   downFrom: z.string().optional(),
   downTo: z.string().optional(),
 });
 
+const PartsInput = z
+  .array(z.object({ part_id: z.uuid(), quantity: z.number().positive().max(100_000) }))
+  .max(50);
+
+/** The repeated partId / partQty rows of the form, merged by part. */
+function partsUsed(form: FormData): { part_id: string; quantity: number }[] | null {
+  const ids = form.getAll("partId").map(String);
+  const qtys = form.getAll("partQty").map((q) => Number(String(q).replace(",", ".")));
+  if (ids.length !== qtys.length) return null;
+  const merged = new Map<string, number>();
+  ids.forEach((id, i) => merged.set(id, (merged.get(id) ?? 0) + qtys[i]!));
+  const parsed = PartsInput.safeParse([...merged].map(([part_id, quantity]) => ({ part_id, quantity: Math.round(quantity * 100) / 100 })));
+  return parsed.success ? parsed.data : null;
+}
+
 export async function saveService(machineId: string, _: ActionState, form: FormData): Promise<ActionState> {
   const m = await requireMembership();
   const parsed = ServiceInput.safeParse(formValues(form));
-  if (!parsed.success) return failure("common.invalid");
+  if (!parsed.success) return failure(parsed.error.issues.some((i) => i.path[0] === "cost") ? "maintenance.costRequired" : "common.invalid");
+  const { kind } = parsed.data;
+  if (kind === "service" && !parsed.data.scheduleId) return failure("common.invalid");
   const at = localInputToIso(parsed.data.performedAt, m.timezone);
   if (!at) return failure("contracts.badDate");
   if (Date.parse(at) > Date.now() + SLACK_MS) return failure("downtime.future");
-  const cost = parsed.data.cost ? parseDollars(parsed.data.cost) : null;
+  // Required: type 0 when there was no labor or other cost.
+  const cost = parseDollars(parsed.data.cost);
+  if (cost === null) return failure("maintenance.costRequired");
   if (cost === undefined) return failure("common.invalid");
+  const parts = partsUsed(form);
+  if (!parts) return failure("common.invalid");
 
   let down: { from: string; to: string } | null = null;
-  if (parsed.data.downFrom || parsed.data.downTo) {
+  if (kind === "service" && (parsed.data.downFrom || parsed.data.downTo)) {
     const from = parsed.data.downFrom ? localInputToIso(parsed.data.downFrom, m.timezone) : null;
     const to = parsed.data.downTo ? localInputToIso(parsed.data.downTo, m.timezone) : null;
     if (!from || !to) return failure("contracts.badDate");
@@ -46,22 +71,72 @@ export async function saveService(machineId: string, _: ActionState, form: FormD
     down = { from, to };
   }
 
-  // One transaction: the service and its downtime are saved together or not at all.
+  // One transaction: the service or repair, its parts and its downtime are saved together or not at all.
   const supabase = await createClient();
   const { error } = await supabase.rpc("record_service", {
     p_org: m.orgId,
     p_machine: machineId,
-    p_schedule: parsed.data.scheduleId,
+    p_kind: kind,
+    // The generated type has no null for it, but a repair sends SQL null: it resets no schedule.
+    p_schedule: kind === "service" ? parsed.data.scheduleId! : (null as unknown as string),
     p_performed_at: at,
     p_hour_meter: Math.round(parsed.data.hourMeter * 10) / 10,
+    p_cost_cents: cost,
+    p_parts: parts,
     ...(parsed.data.notes ? { p_notes: parsed.data.notes } : {}),
-    ...(cost !== null ? { p_cost_cents: cost } : {}),
     ...(down ? { p_down_from: down.from, p_down_to: down.to } : {}),
+    ...(kind === "repair" && parsed.data.downtimeId
+      ? { p_downtime: parsed.data.downtimeId, p_close_downtime: parsed.data.closeStop === "on" }
+      : {}),
   });
   if (error) return dbFailure(error);
 
   revalidate();
   return { ok: true };
+}
+
+const EventInput = z.object({
+  performedAt: z.string(),
+  hourMeter: z.coerce.number().nonnegative().max(999_999_999.9),
+  notes: z.string().max(1000).optional(),
+  cost: z.string(),
+});
+
+/** Edits a recorded service or repair: date, hour meter, cost and notes. Parts stay as recorded. */
+export async function updateMaintenance(id: string, _: ActionState, form: FormData): Promise<ActionState> {
+  const m = await requireMembership();
+  const parsed = EventInput.safeParse(formValues(form));
+  if (!parsed.success) return failure(parsed.error.issues.some((i) => i.path[0] === "cost") ? "maintenance.costRequired" : "common.invalid");
+  const at = localInputToIso(parsed.data.performedAt, m.timezone);
+  if (!at) return failure("contracts.badDate");
+  if (Date.parse(at) > Date.now() + SLACK_MS) return failure("downtime.future");
+  const cost = parseDollars(parsed.data.cost);
+  if (cost === null) return failure("maintenance.costRequired");
+  if (cost === undefined) return failure("common.invalid");
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("maintenance_events")
+    .update({ performed_at: at, hour_meter: Math.round(parsed.data.hourMeter * 10) / 10, cost_cents: cost, notes: parsed.data.notes ?? null })
+    .eq("id", id)
+    .eq("org_id", m.orgId)
+    .select("id");
+  if (error) return dbFailure(error);
+  if (!data.length) return failure("errors.forbidden");
+  revalidate();
+  return { ok: true };
+}
+
+/** Owners only (RLS). The parts it used go back into stock. */
+export async function deleteMaintenance(id: string, machineId: string): Promise<ActionState> {
+  const m = await requireMembership();
+  if (m.role !== "owner") return failure("errors.forbidden");
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("maintenance_events").delete().eq("id", id).eq("org_id", m.orgId).select("id");
+  if (error) return dbFailure(error);
+  if (!data.length) return failure("errors.forbidden");
+  revalidate();
+  redirect(`/flota/${machineId}`);
 }
 
 const ScheduleInput = z.object({

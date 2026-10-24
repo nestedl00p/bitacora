@@ -43,10 +43,10 @@ select results_eq(
 );
 
 select lives_ok(
-  $$ insert into public.maintenance_events (org_id, machine_id, schedule_id, performed_at, hour_meter)
+  $$ insert into public.maintenance_events (org_id, machine_id, schedule_id, performed_at, hour_meter, cost_cents)
      values ('a1000000-0000-4000-a000-000000000001', 'a5000000-0000-4000-a000-000000000001',
              (select id from public.maintenance_schedules where category_id = 'a4000000-0000-4000-a000-000000000001'),
-             '2031-01-10 09:00-06', 4300) $$,
+             '2031-01-10 09:00-06', 4300, 5000) $$,
   'staff can record a service'
 );
 

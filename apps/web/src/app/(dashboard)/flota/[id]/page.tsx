@@ -6,10 +6,22 @@ import { ContractRow } from "@/components/contract-row";
 import { DowntimeForm } from "@/components/downtime-form";
 import { DowntimeRow } from "@/components/downtime-row";
 import { ReadingForm } from "@/components/reading-form";
-import { ServiceForm } from "@/components/service-form";
+import { FuelForm } from "@/components/fuel-form";
+import { MaintenanceForm } from "@/components/maintenance-form";
 import { Badge, Card, Disclosure, LinkButton, PageTitle, RowLink, SectionTitle } from "@/components/ui";
+import { money } from "@bitacora/billing";
 import { formatDateTime, formatHours } from "@/lib/format";
-import { dueForMachine, schedulesForMachine } from "@bitacora/maintenance";
+import {
+  averageFuelRate,
+  dueForMachine,
+  fuelRates,
+  localDate,
+  meanBetweenRepairs,
+  repairDurability,
+  schedulesForMachine,
+  yearSummary,
+} from "@bitacora/maintenance";
+import { loadCostInputs } from "@/lib/costs-data";
 import { loadDueInputs } from "@/lib/maintenance-data";
 import { MAINTENANCE_ONLY } from "@/lib/modules";
 import { appOrigin } from "@/lib/origin";
@@ -19,6 +31,7 @@ import { createClient } from "@/lib/supabase/server";
 import { isoToLocalInput } from "@/lib/time";
 import { saveReading } from "../../lecturas/actions";
 import { saveService } from "../../mantenimiento/actions";
+import { saveFuel } from "../../mantenimiento/combustible/actions";
 import { closeDowntime, openDowntime } from "../../paros/actions";
 import { newQrCode, setRetired } from "../actions";
 import { MachineForm } from "../machine-form";
@@ -29,6 +42,9 @@ const TONE = { available: "good", rented: "info", down: "bad", retired: "neutral
 const RECENT_EVENTS = 20;
 const RECENT_READINGS = 40;
 const RECENT_SERVICES = 20;
+const RECENT_FUEL = 20;
+/** Stops a repair can be linked to: open ones, and those that started within this many days. */
+const STOP_DAYS = 60;
 
 export default async function MachinePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -38,9 +54,23 @@ export default async function MachinePage({ params }: { params: Promise<{ id: st
   const tr = await getTranslations("readings");
   const tm = await getTranslations("maintenance");
   const tq = await getTranslations("qr.readingKinds");
+  const tf = await getTranslations("fuel");
+  const tk = await getTranslations("costs");
   const supabase = await createClient();
   const now = requestTime();
-  const [{ data: machine }, { data: categories }, { data: events }, { data: readings }, { data: services }, dueInputs] = await Promise.all([
+  const year = Number(localDate(now, m.timezone).slice(0, 4));
+  const [
+    { data: machine },
+    { data: categories },
+    { data: events },
+    { data: readings },
+    { data: services },
+    dueInputs,
+    { data: repairs },
+    { data: fuel },
+    { data: parts },
+    costs,
+  ] = await Promise.all([
     supabase
       .from("machines")
       .select(
@@ -66,13 +96,24 @@ export default async function MachinePage({ params }: { params: Promise<{ id: st
       .limit(RECENT_READINGS),
     supabase
       .from("maintenance_events")
-      .select("id, schedule_id, performed_at, hour_meter, notes, cost_cents")
+      .select("id, kind, schedule_id, performed_at, hour_meter, notes, cost_cents, maintenance_schedules(name), part_usages(quantity, unit_cost_cents)")
       .eq("machine_id", id)
       .eq("org_id", m.orgId)
       .order("performed_at", { ascending: false })
       .limit(RECENT_SERVICES),
     // The list above is only the recent rows; service-due math needs the full history.
     loadDueInputs(supabase, m.orgId, now, id),
+    // Every repair, for how long each one held.
+    supabase.from("maintenance_events").select("id, performed_at, hour_meter").eq("machine_id", id).eq("org_id", m.orgId).eq("kind", "repair"),
+    supabase
+      .from("fuel_logs")
+      .select("id, filled_at, liters, hour_meter, cost_cents, source")
+      .eq("machine_id", id)
+      .eq("org_id", m.orgId)
+      .order("filled_at", { ascending: false })
+      .limit(RECENT_FUEL),
+    supabase.from("parts").select("id, name, unit, part_stock(on_hand)").eq("org_id", m.orgId).eq("active", true).order("name"),
+    m.role === "owner" ? loadCostInputs(supabase, m.orgId, year, m.timezone, id) : Promise.resolve(null),
   ]);
   if (!machine) notFound();
 
@@ -87,6 +128,26 @@ export default async function MachinePage({ params }: { params: Promise<{ id: st
   const dues = dueForMachine({ id, categoryId: machine.category_id }, dueInputs.schedules, dueInputs.services, dueInputs.readings, now);
   const lastHours = readings?.[0] ? String(Number(readings[0].hour_meter)) : "";
   const forMachine = schedulesForMachine({ id, categoryId: machine.category_id }, dueInputs.schedules);
+  const held = repairDurability(
+    (repairs ?? []).map((r) => ({ id: r.id, machineId: id, performedAt: Date.parse(r.performed_at), hourMeter: Number(r.hour_meter) })),
+    dueInputs.readings,
+    now,
+  );
+  const between = meanBetweenRepairs([...held.values()]);
+  const fills = (fuel ?? []).map((f) => ({ id: f.id, machineId: id, filledAt: Date.parse(f.filled_at), liters: Number(f.liters), hourMeter: f.hour_meter === null ? null : Number(f.hour_meter) }));
+  const rates = fuelRates(fills, dueInputs.readings);
+  const avgRate = averageFuelRate(fills, rates);
+  const partOptions = (parts ?? []).map((p) => ({ id: p.id, name: p.name, unit: p.unit, onHand: Number(p.part_stock[0]?.on_hand ?? 0) }));
+  const stopSince = now - STOP_DAYS * 86_400_000;
+  const stops = (events ?? [])
+    .filter((e) => e.reason_code !== "maintenance" && (e.ended_at === null || Date.parse(e.started_at) >= stopSince))
+    .map((e) => ({
+      id: e.id,
+      open: e.ended_at === null,
+      label: `${td.has(`reasons.${e.reason_code}`) ? td(`reasons.${e.reason_code}`) : e.reason_code} · ${formatDateTime(e.started_at, m.timezone)}${e.ended_at ? "" : ` (${td("ongoing")})`}`,
+    }));
+  const summary = costs ? yearSummary(costs, year, m.timezone).machines[0] : null;
+  const partsCost = (usages: { quantity: number; unit_cost_cents: number }[]) => usages.reduce((sum, u) => sum + Math.round(Number(u.quantity) * u.unit_cost_cents), 0);
 
   return (
     <>
@@ -139,27 +200,124 @@ export default async function MachinePage({ params }: { params: Promise<{ id: st
               <p className="text-sm text-muted">{tm("nextDue", { hours: formatHours(d.nextDue).replace(" h", "") })}</p>
             </Card>
           ))}
-          {!retired && forMachine.length > 0 && (
-            <Disclosure summary={tm("record")} className="mb-2">
-              <ServiceForm
+          {!retired && (
+            <Disclosure summary={tm("recordAny")} className="mb-2">
+              <MaintenanceForm
                 action={saveService.bind(null, machine.id)}
                 schedules={forMachine.map((s) => ({ id: s.id, name: s.name }))}
+                parts={partOptions}
+                stops={stops}
                 defaultAt={nowInput}
                 defaultHours={lastHours}
               />
             </Disclosure>
           )}
-          {services && services.length > 0 && (
-            <ul className="mt-2 divide-y divide-border text-sm">
-              {services.map((s) => (
-                <li key={s.id} className="py-2">
-                  {formatDateTime(s.performed_at, m.timezone)} · {formatHours(Number(s.hour_meter))}
-                  {s.notes ? ` · ${s.notes}` : ""}
-                </li>
-              ))}
-            </ul>
+          {between && (
+            <p className="mb-2 text-sm text-muted">
+              {tm("betweenRepairs", { hours: between.hours === null ? "—" : formatHours(between.hours), days: Math.round(between.days) })}
+            </p>
           )}
+          {!services?.length && <p className="text-sm text-muted">{tm("logEmpty")}</p>}
+          <ul className="space-y-2">
+            {services?.map((s) => {
+              const partsCents = partsCost(s.part_usages);
+              const d = held.get(s.id);
+              return (
+                <li key={s.id}>
+                  <RowLink href={`/mantenimiento/servicios/${s.id}`}>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0 text-sm">
+                        <p className="text-base font-semibold">
+                          {s.kind === "repair" ? tm("kinds.repair") : (s.maintenance_schedules?.name ?? tm("kinds.service"))} · {formatDateTime(s.performed_at, m.timezone)}
+                        </p>
+                        <p className="text-muted">
+                          {formatHours(Number(s.hour_meter))}
+                          {s.cost_cents !== null &&
+                            ` · ${partsCents ? tm("costWithParts", { labor: money(s.cost_cents), parts: money(partsCents), total: money(s.cost_cents + partsCents) }) : money(s.cost_cents)}`}
+                        </p>
+                        {d && (
+                          <p className={d.holding ? "text-good" : ""}>
+                            {d.holding
+                              ? tm("holding", { days: Math.round(d.days), hours: d.hours === null ? "—" : formatHours(d.hours) })
+                              : tm("held", { days: Math.round(d.days), hours: d.hours === null ? "—" : formatHours(d.hours) })}
+                          </p>
+                        )}
+                        {s.notes && <p className="truncate">{s.notes}</p>}
+                      </div>
+                      <div className="flex shrink-0 flex-col items-end gap-1">
+                        <Badge tone={s.kind === "repair" ? "bad" : "info"}>{tm(`kinds.${s.kind}`)}</Badge>
+                        {s.cost_cents === null && <Badge tone="warn">{tm("noCost")}</Badge>}
+                      </div>
+                    </div>
+                  </RowLink>
+                </li>
+              );
+            })}
+          </ul>
         </section>
+
+        <section>
+          <SectionTitle>{tf("title")}</SectionTitle>
+          {!retired && (
+            <Disclosure summary={tf("new")} className="mb-2">
+              <FuelForm action={saveFuel.bind(null, machine.id)} submitLabel={tf("new")} maxAt={nowInput} values={{ filledAt: nowInput, hourMeter: lastHours }} />
+            </Disclosure>
+          )}
+          {avgRate !== null && <p className="mb-2 text-sm font-medium">{tf("average", { rate: avgRate })}</p>}
+          {!fuel?.length && <p className="text-sm text-muted">{tf("empty")}</p>}
+          <ul className="space-y-2">
+            {fuel?.map((f) => {
+              const rate = rates.get(f.id);
+              return (
+                <li key={f.id}>
+                  <RowLink href={`/mantenimiento/combustible/${f.id}`}>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0 text-sm">
+                        <p className="text-base font-semibold">
+                          {tf("liters_value", { liters: Number(f.liters) })}
+                          {f.cost_cents !== null && ` · ${money(f.cost_cents)}`}
+                        </p>
+                        <p className="text-muted">
+                          {formatDateTime(f.filled_at, m.timezone)}
+                          {f.hour_meter !== null && ` · ${formatHours(Number(f.hour_meter))}`}
+                          {rate ? ` · ${tf("rate", { rate })}` : ""}
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 flex-col items-end gap-1">
+                        {f.cost_cents === null && <Badge tone="warn">{tm("noCost")}</Badge>}
+                        <span className="text-xs font-medium text-muted">{td(`sources.${f.source}`)}</span>
+                      </div>
+                    </div>
+                  </RowLink>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+
+        {summary && (
+          <section>
+            <SectionTitle action={<LinkButton href={`/mantenimiento/costos?anio=${year}`}>{tk("report")}</LinkButton>}>{tk("thisYear", { year })}</SectionTitle>
+            <Card className="space-y-1 text-sm">
+              <p className="flex justify-between">
+                <span>{tk("income")}</span>
+                <span className="font-semibold">{money(summary.incomeCents)}</span>
+              </p>
+              <p className="flex justify-between text-muted">
+                <span>{tk("expenseBreakdown", { services: money(summary.serviceCents), repairs: money(summary.repairCents), parts: money(summary.partsCents), fuel: money(summary.fuelCents) })}</span>
+              </p>
+              <p className="flex justify-between">
+                <span>{tk("expense")}</span>
+                <span className="font-semibold">{money(summary.expenseCents)}</span>
+              </p>
+              <p className="flex justify-between border-t border-border pt-1 text-base">
+                <span className="font-semibold">{tk("margin")}</span>
+                <span className={`font-bold ${summary.marginCents < 0 ? "text-bad" : "text-good"}`}>{money(summary.marginCents)}</span>
+              </p>
+              {summary.missingCosts > 0 && <p className="text-warn">{tk("missingCosts", { count: summary.missingCosts })}</p>}
+            </Card>
+          </section>
+        )}
 
         <section>
           <SectionTitle>{tr("title")}</SectionTitle>

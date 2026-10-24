@@ -50,6 +50,14 @@ export function dbErrorKey(error: DbError): { key: string; values?: Record<strin
       return { key: "noOpenDowntime" };
     case "draft_kind":
       return { key: "invalid" };
+    case "parts_stock":
+      return { key: "partsStock" };
+    case "cost_required":
+      return { key: "costRequired" };
+    case "order_final":
+      return { key: "orderFinal" };
+    case "order_empty":
+      return { key: "orderEmpty" };
   }
   if (error.message.includes("billing_runs_no_overlap")) return { key: "runOverlap" };
   if (error.message.includes("downtime_one_open_per_machine")) return { key: "downtimeOpen" };

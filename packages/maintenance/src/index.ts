@@ -14,3 +14,16 @@ export {
 } from "./due";
 export { missingShift, type MissingShift, type LastReading } from "./missing";
 export { localDate, localHour } from "./time";
+export {
+  repairDurability,
+  meanBetweenRepairs,
+  fuelRates,
+  averageFuelRate,
+  yearSummary,
+  type RepairPoint,
+  type RepairDurability,
+  type FuelFill,
+  type CostInputs,
+  type MachineYear,
+  type YearSummary,
+} from "./costs";

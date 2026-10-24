@@ -383,6 +383,32 @@ isOneToOne: false
       referencedColumns: ["org_id","id"]
     }
                   ]
+                },"fuel_logs": {
+                  Row: {
+                    "cost_cents": number | null,"created_at": string,"filled_at": string,"hour_meter": number | null,"id": string,"liters": number,"machine_id": string,"notes": string | null,"org_id": string,"received_at": string,"recorded_by": string | null,"source": Database["public"]['Enums']["downtime_source"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cost_cents"?: number | null,"created_at"?: string,"filled_at": string,"hour_meter"?: number | null,"id"?: string,"liters": number,"machine_id": string,"notes"?: string | null,"org_id": string,"received_at"?: string,"recorded_by"?: string | null,"source"?: Database["public"]['Enums']["downtime_source"]
+                  }
+                  Update: {
+                    "cost_cents"?: number | null,"created_at"?: string,"filled_at"?: string,"hour_meter"?: number | null,"id"?: string,"liters"?: number,"machine_id"?: string,"notes"?: string | null,"org_id"?: string,"received_at"?: string,"recorded_by"?: string | null,"source"?: Database["public"]['Enums']["downtime_source"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "fuel_logs_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "orgs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "fuel_logs_org_id_machine_id_fkey"
+      columns: ["org_id","machine_id"]
+isOneToOne: false
+      referencedRelation: "machines"
+      referencedColumns: ["org_id","id"]
+    }
+                  ]
                 },"holidays": {
                   Row: {
                     "date": string,"name": string,"org_id": string
@@ -429,6 +455,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"machine_income": {
+                  Row: {
+                    "amount_cents": number,"created_at": string,"created_by": string | null,"id": string,"machine_id": string,"month": string,"notes": string | null,"org_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_cents": number,"created_at"?: string,"created_by"?: string | null,"id"?: string,"machine_id": string,"month": string,"notes"?: string | null,"org_id": string
+                  }
+                  Update: {
+                    "amount_cents"?: number,"created_at"?: string,"created_by"?: string | null,"id"?: string,"machine_id"?: string,"month"?: string,"notes"?: string | null,"org_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "machine_income_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "orgs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "machine_income_org_id_machine_id_fkey"
+      columns: ["org_id","machine_id"]
+isOneToOne: false
+      referencedRelation: "machines"
+      referencedColumns: ["org_id","id"]
+    }
+                  ]
                 },"machines": {
                   Row: {
                     "category_id": string | null,"created_at": string,"id": string,"name": string,"org_id": string,"qr_token": string,"serial": string | null,"status": Database["public"]['Enums']["machine_status"]
@@ -457,17 +509,23 @@ isOneToOne: false
                   ]
                 },"maintenance_events": {
                   Row: {
-                    "cost_cents": number | null,"created_at": string,"hour_meter": number,"id": string,"machine_id": string,"notes": string | null,"org_id": string,"performed_at": string,"photo_path": string | null,"recorded_by": string | null,"schedule_id": string | null
+                    "cost_cents": number | null,"created_at": string,"downtime_event_id": string | null,"hour_meter": number,"id": string,"kind": Database["public"]['Enums']["maintenance_kind"],"machine_id": string,"notes": string | null,"org_id": string,"performed_at": string,"photo_path": string | null,"recorded_by": string | null,"schedule_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "cost_cents"?: number | null,"created_at"?: string,"hour_meter": number,"id"?: string,"machine_id": string,"notes"?: string | null,"org_id": string,"performed_at": string,"photo_path"?: string | null,"recorded_by"?: string | null,"schedule_id"?: string | null
+                    "cost_cents"?: number | null,"created_at"?: string,"downtime_event_id"?: string | null,"hour_meter": number,"id"?: string,"kind"?: Database["public"]['Enums']["maintenance_kind"],"machine_id": string,"notes"?: string | null,"org_id": string,"performed_at": string,"photo_path"?: string | null,"recorded_by"?: string | null,"schedule_id"?: string | null
                   }
                   Update: {
-                    "cost_cents"?: number | null,"created_at"?: string,"hour_meter"?: number,"id"?: string,"machine_id"?: string,"notes"?: string | null,"org_id"?: string,"performed_at"?: string,"photo_path"?: string | null,"recorded_by"?: string | null,"schedule_id"?: string | null
+                    "cost_cents"?: number | null,"created_at"?: string,"downtime_event_id"?: string | null,"hour_meter"?: number,"id"?: string,"kind"?: Database["public"]['Enums']["maintenance_kind"],"machine_id"?: string,"notes"?: string | null,"org_id"?: string,"performed_at"?: string,"photo_path"?: string | null,"recorded_by"?: string | null,"schedule_id"?: string | null
                   }
                   Relationships: [
                     {
+      foreignKeyName: "maintenance_events_downtime_fk"
+      columns: ["org_id","downtime_event_id"]
+isOneToOne: false
+      referencedRelation: "downtime_events"
+      referencedColumns: ["org_id","id"]
+    },{
       foreignKeyName: "maintenance_events_org_id_fkey"
       columns: ["org_id"]
 isOneToOne: false
@@ -582,6 +640,134 @@ isOneToOne: false
       columns: ["plan_id"]
 isOneToOne: false
       referencedRelation: "plans"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"part_order_lines": {
+                  Row: {
+                    "id": string,"order_id": string,"org_id": string,"part_id": string,"quantity": number,"unit_cost_cents": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: string,"order_id": string,"org_id": string,"part_id": string,"quantity": number,"unit_cost_cents": number
+                  }
+                  Update: {
+                    "id"?: string,"order_id"?: string,"org_id"?: string,"part_id"?: string,"quantity"?: number,"unit_cost_cents"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "part_order_lines_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "orgs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "part_order_lines_org_id_order_id_fkey"
+      columns: ["org_id","order_id"]
+isOneToOne: false
+      referencedRelation: "part_orders"
+      referencedColumns: ["org_id","id"]
+    },{
+      foreignKeyName: "part_order_lines_org_id_part_id_fkey"
+      columns: ["org_id","part_id"]
+isOneToOne: false
+      referencedRelation: "part_stock"
+      referencedColumns: ["org_id","part_id"]
+    },{
+      foreignKeyName: "part_order_lines_org_id_part_id_fkey"
+      columns: ["org_id","part_id"]
+isOneToOne: false
+      referencedRelation: "parts"
+      referencedColumns: ["org_id","id"]
+    }
+                  ]
+                },"part_orders": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"expected_on": string | null,"id": string,"machine_id": string | null,"notes": string | null,"ordered_at": string,"org_id": string,"received_at": string | null,"reference": string | null,"status": Database["public"]['Enums']["part_order_status"],"supplier": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"expected_on"?: string | null,"id"?: string,"machine_id"?: string | null,"notes"?: string | null,"ordered_at"?: string,"org_id": string,"received_at"?: string | null,"reference"?: string | null,"status"?: Database["public"]['Enums']["part_order_status"],"supplier"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"expected_on"?: string | null,"id"?: string,"machine_id"?: string | null,"notes"?: string | null,"ordered_at"?: string,"org_id"?: string,"received_at"?: string | null,"reference"?: string | null,"status"?: Database["public"]['Enums']["part_order_status"],"supplier"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "part_orders_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "orgs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "part_orders_org_id_machine_id_fkey"
+      columns: ["org_id","machine_id"]
+isOneToOne: false
+      referencedRelation: "machines"
+      referencedColumns: ["org_id","id"]
+    }
+                  ]
+                },"part_usages": {
+                  Row: {
+                    "created_at": string,"id": string,"machine_id": string,"maintenance_event_id": string | null,"notes": string | null,"org_id": string,"part_id": string,"quantity": number,"recorded_by": string | null,"unit_cost_cents": number,"used_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"machine_id": string,"maintenance_event_id"?: string | null,"notes"?: string | null,"org_id": string,"part_id": string,"quantity": number,"recorded_by"?: string | null,"unit_cost_cents": number,"used_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"machine_id"?: string,"maintenance_event_id"?: string | null,"notes"?: string | null,"org_id"?: string,"part_id"?: string,"quantity"?: number,"recorded_by"?: string | null,"unit_cost_cents"?: number,"used_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "part_usages_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "orgs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "part_usages_org_id_machine_id_fkey"
+      columns: ["org_id","machine_id"]
+isOneToOne: false
+      referencedRelation: "machines"
+      referencedColumns: ["org_id","id"]
+    },{
+      foreignKeyName: "part_usages_org_id_maintenance_event_id_fkey"
+      columns: ["org_id","maintenance_event_id"]
+isOneToOne: false
+      referencedRelation: "maintenance_events"
+      referencedColumns: ["org_id","id"]
+    },{
+      foreignKeyName: "part_usages_org_id_part_id_fkey"
+      columns: ["org_id","part_id"]
+isOneToOne: false
+      referencedRelation: "part_stock"
+      referencedColumns: ["org_id","part_id"]
+    },{
+      foreignKeyName: "part_usages_org_id_part_id_fkey"
+      columns: ["org_id","part_id"]
+isOneToOne: false
+      referencedRelation: "parts"
+      referencedColumns: ["org_id","id"]
+    }
+                  ]
+                },"parts": {
+                  Row: {
+                    "active": boolean,"created_at": string,"id": string,"min_stock": number,"name": string,"notes": string | null,"org_id": string,"part_number": string | null,"unit": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"created_at"?: string,"id"?: string,"min_stock"?: number,"name": string,"notes"?: string | null,"org_id": string,"part_number"?: string | null,"unit"?: string
+                  }
+                  Update: {
+                    "active"?: boolean,"created_at"?: string,"id"?: string,"min_stock"?: number,"name"?: string,"notes"?: string | null,"org_id"?: string,"part_number"?: string | null,"unit"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "parts_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "orgs"
       referencedColumns: ["id"]
     }
                   ]
@@ -734,6 +920,20 @@ isOneToOne: false
       referencedColumns: ["org_id","id"]
     }
                   ]
+                },"part_stock": {
+                  Row: {
+                    "avg_cost_cents": number | null,"on_hand": number | null,"on_order": number | null,"org_id": string | null,"part_id": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "parts_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "orgs"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Functions: {
@@ -829,8 +1029,11 @@ isOneToOne: false
 "qr_report":
 { Args: { "p": Json,"p_ip": string,"p_pin": string,"p_token": string }; Returns: Json
                            },
+"receive_part_order":
+{ Args: { "p_order": string,"p_received_at"?: string }; Returns: undefined
+                           },
 "record_service":
-{ Args: { "p_cost_cents"?: number,"p_down_from"?: string,"p_down_to"?: string,"p_hour_meter": number,"p_machine": string,"p_notes"?: string,"p_org": string,"p_performed_at": string,"p_schedule": string }; Returns: string
+{ Args: { "p_close_downtime"?: boolean,"p_cost_cents"?: number,"p_down_from"?: string,"p_down_to"?: string,"p_downtime"?: string,"p_hour_meter": number,"p_kind"?: Database["public"]['Enums']["maintenance_kind"],"p_machine": string,"p_notes"?: string,"p_org": string,"p_parts"?: Json,"p_performed_at": string,"p_schedule": string }; Returns: string
                            },
 "regenerate_qr_token":
 { Args: { "p_machine": string }; Returns: string
@@ -861,7 +1064,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "billing_cadence": "monthly"|"semimonthly"|"weekly"|"contract_end","billing_run_status": "draft"|"issued"|"void","confirmation_status": "pending"|"confirmed"|"disputed","contract_status": "draft"|"active"|"closed"|"cancelled","downtime_source": "qr"|"dashboard"|"whatsapp"|"import","extra_kind": "delivery"|"pickup"|"operator"|"fuel"|"other","extra_unit": "flat"|"per_day"|"per_unit","machine_status": "available"|"rented"|"down"|"retired","member_role": "owner"|"staff","notification_channel": "whatsapp"|"email","notification_status": "queued"|"sending"|"sent"|"failed"|"cancelled","payment_method": "cash"|"transfer"|"check"|"card"|"other","reading_kind": "shift_start"|"shift_end"|"manual"|"meter_reset"
+            "billing_cadence": "monthly"|"semimonthly"|"weekly"|"contract_end","billing_run_status": "draft"|"issued"|"void","confirmation_status": "pending"|"confirmed"|"disputed","contract_status": "draft"|"active"|"closed"|"cancelled","downtime_source": "qr"|"dashboard"|"whatsapp"|"import","extra_kind": "delivery"|"pickup"|"operator"|"fuel"|"other","extra_unit": "flat"|"per_day"|"per_unit","machine_status": "available"|"rented"|"down"|"retired","maintenance_kind": "service"|"repair","member_role": "owner"|"staff","notification_channel": "whatsapp"|"email","notification_status": "queued"|"sending"|"sent"|"failed"|"cancelled","part_order_status": "ordered"|"received"|"cancelled","payment_method": "cash"|"transfer"|"check"|"card"|"other","reading_kind": "shift_start"|"shift_end"|"manual"|"meter_reset"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -977,7 +1180,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "billing_cadence": ["monthly", "semimonthly", "weekly", "contract_end"],"billing_run_status": ["draft", "issued", "void"],"confirmation_status": ["pending", "confirmed", "disputed"],"contract_status": ["draft", "active", "closed", "cancelled"],"downtime_source": ["qr", "dashboard", "whatsapp", "import"],"extra_kind": ["delivery", "pickup", "operator", "fuel", "other"],"extra_unit": ["flat", "per_day", "per_unit"],"machine_status": ["available", "rented", "down", "retired"],"member_role": ["owner", "staff"],"notification_channel": ["whatsapp", "email"],"notification_status": ["queued", "sending", "sent", "failed", "cancelled"],"payment_method": ["cash", "transfer", "check", "card", "other"],"reading_kind": ["shift_start", "shift_end", "manual", "meter_reset"]
+            "billing_cadence": ["monthly", "semimonthly", "weekly", "contract_end"],"billing_run_status": ["draft", "issued", "void"],"confirmation_status": ["pending", "confirmed", "disputed"],"contract_status": ["draft", "active", "closed", "cancelled"],"downtime_source": ["qr", "dashboard", "whatsapp", "import"],"extra_kind": ["delivery", "pickup", "operator", "fuel", "other"],"extra_unit": ["flat", "per_day", "per_unit"],"machine_status": ["available", "rented", "down", "retired"],"maintenance_kind": ["service", "repair"],"member_role": ["owner", "staff"],"notification_channel": ["whatsapp", "email"],"notification_status": ["queued", "sending", "sent", "failed", "cancelled"],"part_order_status": ["ordered", "received", "cancelled"],"payment_method": ["cash", "transfer", "check", "card", "other"],"reading_kind": ["shift_start", "shift_end", "manual", "meter_reset"]
           }
         }
 } as const

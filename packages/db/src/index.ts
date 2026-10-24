@@ -59,6 +59,10 @@ export type DbRuleHint =
   | "payment_run"
   | "draft_resolved"
   | "draft_kind"
-  | "no_open_downtime";
+  | "no_open_downtime"
+  | "parts_stock"
+  | "cost_required"
+  | "order_final"
+  | "order_empty";
 
 export { type AdjustmentRow, loadBillingInput, toBillingInput, type BillingSources } from "./billing";
