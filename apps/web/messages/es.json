@@ -1306,7 +1306,7 @@
     "noReceipt": "Sin foto",
     "noReceiptLong": "Sin foto del comprobante.",
     "openReceipt": "Abrir comprobante (PDF)",
-    "badReceipt": "El comprobante debe ser una foto o un PDF de hasta 5 MB.",
+    "badReceipt": "El comprobante debe ser una foto o un PDF de hasta 3.5 MB.",
     "receiptFailed": "El gasto se guardó, pero no se pudo subir el comprobante. Vuelve a intentarlo desde el gasto.",
     "forRepair": "Servicio o reparación",
     "forOrder": "Pedido de repuestos",

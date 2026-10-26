@@ -90,7 +90,7 @@ After a schema change, regenerate types with `npm run db:types`.
 
 ### QR reporter
 
-Seeded PINs: Carlos 1470, Mario 2580. Each machine page has its QR code, a "open reporter" link and a label PDF. To scan a label with a phone, set `APP_URL` in `apps/web/.env.local` to an address the phone can reach (for example `http://192.168.1.10:3000`). Over plain http on a LAN the offline queue still works, but browsers only run the service worker on https or localhost, so the page won't open without signal there.
+Seeded PINs: Carlos 1470, Miguel 2580. Each machine page has its QR code, a "open reporter" link and a label PDF. To scan a label with a phone, set `APP_URL` in `apps/web/.env.local` to an address the phone can reach (for example `http://192.168.1.10:3000`). Over plain http on a LAN the offline queue still works, but browsers only run the service worker on https or localhost, so the page won't open without signal there.
 
 Test offline behaviour on a production build (`npm run build`, then the `web-prod` launch config on port 3100): the dev server's runtime doesn't hydrate without its hot-reload connection.
 
@@ -183,7 +183,7 @@ The build plan didn't settle these. Each one is easy to change.
 4. Live, `/api/cron/agents` runs every minute (WhatsApp messages whose run didn't finish, and finished review batches) and `/api/cron/reviews` hourly (draft billing runs to review). The demo runs both once a day; see [DEPLOY.md](DEPLOY.md).
 5. Set `ADMIN_EMAILS` to the emails that may open `/admin/ia` (AI cost per org and month, every org).
 
-Try it locally: the demo org runs every agent; Mario's number is `+50370008888` and El Roble's is `+50370000001`. POST a signed text message from either number to `/api/whatsapp` (as in Phase 6). With a key set, the agent answers within seconds; the reply shows in the dev server log (dry run) and the draft in Atención.
+Try it locally: the demo org runs every agent; Miguel's number is `+50370008888` and El Roble's is `+50370000001`. POST a signed text message from either number to `/api/whatsapp` (as in Phase 6). With a key set, the agent answers within seconds; the reply shows in the dev server log (dry run) and the draft in Atención.
 
 Before turning an agent on for a customer org, run its eval set with real anonymized messages added: `npm run eval -w @bitacora/agents` ([packages/agents/README.md](packages/agents/README.md)). The bar is 90 % of cases per agent.
 

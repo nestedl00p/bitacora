@@ -13,7 +13,8 @@ import { localInputToIso } from "@/lib/time";
 const SLACK_MS = 60_000;
 const SOURCES = ["company_account", "cash", "personal", "other"] as const;
 const RECEIPT_TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "application/pdf": "pdf" };
-const MAX_RECEIPT_BYTES = 5 * 1024 * 1024;
+// Photos are shrunk in the browser; a PDF goes as it is, under the 4 MB server action limit.
+const MAX_RECEIPT_BYTES = 3.5 * 1024 * 1024;
 
 function revalidate() {
   revalidatePath("/mantenimiento", "layout");

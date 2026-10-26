@@ -3,7 +3,7 @@
 --   owner@demo.test / staff@demo.test  → Alquileres Demo (Flota, every agent)
 --   owner@otra.test                    → Otra Empresa (Básico)
 -- Password for all three: demo-password-123
--- QR reporter PINs (Alquileres Demo): Carlos 1470, Mario 2580
+-- QR reporter PINs (Alquileres Demo): Carlos 1470, Miguel 2580
 
 -- ── Users ─────────────────────────────────────────────────────────────────────
 insert into auth.users (
@@ -18,7 +18,7 @@ select
   '', '', '', ''
 from (values
   ('a0000000-0000-4000-a000-000000000001'::uuid, 'owner@demo.test', 'Carlos (dueño)'),
-  ('a0000000-0000-4000-a000-000000000002'::uuid, 'staff@demo.test', 'Mario (taller)'),
+  ('a0000000-0000-4000-a000-000000000002'::uuid, 'staff@demo.test', 'Miguel (taller)'),
   ('b0000000-0000-4000-a000-000000000001'::uuid, 'owner@otra.test', 'Ana (dueña)')
 ) as u(id, email, name);
 
@@ -33,7 +33,7 @@ insert into public.orgs (id, name, plan_id) values
 
 insert into public.org_members (org_id, user_id, role, display_name) values
   ('a1000000-0000-4000-a000-000000000001', 'a0000000-0000-4000-a000-000000000001', 'owner', 'Carlos'),
-  ('a1000000-0000-4000-a000-000000000001', 'a0000000-0000-4000-a000-000000000002', 'staff', 'Mario'),
+  ('a1000000-0000-4000-a000-000000000001', 'a0000000-0000-4000-a000-000000000002', 'staff', 'Miguel'),
   ('b1000000-0000-4000-a000-000000000001', 'b0000000-0000-4000-a000-000000000001', 'owner', 'Ana');
 
 -- QR reporter PINs (hashes live in private.member_pins).
@@ -237,18 +237,18 @@ insert into public.notifications (org_id, channel, template, "to", payload, stat
   ('b1000000-0000-4000-a000-000000000001', 'whatsapp', 'payment_overdue', '+50370000099', '{}', 'cancelled', null, null);
 
 -- ── Agents (Phase 8) ──────────────────────────────────────────────────────────
--- Every agent on for the demo org. Mario's number sends field reports over WhatsApp; El Roble's
+-- Every agent on for the demo org. Miguel's number sends field reports over WhatsApp; El Roble's
 -- number asks the customer assistant. Agents only call Claude when ANTHROPIC_API_KEY is set.
 update public.orgs set agents_enabled = private.agent_names(), payment_plan_max_installments = 3, payment_plan_max_days = 60
 where id = 'a1000000-0000-4000-a000-000000000001';
 update public.org_members set phone_whatsapp = '+50370008888'
 where org_id = 'a1000000-0000-4000-a000-000000000001' and user_id = 'a0000000-0000-4000-a000-000000000002';
 
--- A field report Mario sent over WhatsApp, waiting for the owner, and an old copilot question
+-- A field report Miguel sent over WhatsApp, waiting for the owner, and an old copilot question
 -- in Otra Empresa (from before it moved to Básico), so every agent table has rows in both orgs.
 insert into public.agent_sessions (id, org_id, agent, channel, subject, status, input_tokens, output_tokens, cost_microusd, tool_calls, summary) values
   ('ac000000-0000-4000-a000-000000000001', 'a1000000-0000-4000-a000-000000000001', 'field_reporter', 'whatsapp', '+50370008888',
-   'done', 3100, 180, 400, 2, 'Mario: la Excavadora 4 no arranca desde las 7'),
+   'done', 3100, 180, 400, 2, 'Miguel: la Excavadora 4 no arranca desde las 7'),
   ('bc000000-0000-4000-a000-000000000001', 'b1000000-0000-4000-a000-000000000001', 'owner_copilot', 'dashboard', 'user:b0000000-0000-4000-a000-000000000001',
    'done', 5200, 240, 640, 1, '¿Cuánto me debe Urbanizadora Sur?');
 
@@ -273,7 +273,7 @@ insert into public.agent_drafts (org_id, agent, session_id, kind, status, summar
    'b0000000-0000-4000-a000-000000000001', '2026-09-20 18:05-06');
 
 -- ── Money sent and expenses ───────────────────────────────────────────────────
--- Carlos sends Mario money to buy parts and fuel; Mario accounts for most of it with receipts.
+-- Carlos sends Miguel money to buy parts and fuel; Miguel accounts for most of it with receipts.
 -- The water pump is paid by the company directly.
 insert into public.fund_transfers (org_id, sent_at, amount_cents, holder_user_id, holder_name, source, account, transaction_ref, notes, created_by) values
   ('a1000000-0000-4000-a000-000000000001', '2026-10-08 09:00-06', 30000, 'a0000000-0000-4000-a000-000000000002', null,

@@ -3,8 +3,8 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select * from no_plan();
 
--- Seed (supabase/seed.sql), org A: Carlos (owner a0…01) sent Mario (staff a0…02) $300 + $50;
--- Mario accounted for $104.50 + $136 + $15. The water pump order (af…03) was paid directly.
+-- Seed (supabase/seed.sql), org A: Carlos (owner a0…01) sent Miguel (staff a0…02) $300 + $50;
+-- Miguel accounted for $104.50 + $136 + $15. The water pump order (af…03) was paid directly.
 
 -- Rows a statement changed, run as the current role (RLS applies).
 create function pg_temp.affected(q text) returns bigint language plpgsql as $f$

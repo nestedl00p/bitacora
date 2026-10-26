@@ -7,7 +7,7 @@ import { enqueueWhatsAppAgent, runAgentJobs } from "../src/lib/agents/whatsapp";
 // Phase 8 acceptance through the real path, with the model scripted: a WhatsApp message
 // becomes a queued job, the agent's tools read the org and write only a pending draft, every
 // tool call is in the audit log, every model call is metered, the reply goes to the outbox,
-// and the owner applies the draft. (Seed: Mario +50370008888 is staff of org A; El Roble
+// and the owner applies the draft. (Seed: Miguel +50370008888 is staff of org A; El Roble
 // +50370000001 is a customer; org A runs every agent.)
 
 const TZ = "America/El_Salvador";

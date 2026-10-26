@@ -1,7 +1,8 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useActionState, useEffect, useRef, useState } from "react";
+import { type ChangeEvent, useActionState, useEffect, useRef, useState } from "react";
+import { shrinkPhoto } from "@/lib/qr/photo";
 import { Button, ErrorText, Field, Select, TextArea } from "./ui";
 
 type Action = (state: { error?: string; ok?: boolean }, form: FormData) => Promise<{ error?: string; ok?: boolean }>;
@@ -74,6 +75,21 @@ function SourceFields({ values }: { values?: { source?: string; account?: string
       <Field label={tc("optional", { label: t("transactionRef") })} name="transactionRef" maxLength={80} defaultValue={values?.transactionRef} />
     </div>
   );
+}
+
+/**
+ * Swaps a chosen receipt photo for a smaller JPEG before the form is sent: phone photos are
+ * often several MB and the upload limit is 4 MB. PDFs go as they are.
+ */
+async function shrinkReceipt(e: ChangeEvent<HTMLInputElement>) {
+  const input = e.currentTarget;
+  const file = input.files?.[0];
+  if (!file || !file.type.startsWith("image/")) return;
+  const small = await shrinkPhoto(file);
+  if (!small || small === file || typeof DataTransfer === "undefined") return;
+  const files = new DataTransfer();
+  files.items.add(new File([small], "comprobante.jpg", { type: "image/jpeg" }));
+  input.files = files.files;
 }
 
 function useResetOnSave(state: { ok?: boolean }, reset: boolean) {
@@ -208,6 +224,7 @@ export function ExpenseForm({
           type="file"
           name="receipt"
           accept="image/*,application/pdf"
+          onChange={(e) => void shrinkReceipt(e)}
           capture="environment"
           className="block w-full text-sm file:mr-3 file:min-h-11 file:rounded-xl file:border-2 file:border-border-strong/60 file:bg-surface file:px-4 file:font-semibold file:text-foreground"
         />

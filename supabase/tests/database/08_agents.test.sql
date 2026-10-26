@@ -8,7 +8,7 @@ select * from no_plan();
 --   org A a1…01 on Flota with every agent on; owner a0…01 (+50370009999), staff a0…02 (+50370008888)
 --   Excavadora 3 a5…01 rented to El Roble (+50370000001); Excavadora 4 a5…02 in the yard; Excavadora 1 a5…04 down
 --   org B b1…01 on Básico (no agents); Urbanizadora Sur (+50370000099)
---   pending downtime draft for Excavadora 4 sent by Mario
+--   pending downtime draft for Excavadora 4 sent by Miguel
 
 create temporary table ids (k text primary key, id uuid);
 grant all on ids to authenticated, service_role;
