@@ -9,6 +9,7 @@ import {
 } from "@bitacora/maintenance";
 import type { Database } from "@bitacora/db";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { timedAll } from "./timing";
 
 /** The signed-in client (RLS) on pages, the service-role client in the reminders job. */
 type Db = SupabaseClient<Database>;
@@ -56,7 +57,7 @@ export async function fetchAll<T>(page: (from: number, to: number) => PromiseLik
  */
 export async function loadDueInputs(db: Db, orgId: string, now: number, machineId?: string): Promise<DueInputs> {
   const since = new Date(now - AVG_LOOKBACK_DAYS * DAY_MS).toISOString();
-  const [schedules, services, readings] = await Promise.all([
+  const [schedules, services, readings] = await timedAll("due-inputs", [
     fetchAll((from, to) =>
       db
         .from("maintenance_schedules")
@@ -102,7 +103,7 @@ export async function loadDueInputs(db: Db, orgId: string, now: number, machineI
 
 /** Loads schedules, services and readings for an org and computes due status per machine. */
 export async function loadMachineDue(db: Db, orgId: string, tz: string, now: number): Promise<MachineDue[]> {
-  const [machines, inputs] = await Promise.all([
+  const [machines, inputs] = await timedAll("machine-due", [
     fetchAll((from, to) =>
       db
         .from("machines")
