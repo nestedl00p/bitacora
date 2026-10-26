@@ -198,6 +198,20 @@ export function Disclosure({
   );
 }
 
+/** Placeholder for a page whose data is still on its way: a title bar and a few rows. */
+export function PageSkeleton({ label, rows = 4 }: { label: string; rows?: number }) {
+  return (
+    <div role="status" aria-label={label} className="animate-pulse">
+      <div className="mb-5 h-8 w-1/2 rounded-lg bg-neutral-soft" />
+      <ul className="space-y-2">
+        {Array.from({ length: rows }, (_, i) => (
+          <li key={i} className="h-24 rounded-2xl border border-border bg-surface shadow-card" />
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 /** The brand mark: a tile with the first letter, next to the name. */
 export function Brand({ size = "md", tagline }: { size?: "sm" | "md" | "lg"; tagline?: string }) {
   const tile = size === "lg" ? "size-14 rounded-2xl text-3xl" : size === "md" ? "size-10 rounded-xl text-xl" : "size-8 rounded-lg text-base";

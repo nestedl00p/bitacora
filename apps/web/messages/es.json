@@ -46,7 +46,8 @@
     "saved": "Guardado.",
     "ownerOnly": "Solo el dueño de la cuenta puede cambiar esto.",
     "invalid": "Revisa los datos marcados.",
-    "confirmDelete": "¿Seguro? Esto no se puede deshacer."
+    "confirmDelete": "¿Seguro? Esto no se puede deshacer.",
+    "loading": "Cargando…"
   },
   "errors": {
     "machineOverlap": "La máquina {machine} ya está alquilada en otro contrato en esas fechas.",
