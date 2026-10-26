@@ -21,7 +21,7 @@ function schedule(policyId: string) {
     customers: [{ name: `Cliente ${run}`, phone_whatsapp: "+50370001111" }],
     machines: [
       { name: `Excavadora ${run}`, category: `Excavadoras ${run}` },
-      { name: `Retro ${run}` },
+      { name: `Miniexcavadora ${run}` },
     ],
     contracts: [
       {
@@ -30,7 +30,7 @@ function schedule(policyId: string) {
         start_at: "2026-01-05T00:00:00-06:00",
         end_at: "2026-01-10T00:00:00-06:00",
         status: "closed",
-        machines: [{ machine: `Retro ${run}`, on_rent_at: "2026-01-05T00:00:00-06:00", off_rent_at: "2026-01-10T00:00:00-06:00" }],
+        machines: [{ machine: `Miniexcavadora ${run}`, on_rent_at: "2026-01-05T00:00:00-06:00", off_rent_at: "2026-01-10T00:00:00-06:00" }],
       },
       {
         customer: `Cliente ${run}`,
@@ -113,7 +113,7 @@ describe("contracts through the API", () => {
     const staff = await signIn("staff@demo.test");
     const { data: machine } = await staff
       .from("machines")
-      .insert({ org_id: ORG_A, name: `Compactadora ${run}` })
+      .insert({ org_id: ORG_A, name: `Miniexcavadoras ${run}` })
       .select("id")
       .single();
     const { data: id, error } = await staff.rpc("create_contract", {

@@ -145,6 +145,7 @@ describe("offline QR readings → maintenance and draft bill", () => {
       schedule_id: due[0]!.scheduleId,
       performed_at: new Date().toISOString(),
       hour_meter: 1008,
+      cost_cents: 4500,
       notes: `Servicio ${run}`,
     });
     expect(serviceError).toBeNull();

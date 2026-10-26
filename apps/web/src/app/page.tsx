@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
+import { MAINTENANCE_ONLY } from "@/lib/modules";
 
 export default function Home() {
-  redirect("/flota");
+  redirect(MAINTENANCE_ONLY ? "/mantenimiento" : "/flota");
 }

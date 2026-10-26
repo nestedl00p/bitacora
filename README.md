@@ -34,6 +34,38 @@ supabase/tests        pgTAP tests
 
 To put the app online on Vercel and Supabase with the demo data, follow [DEPLOY.md](DEPLOY.md).
 
+## Maintenance-only release
+
+Set `APP_MODE=maintenance` (in `apps/web/.env.local`, or in Vercel's environment variables) to ship fleet, downtime, hour-meter readings and maintenance before contracts and billing are in use. The Contratos and Cobros tabs, the copilot, and the billing, WhatsApp, agents, policies and holidays sections of Ajustes are hidden, and their pages redirect to Mantenimiento. Atención lists only service due, readings to review, missing readings and open downtime, and downtime has no customer confirmation. Nothing in the database changes: unset it to turn everything back on. Screenshots are in [docs/screenshots/maintenance-only](docs/screenshots/maintenance-only).
+
+## Machine costs
+
+Every service and repair needs its cost: labor and anything else, typed in US$ (0 when there was none). Parts are added on top at their stock cost. Services recorded before costs were required show "Sin costo" and are listed in Atención until someone fills one in.
+
+- **Repairs** are recorded from the machine's page, next to services. A repair can name the stop it fixed and close it. Each repair shows how long it held: hours and days until that machine's next repair, or "sin fallas desde hace…" while it holds. The machine page also shows the average time between repairs.
+- **Parts** (Mantenimiento → Repuestos) are one shared stock. An order is pending until it's marked received; then its parts enter stock and the order can't change. An order can be for a machine (a repair waiting on a part). Using a part on a service or repair takes it out of stock at the average cost of everything received. Deleting the service or repair puts the part back. Pending orders past their date and parts below their minimum show in Atención.
+- **Fuel**: operators log fills from the QR page (liters and, optionally, the hour meter, with no price). The office logs fills from the machine's page and adds the cost; fills without a cost show in Atención. Liters per hour assume a full tank each time: a fill's liters divided by the hours since the previous fill that has an hour meter.
+- **Costos** (Mantenimiento → Costos, owners only): per machine and per year, income against expenses (services, repairs, parts used and fuel) and the margin, with a CSV export. Income is the issued bills' lines for that machine, counted by the end of the billed period, plus income entered by hand per machine and month for work that isn't billed in Bitácora. In maintenance-only mode there are no bills, so it's the income entered by hand. Bill lines that aren't for one machine (contract-wide charges and discounts) count in the total only.
+
+Screenshots are in [docs/screenshots/machine-costs](docs/screenshots/machine-costs).
+
+### Service ladder
+
+Each category starts with four levels: 250, 500, 1000 and 4000 h. A bigger service includes the smaller ones whose interval divides it: recording the 1000 h service also counts as the 500 h and the 250 h, and their counters restart from it. After the 4000 h service the whole cycle starts over. When several levels fall due at about the same hour (within the smaller one's warning window) they show as one, for example "Servicio 1000 h · incluye Servicio 500 h, Servicio 250 h", and the service form picks that one. Owners edit a category's levels in Flota → Categorías. A machine with a different cycle (another top level, or none) gets a ladder of its own from its page; turning it off goes back to the category's. A level with no service recorded yet counts from the machine's first hour-meter reading, so record each machine's last 500/1000/4000 h service once to set its counters right.
+
+Repairs also show how long the machine was stopped, and how much of that was waiting for parts: the time the machine's parts orders were pending during the stop (a stop reported as "waiting for parts" counts whole). Mantenimiento → Repuestos shows each supplier's average delivery time.
+
+## Payments
+
+Mantenimiento → Pagos records the money sent to whoever is in charge of buying, and what it paid for.
+
+- **Money sent** (owners): date, amount, who received it (a team member, or a name for someone outside the app), where it came from (company account, cash, personal money, other), the account and the transaction number.
+- **Expenses** (anyone; staff can correct only their own): amount, supplier, CCF number and the supplier's NIT/NRC, a photo or PDF of the receipt, and what it paid for: a service or repair, a parts order, a fuel fill, other expenses of a machine, or general expenses. It is paid either with money a person received or directly by the company (with the account and transaction number). Each repair, order and fill page lists its payments and links to record one; paying a fill that had no price gives it that price.
+- **Balances**: what each person received minus what they accounted for. Atención lists balances with no movement for 14 days, expenses without a CCF and money not sent from the company account (from the last 90 days).
+- The yearly cost report doesn't count a linked payment twice: the repair, parts and fuel costs already include it. Payments for a machine that aren't linked to anything count as its other expenses; general expenses count in the total only. Pagos has a CSV of the year's expenses, with CCF numbers, for the accountant.
+
+Screenshots are in [docs/screenshots/payments](docs/screenshots/payments).
+
 ## Local development
 
 Needs Node 24 and Docker Desktop running.
@@ -58,7 +90,7 @@ After a schema change, regenerate types with `npm run db:types`.
 
 ### QR reporter
 
-Seeded PINs: Carlos 1470, Mario 2580. Each machine page has its QR code, a "open reporter" link and a label PDF. To scan a label with a phone, set `APP_URL` in `apps/web/.env.local` to an address the phone can reach (for example `http://192.168.1.10:3000`). Over plain http on a LAN the offline queue still works, but browsers only run the service worker on https or localhost, so the page won't open without signal there.
+Seeded PINs: Carlos 1470, Miguel 2580. Each machine page has its QR code, a "open reporter" link and a label PDF. To scan a label with a phone, set `APP_URL` in `apps/web/.env.local` to an address the phone can reach (for example `http://192.168.1.10:3000`). Over plain http on a LAN the offline queue still works, but browsers only run the service worker on https or localhost, so the page won't open without signal there.
 
 Test offline behaviour on a production build (`npm run build`, then the `web-prod` launch config on port 3100): the dev server's runtime doesn't hydrate without its hot-reload connection.
 
@@ -151,7 +183,7 @@ The build plan didn't settle these. Each one is easy to change.
 4. Live, `/api/cron/agents` runs every minute (WhatsApp messages whose run didn't finish, and finished review batches) and `/api/cron/reviews` hourly (draft billing runs to review). The demo runs both once a day; see [DEPLOY.md](DEPLOY.md).
 5. Set `ADMIN_EMAILS` to the emails that may open `/admin/ia` (AI cost per org and month, every org).
 
-Try it locally: the demo org runs every agent; Mario's number is `+50370008888` and El Roble's is `+50370000001`. POST a signed text message from either number to `/api/whatsapp` (as in Phase 6). With a key set, the agent answers within seconds; the reply shows in the dev server log (dry run) and the draft in Atención.
+Try it locally: the demo org runs every agent; Miguel's number is `+50370008888` and El Roble's is `+50370000001`. POST a signed text message from either number to `/api/whatsapp` (as in Phase 6). With a key set, the agent answers within seconds; the reply shows in the dev server log (dry run) and the draft in Atención.
 
 Before turning an agent on for a customer org, run its eval set with real anonymized messages added: `npm run eval -w @bitacora/agents` ([packages/agents/README.md](packages/agents/README.md)). The bar is 90 % of cases per agent.
 

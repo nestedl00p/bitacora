@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { MaintenanceTabs } from "@/components/maintenance-tabs";
 import { Badge, PageTitle, RowLink, type Tone } from "@/components/ui";
 import { formatHours } from "@/lib/format";
 import { loadMachineDue } from "@/lib/maintenance-data";
@@ -21,6 +22,7 @@ export default async function MaintenancePage() {
   return (
     <>
       <PageTitle>{t("title")}</PageTitle>
+      <MaintenanceTabs current="machines" owner={m.role === "owner"} />
       {!machines.length && <p className="text-muted">{t("empty")}</p>}
       <ul className="space-y-2">
         {machines.map((machine) => {
@@ -34,6 +36,12 @@ export default async function MaintenancePage() {
                     <p className="text-sm text-muted">
                       {machine.hourMeter !== null ? t("current", { hours: formatHours(machine.hourMeter).replace(" h", "") }) : t("noMeter")}
                     </p>
+                    {due && (
+                      <p className="text-sm font-medium">
+                        {due.name}
+                        {due.includes.length > 0 && <span className="font-normal text-muted"> · {t("includes", { names: due.includes.join(", ") })}</span>}
+                      </p>
+                    )}
                     {due && (
                       <p className="text-sm">
                         {due.remaining <= 0 ? t("overdueBy", { hours: formatHours(-due.remaining).replace(" h", "") }) : t("remaining", { hours: formatHours(due.remaining).replace(" h", "") })}

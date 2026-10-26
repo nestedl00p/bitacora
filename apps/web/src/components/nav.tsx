@@ -13,14 +13,24 @@ const ITEMS = [
   { href: "/ajustes", key: "settings", icon: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM4 12h2m12 0h2M12 4v2m0 12v2M6.3 6.3l1.4 1.4m8.6 8.6 1.4 1.4m0-11.4-1.4 1.4m-8.6 8.6-1.4 1.4" },
 ] as const;
 
+/** Hidden in maintenance-only mode (see lib/modules). */
+const BILLING_KEYS: readonly string[] = ["contracts", "billing"];
+
 /** Bottom tab bar on phones, a row of tabs under the header on wider screens. */
-export function Nav({ badges = {} }: { badges?: Partial<Record<(typeof ITEMS)[number]["key"], number>> }) {
+export function Nav({
+  badges = {},
+  maintenanceOnly = false,
+}: {
+  badges?: Partial<Record<(typeof ITEMS)[number]["key"], number>>;
+  maintenanceOnly?: boolean;
+}) {
   const t = useTranslations("nav");
   const pathname = usePathname();
+  const items = maintenanceOnly ? ITEMS.filter((item) => !BILLING_KEYS.includes(item.key)) : ITEMS;
   return (
     <nav className="fixed inset-x-0 bottom-0 z-10 border-t-2 border-border bg-surface pb-[env(safe-area-inset-bottom)] md:static md:border-t-0 md:bg-transparent md:pb-0">
       <ul className="mx-auto flex max-w-3xl justify-around md:justify-start md:gap-1">
-        {ITEMS.map((item) => {
+        {items.map((item) => {
           const active = pathname.startsWith(item.href) || (item.href === "/contratos" && pathname.startsWith("/clientes"));
           const count = badges[item.key];
           return (

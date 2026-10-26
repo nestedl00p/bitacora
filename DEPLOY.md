@@ -13,7 +13,7 @@ You need Node 22 or newer, this repo cloned with `npm install` done, and an Anth
    ```bash
    npx supabase login
    npx supabase link --project-ref <project-ref>   # the id in the project's URL; asks for the database password
-   npx supabase db push                            # applies the 9 migrations in supabase/migrations
+   npx supabase db push                            # applies the migrations in supabase/migrations
    ```
 
 3. Make the demo data with a password only you know (12 characters or more, no single quotes):
@@ -22,7 +22,7 @@ You need Node 22 or newer, this repo cloned with `npm install` done, and an Anth
    DEMO_PASSWORD='<your demo password>' npm run demo:seed
    ```
 
-   This writes `demo-seed.sql` (gitignored). Open the project's **SQL Editor**, paste the whole file and click **Run**. Run it only once: a second run fails on duplicate rows. To start over, run `npx supabase db reset --linked` (it wipes the database and re-applies the migrations), then run the seed again.
+   This writes `demo-seed.sql` (gitignored). Open the project's **SQL Editor**, paste the whole file and click **Run**. Run it only once: a second run fails on duplicate rows. To start over, run `npx supabase db reset --linked --no-seed` (it wipes the database and re-applies the migrations; without `--no-seed` it would also load `supabase/seed.sql` and its public password), then run the seed again.
 
    Don't use `supabase/seed.sql` as it is: its password, `demo-password-123`, is published in this repo.
 
@@ -45,6 +45,7 @@ You need Node 22 or newer, this repo cloned with `npm install` done, and an Anth
    | `CRON_SECRET` | a random string, e.g. the output of `openssl rand -hex 32` |
    | `WHATSAPP_DRY_RUN` | `1` |
    | `ADMIN_EMAILS` | `owner@demo.test` (who can open `/admin/ia`) |
+   | `APP_MODE` | optional: `maintenance` shows only fleet, downtime, readings, maintenance, parts, payments and costs (no contracts, billing, WhatsApp or agents) |
 
 4. Click **Deploy**. When it finishes, note the address (`https://<name>.vercel.app`).
 5. In **Settings → Environment Variables**, add `APP_URL` = that address. It's printed on the QR labels. Then **Deployments → ⋯ → Redeploy** so it takes effect.
@@ -64,18 +65,34 @@ Log in at the Vercel address. The password is the one you chose:
 | Login | Who | What it shows |
 | --- | --- | --- |
 | `owner@demo.test` | Carlos, owner of Alquileres Demo (Flota plan, every agent on) | Everything |
-| `staff@demo.test` | Mario, staff | What a mechanic sees |
+| `staff@demo.test` | Miguel, staff | What a mechanic sees |
 | `owner@otra.test` | Ana, owner of Otra Empresa (Básico) | A second org that can't see the first |
 
 A quick run-through:
 
-1. **Flota**: open a machine and its label PDF, and scan the QR code with a phone. On the reporter page, report a downtime with Carlos's PIN **1470** (Mario's is **2580**). Back in **Paros**, the event is there, and the contract's draft bill changes.
-2. **Contratos**: open a contract and its draft bill. In **Ajustes → Políticas**, change a rule and watch the live preview.
-3. **Cobros**: save a draft run, ask for its AI review on the run's page, issue it, open the PDF summary and record a payment.
-4. **Copiloto**: ask something like "¿Qué máquinas han parado más este mes?".
-5. **Ajustes → Asistentes**: AI usage and cost so far. `/admin/ia` shows it across orgs.
+1. **Mantenimiento**: the four excavators and their next service (250/500/1000/4000 h). Open Excavadora 3: its repair with parts, how long the machine was stopped, fuel with liters per hour, and its costs this year. **Repuestos** has the stock and a late order; **Pagos** has Miguel's balance and the expenses with their CCF; **Costos** is the yearly report with its CSV.
+2. **Flota**: open a machine and its label PDF, and scan the QR code with a phone. On the reporter page, report a downtime with Carlos's PIN **1470** (Miguel's is **2580**). Back in **Paros**, the event is there, and the contract's draft bill changes.
+3. **Contratos**: open a contract and its draft bill. In **Ajustes → Políticas**, change a rule and watch the live preview.
+4. **Cobros**: save a draft run, ask for its AI review on the run's page, issue it, open the PDF summary and record a payment.
+5. **Copiloto**: ask something like "¿Qué máquinas han parado más este mes?".
+6. **Ajustes → Asistentes**: AI usage and cost so far. `/admin/ia` shows it across orgs.
+
+Steps 3–6 aren't there with `APP_MODE=maintenance`.
 
 The seeded data is dated October 2026.
+
+## Updating a demo that's already online
+
+New migrations and new demo data go up the same way. This wipes the demo database, including anything typed into it during earlier demos:
+
+```bash
+git pull
+npx supabase link --project-ref <project-ref>
+npx supabase db reset --linked --no-seed   # wipes the database and applies every migration again
+DEMO_PASSWORD='<your demo password>' npm run demo:seed
+```
+
+Then paste the new `demo-seed.sql` into the SQL Editor and run it once. Vercel redeploys on its own when the branch it builds from is pushed; otherwise **Deployments → ⋯ → Redeploy**.
 
 ## What the demo doesn't do
 

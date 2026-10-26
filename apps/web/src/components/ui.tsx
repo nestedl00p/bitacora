@@ -174,9 +174,21 @@ export function RowLink({ href, children }: { href: string; children: ReactNode 
 }
 
 /** A collapsed section (details/summary) with a big tap target and a chevron that turns when open. */
-export function Disclosure({ summary, children, className = "" }: { summary: ReactNode; children: ReactNode; className?: string }) {
+export function Disclosure({
+  summary,
+  children,
+  className = "",
+  open = false,
+  id,
+}: {
+  summary: ReactNode;
+  children: ReactNode;
+  className?: string;
+  open?: boolean;
+  id?: string;
+}) {
   return (
-    <details className={`group rounded-2xl border border-border bg-surface shadow-card ${className}`}>
+    <details id={id} open={open} className={`group rounded-2xl border border-border bg-surface shadow-card ${className}`}>
       <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 font-semibold hover:bg-surface-raised [&::-webkit-details-marker]:hidden">
         {summary}
         <Chevron className="size-5 text-muted transition-transform group-open:rotate-90" />

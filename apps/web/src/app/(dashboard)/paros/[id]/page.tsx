@@ -8,6 +8,7 @@ import { CONFIRMATION_TONE } from "@/components/downtime-row";
 import { MESSAGE_COLUMNS, MessageList, type MessageSummary } from "@/components/message-list";
 import { Badge, Card, Field, Notice, PageTitle, SectionTitle } from "@/components/ui";
 import { formatDateTime, formatDuration } from "@/lib/format";
+import { MAINTENANCE_ONLY } from "@/lib/modules";
 import { appOrigin } from "@/lib/origin";
 import { requestTime, requireMembership } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
@@ -70,7 +71,7 @@ export default async function DowntimePage({ params }: { params: Promise<{ id: s
         action={
           <>
             {!e.ended_at && <Badge tone="warn">{t("open")}</Badge>}
-            <Badge tone={CONFIRMATION_TONE[e.customer_status]}>{t(`customerStatus.${e.customer_status}`)}</Badge>
+            {!MAINTENANCE_ONLY && <Badge tone={CONFIRMATION_TONE[e.customer_status]}>{t(`customerStatus.${e.customer_status}`)}</Badge>}
           </>
         }
       >
@@ -90,7 +91,7 @@ export default async function DowntimePage({ params }: { params: Promise<{ id: s
                 {e.contracts.reference && ` · ${e.contracts.reference}`}
               </Link>
             ) : (
-              <span className="text-muted">{t("noContract")}</span>
+              !MAINTENANCE_ONLY && <span className="text-muted">{t("noContract")}</span>
             )}
           </p>
           <p className="text-muted">
@@ -150,10 +151,10 @@ export default async function DowntimePage({ params }: { params: Promise<{ id: s
         <section>
           <SectionTitle>{t("edit")}</SectionTitle>
           <Card className="space-y-3">
-            {e.customer_status !== "pending" && <Notice tone="info">{t("resetNote")}</Notice>}
+            {!MAINTENANCE_ONLY && e.customer_status !== "pending" && <Notice tone="info">{t("resetNote")}</Notice>}
             <DowntimeForm
               action={updateDowntime.bind(null, e.id)}
-              canConfirm={m.role === "owner"}
+              canConfirm={!MAINTENANCE_ONLY && m.role === "owner"}
               submitLabel={tc("save")}
               maxAt={nowInput}
               values={{
@@ -164,7 +165,7 @@ export default async function DowntimePage({ params }: { params: Promise<{ id: s
                 customerStatus: e.customer_status,
               }}
             />
-            {m.role !== "owner" && <p className="text-xs text-muted">{t("ownerOnlyConfirmation")}</p>}
+            {!MAINTENANCE_ONLY && m.role !== "owner" && <p className="text-xs text-muted">{t("ownerOnlyConfirmation")}</p>}
           </Card>
         </section>
 

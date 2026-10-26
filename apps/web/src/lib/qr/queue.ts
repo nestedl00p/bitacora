@@ -16,6 +16,8 @@ export interface QueuedReport {
   reason?: ReasonCode;
   readingKind?: ReadingKind;
   hourMeter?: number;
+  /** A fuel fill's liters. */
+  liters?: number;
   notes?: string;
   pin: string;
   photo?: Blob;
@@ -117,6 +119,7 @@ export async function sendReport(report: QueuedReport, fetchImpl: typeof fetch =
   if (report.reason) body.set("reason", report.reason);
   if (report.readingKind) body.set("reading_kind", report.readingKind);
   if (report.hourMeter !== undefined) body.set("hour_meter", String(report.hourMeter));
+  if (report.liters !== undefined) body.set("liters", String(report.liters));
   if (report.notes) body.set("notes", report.notes);
   if (report.photo) body.set("photo", report.photo, `foto.${report.photo.type.split("/")[1] ?? "jpg"}`);
 

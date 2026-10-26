@@ -1,7 +1,14 @@
-import type { NextRequest } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
+import { isHiddenPath, MAINTENANCE_ONLY } from "@/lib/modules";
 import { updateSession } from "@/lib/supabase/proxy";
 
 export function proxy(request: NextRequest) {
+  if (MAINTENANCE_ONLY && isHiddenPath(request.nextUrl.pathname)) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/mantenimiento";
+    url.search = "";
+    return NextResponse.redirect(url);
+  }
   return updateSession(request);
 }
 

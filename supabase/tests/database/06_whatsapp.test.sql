@@ -6,7 +6,7 @@ select * from no_plan();
 
 -- Seed ids (supabase/seed.sql)
 --   org A a1…01 sends WhatsApp; owner a0…01 (+50370009999), staff a0…02
---   Retro 3 a5…01 on contract a7…01 for Constructora El Roble (+50370000001); Retro 5 a5…02 not on rent
+--   Excavadora 3 a5…01 on contract a7…01 for Constructora El Roble (+50370000001); Excavadora 4 a5…02 not on rent
 --   org B b1…01 does not send WhatsApp; Excavadora A b5…01 on contract b7…01
 
 create temporary table ids (k text primary key, id uuid);
@@ -26,7 +26,7 @@ with x as (
 select results_eq(
   $$ select template, "to", status::text, payload ->> 'machine', payload ->> 'customer', (payload ->> 'started_at')::timestamptz = now() - interval '3 hours'
      from public.notifications where related_id = pg_temp.id('ev1') $$,
-  $$ values ('downtime_opened', '+50370000001', 'queued', 'Retro 3', 'Constructora El Roble', true) $$,
+  $$ values ('downtime_opened', '+50370000001', 'queued', 'Excavadora 3', 'Constructora El Roble', true) $$,
   'opening downtime on a rented machine queues a prompt to the customer, with the facts asked about'
 );
 

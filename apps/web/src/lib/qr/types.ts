@@ -7,7 +7,7 @@ export type ReasonCode = (typeof REASON_CODES)[number];
 export const READING_KINDS = ["shift_start", "shift_end", "manual", "meter_reset"] as const;
 export type ReadingKind = (typeof READING_KINDS)[number];
 
-export type ReportKind = "down" | "up" | "reading";
+export type ReportKind = "down" | "up" | "reading" | "fuel";
 
 /** What public.qr_machine returns: what the QR page shows. */
 export interface MachineView {
@@ -25,8 +25,9 @@ export interface MachineView {
 /**
  * opened / closed: applied. already_open / not_open: the machine was already in that state.
  * stale: something newer is already recorded for the machine, so the report changed nothing.
+ * recorded: a reading was saved. fueled: a fuel fill was saved.
  */
-export type ReportResult = "opened" | "closed" | "already_open" | "not_open" | "stale" | "recorded";
+export type ReportResult = "opened" | "closed" | "already_open" | "not_open" | "stale" | "recorded" | "fueled";
 
 /** Errors that need the person to do something; retrying the same report won't help. */
 export const FINAL_ERRORS = ["not_found", "bad_pin", "invalid", "retired", "too_old"] as const;

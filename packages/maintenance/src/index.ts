@@ -4,6 +4,8 @@ export {
   averageDailyHours,
   serviceDue,
   dueForMachine,
+  groupDues,
+  covers,
   meterOffset,
   AVG_LOOKBACK_DAYS,
   type Schedule,
@@ -14,3 +16,21 @@ export {
 } from "./due";
 export { missingShift, type MissingShift, type LastReading } from "./missing";
 export { localDate, localHour } from "./time";
+export {
+  repairDurability,
+  meanBetweenRepairs,
+  fuelRates,
+  averageFuelRate,
+  yearSummary,
+  repairDowntime,
+  supplierLeadTimes,
+  type RepairStop,
+  type OrderSpan,
+  type RepairDowntime,
+  type RepairPoint,
+  type RepairDurability,
+  type FuelFill,
+  type CostInputs,
+  type MachineYear,
+  type YearSummary,
+} from "./costs";

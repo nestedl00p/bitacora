@@ -5,12 +5,12 @@ select * from no_plan();
 
 -- Seed ids (supabase/seed.sql)
 --   org A a1…01: owner a0…01 (PIN 1470), staff a0…02 (PIN 2580)
---   Retro 3 a5…01 on contract a7…01 since 2026-10-05; Retro 5 a5…02 available; Retro 1 a5…04 down (open event)
+--   Excavadora 3 a5…01 on contract a7…01 since 2026-10-05; Excavadora 4 a5…02 available; Excavadora 1 a5…04 down (open event)
 
 create temporary table ids (k text primary key, id uuid, t text);
 grant all on ids to authenticated, service_role;
-insert into ids (k, t) select 'retro3', qr_token from public.machines where id = 'a5000000-0000-4000-a000-000000000001';
-insert into ids (k, t) select 'retro5', qr_token from public.machines where id = 'a5000000-0000-4000-a000-000000000002';
+insert into ids (k, t) select 'exc3', qr_token from public.machines where id = 'a5000000-0000-4000-a000-000000000001';
+insert into ids (k, t) select 'exc4', qr_token from public.machines where id = 'a5000000-0000-4000-a000-000000000002';
 insert into ids (k, t) select 'otra', qr_token from public.machines where id = 'b5000000-0000-4000-a000-000000000001';
 create function pg_temp.tok(k text) returns text language sql as $$ select t from ids where ids.k = tok.k $$;
 
@@ -61,14 +61,14 @@ set local role service_role;
 set local request.jwt.claims to '{"role":"service_role"}';
 
 select results_eq(
-  $$ select public.qr_machine(pg_temp.tok('retro3')) ->> 'name', public.qr_machine(pg_temp.tok('retro3')) ->> 'customer' $$,
-  $$ values ('Retro 3', 'Constructora El Roble') $$,
+  $$ select public.qr_machine(pg_temp.tok('exc3')) ->> 'name', public.qr_machine(pg_temp.tok('exc3')) ->> 'customer' $$,
+  $$ values ('Excavadora 3', 'Constructora El Roble') $$,
   'the QR page shows the machine and who has it'
 );
 select is(public.qr_machine('no-such-token'), null, 'an unknown token shows nothing');
 
 select is(
-  public.qr_report(pg_temp.tok('retro5'), '8264', '10.0.0.1',
+  public.qr_report(pg_temp.tok('exc4'), '8264', '10.0.0.1',
     jsonb_build_object('id', gen_random_uuid(), 'kind', 'down', 'at', now(), 'reason', 'repair')) ->> 'error',
   'bad_pin', 'another org''s PIN does not work on org A machines'
 );
@@ -77,7 +77,7 @@ select is(
 insert into ids (k, id) values ('r1', gen_random_uuid());
 select results_eq(
   $$ select r ->> 'ok', r ->> 'result', (r ->> 'started_at')::timestamptz = now() - interval '2 hours'
-     from public.qr_report(pg_temp.tok('retro3'), '3691', '10.0.0.1',
+     from public.qr_report(pg_temp.tok('exc3'), '3691', '10.0.0.1',
        jsonb_build_object('id', (select id from ids where k = 'r1'), 'kind', 'down',
                           'at', now() - interval '2 hours', 'reason', 'parts', 'notes', 'Sin bomba')) r $$,
   $$ values ('true', 'opened', true) $$,
@@ -97,25 +97,25 @@ select is(
 );
 
 select is(
-  public.qr_report(pg_temp.tok('retro3'), '3691', '10.0.0.1',
+  public.qr_report(pg_temp.tok('exc3'), '3691', '10.0.0.1',
     jsonb_build_object('id', (select id from ids where k = 'r1'), 'kind', 'down', 'at', now(), 'reason', 'parts')) ->> 'duplicate',
   'true', 'resending the same report is answered, not applied twice'
 );
 select is((select count(*) from public.downtime_events where machine_id = 'a5000000-0000-4000-a000-000000000001' and ended_at is null),
           1::bigint, 'still one open event');
 select is(
-  public.qr_report(pg_temp.tok('retro3'), '1470', '10.0.0.1',
+  public.qr_report(pg_temp.tok('exc3'), '1470', '10.0.0.1',
     jsonb_build_object('id', gen_random_uuid(), 'kind', 'down', 'at', now(), 'reason', 'repair')) ->> 'result',
   'already_open', 'a second down report finds the open event'
 );
 select is(
-  public.qr_report(pg_temp.tok('retro3'), '1470', '10.0.0.1',
+  public.qr_report(pg_temp.tok('exc3'), '1470', '10.0.0.1',
     jsonb_build_object('id', gen_random_uuid(), 'kind', 'up', 'at', now() - interval '3 hours')) ->> 'result',
   'stale', 'an up report from before the event started changes nothing'
 );
 select results_eq(
   $$ select r ->> 'result', (r ->> 'ended_at')::timestamptz = now(), r ->> 'adjusted'
-     from public.qr_report(pg_temp.tok('retro3'), '1470', '10.0.0.1',
+     from public.qr_report(pg_temp.tok('exc3'), '1470', '10.0.0.1',
        jsonb_build_object('id', gen_random_uuid(), 'kind', 'up', 'at', now() + interval '1 hour')) r $$,
   $$ values ('closed', true, 'true') $$,
   'an up report closes the event; a device clock ahead of the server is pulled back to now'
@@ -129,22 +129,22 @@ select results_eq(
 select is((select status::text from public.machines where id = 'a5000000-0000-4000-a000-000000000001'), 'rented',
           'the machine is back on rent');
 select is(
-  public.qr_report(pg_temp.tok('retro3'), '1470', '10.0.0.1',
+  public.qr_report(pg_temp.tok('exc3'), '1470', '10.0.0.1',
     jsonb_build_object('id', gen_random_uuid(), 'kind', 'down', 'at', now() - interval '1 hour', 'reason', 'repair')) ->> 'result',
   'stale', 'a queued down report older than the last recorded event changes nothing'
 );
 select is(
-  public.qr_report(pg_temp.tok('retro3'), '1470', '10.0.0.1',
+  public.qr_report(pg_temp.tok('exc3'), '1470', '10.0.0.1',
     jsonb_build_object('id', gen_random_uuid(), 'kind', 'up', 'at', now())) ->> 'result',
   'not_open', 'an up report with nothing open changes nothing'
 );
 select is(
-  public.qr_report(pg_temp.tok('retro5'), '1470', '10.0.0.1',
+  public.qr_report(pg_temp.tok('exc4'), '1470', '10.0.0.1',
     jsonb_build_object('id', gen_random_uuid(), 'kind', 'down', 'at', now() - interval '8 days', 'reason', 'repair')) ->> 'error',
   'too_old', 'reports older than a week are refused'
 );
 select is(
-  public.qr_report(pg_temp.tok('retro5'), '1470', '10.0.0.1',
+  public.qr_report(pg_temp.tok('exc4'), '1470', '10.0.0.1',
     jsonb_build_object('id', gen_random_uuid(), 'kind', 'down', 'at', now(), 'reason', 'aliens')) ->> 'error',
   'invalid', 'unknown reason codes are refused'
 );
@@ -158,10 +158,10 @@ select is((select photo_path from public.downtime_events where started_at = now(
           'a1000000-0000-4000-a000-000000000001/x/y.jpg', 'the photo is on the event');
 
 -- Rate limiting: five wrong PINs lock the token for 15 minutes, even for the right PIN.
-select public.qr_report(pg_temp.tok('retro5'), '0000', '10.0.0.2', jsonb_build_object('id', gen_random_uuid(), 'kind', 'up', 'at', now()))
+select public.qr_report(pg_temp.tok('exc4'), '0000', '10.0.0.2', jsonb_build_object('id', gen_random_uuid(), 'kind', 'up', 'at', now()))
 from generate_series(1, 5);
 select is(
-  public.qr_report(pg_temp.tok('retro5'), '1470', '10.0.0.3',
+  public.qr_report(pg_temp.tok('exc4'), '1470', '10.0.0.3',
     jsonb_build_object('id', gen_random_uuid(), 'kind', 'down', 'at', now(), 'reason', 'repair')) ->> 'error',
   'rate_limited', 'a token with five failed PINs is locked'
 );
@@ -214,7 +214,7 @@ update public.downtime_events set ended_at = '2031-01-10 15:00-06' where started
 select is((select customer_status::text from public.downtime_events where started_at = '2031-01-10 08:00-06'), 'pending',
           'changing the times of a confirmed event asks for confirmation again');
 
-select isnt(public.regenerate_qr_token('a5000000-0000-4000-a000-000000000002'), pg_temp.tok('retro5'),
+select isnt(public.regenerate_qr_token('a5000000-0000-4000-a000-000000000002'), pg_temp.tok('exc4'),
             'the owner can issue a new QR code');
 set local request.jwt.claims to '{"sub":"a0000000-0000-4000-a000-000000000002","role":"authenticated"}';
 select throws_ok($$ select public.regenerate_qr_token('a5000000-0000-4000-a000-000000000002') $$, '42501', null,

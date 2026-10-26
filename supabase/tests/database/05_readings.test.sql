@@ -4,14 +4,14 @@ create extension if not exists pgtap with schema extensions;
 select * from no_plan();
 
 -- Seed ids (supabase/seed.sql)
---   Retro 3 a5…01: readings 4210 → 4262.5, last service 4020 h (category 250 h → due at 4270)
---   Retro 5 a5…02: 2100 then 2095 (flagged decreased)
+--   Excavadora 3 a5…01: readings 4210 → 4262.5, last service 4020 h (category 250 h → due at 4270)
+--   Excavadora 4 a5…02: 2100 then 2095 (flagged decreased)
 --   Excavadora A b5…01: 900 h, last service 700 h
 
 create temporary table ids (k text primary key, id uuid, t text);
 grant all on ids to authenticated, service_role;
-insert into ids (k, t) select 'retro3', qr_token from public.machines where id = 'a5000000-0000-4000-a000-000000000001';
-insert into ids (k, t) select 'retro5', qr_token from public.machines where id = 'a5000000-0000-4000-a000-000000000002';
+insert into ids (k, t) select 'exc3', qr_token from public.machines where id = 'a5000000-0000-4000-a000-000000000001';
+insert into ids (k, t) select 'exc4', qr_token from public.machines where id = 'a5000000-0000-4000-a000-000000000002';
 create function pg_temp.tok(k text) returns text language sql as $$ select t from ids where ids.k = tok.k $$;
 
 -- ── Seeded flags and schedules ────────────────────────────────────────────────
@@ -21,8 +21,8 @@ select is(
   '{decreased}', 'a meter that went backwards is flagged, not rejected'
 );
 select is(
-  (select count(*) from public.maintenance_schedules where category_id = 'a4000000-0000-4000-a000-000000000001'),
-  1::bigint, 'each category is seeded with a 250 h schedule'
+  (select array_agg(interval_hours::integer order by interval_hours) from public.maintenance_schedules where category_id = 'a4000000-0000-4000-a000-000000000001'),
+  '{250,500,1000,4000}'::integer[], 'each category is seeded with the 250/500/1000/4000 h ladder'
 );
 
 -- ── Dashboard write ───────────────────────────────────────────────────────────
@@ -43,10 +43,10 @@ select results_eq(
 );
 
 select lives_ok(
-  $$ insert into public.maintenance_events (org_id, machine_id, schedule_id, performed_at, hour_meter)
+  $$ insert into public.maintenance_events (org_id, machine_id, schedule_id, performed_at, hour_meter, cost_cents)
      values ('a1000000-0000-4000-a000-000000000001', 'a5000000-0000-4000-a000-000000000001',
-             (select id from public.maintenance_schedules where category_id = 'a4000000-0000-4000-a000-000000000001'),
-             '2031-01-10 09:00-06', 4300) $$,
+             (select id from public.maintenance_schedules where category_id = 'a4000000-0000-4000-a000-000000000001' and interval_hours = 250),
+             '2031-01-10 09:00-06', 4300, 5000) $$,
   'staff can record a service'
 );
 
@@ -71,7 +71,7 @@ select lives_ok(
 set local request.jwt.claims to '{"sub":"b0000000-0000-4000-a000-000000000001","role":"authenticated"}';
 select is(
   (select count(*) from public.maintenance_schedules),
-  1::bigint, 'org B only sees its own schedules'
+  4::bigint, 'org B only sees its own schedules (its category''s ladder)'
 );
 select throws_ok(
   $$ insert into public.usage_readings (org_id, machine_id, kind, read_at, hour_meter)
@@ -88,7 +88,7 @@ insert into ids (k, id) values ('r-start', gen_random_uuid()), ('r-end', gen_ran
 select results_eq(
   $$ select r ->> 'ok', r ->> 'result', (r ->> 'hour_meter')::numeric, r ->> 'reading_kind',
             (r ->> 'read_at')::timestamptz = now() - interval '2 hours'
-     from public.qr_report(pg_temp.tok('retro3'), '2580', '10.0.0.4',
+     from public.qr_report(pg_temp.tok('exc3'), '2580', '10.0.0.4',
        jsonb_build_object('id', (select id from ids where k = 'r-start'), 'kind', 'reading',
                           'reading_kind', 'shift_start', 'hour_meter', 4305.5,
                           'at', now() - interval '2 hours')) r $$,
@@ -104,7 +104,7 @@ select results_eq(
   'the reading records who, when it arrived, and the contract'
 );
 select is(
-  public.qr_report(pg_temp.tok('retro3'), '2580', '10.0.0.4',
+  public.qr_report(pg_temp.tok('exc3'), '2580', '10.0.0.4',
     jsonb_build_object('id', (select id from ids where k = 'r-start'), 'kind', 'reading',
                        'reading_kind', 'shift_start', 'hour_meter', 4305.5, 'at', now())) ->> 'duplicate',
   'true', 'resending the same reading is answered, not applied twice'
@@ -122,7 +122,7 @@ select is(
 );
 
 select is(
-  public.qr_report(pg_temp.tok('retro5'), '2580', '10.0.0.4',
+  public.qr_report(pg_temp.tok('exc4'), '2580', '10.0.0.4',
     jsonb_build_object('id', gen_random_uuid(), 'kind', 'reading', 'reading_kind', 'shift_end',
                        'hour_meter', 100, 'at', now())) ->> 'result',
   'recorded', 'a reading that goes backwards is still saved'
@@ -134,11 +134,11 @@ select ok(
 );
 
 select is(
-  public.qr_machine(pg_temp.tok('retro3')) -> 'last_reading' ->> 'hour_meter',
+  public.qr_machine(pg_temp.tok('exc3')) -> 'last_reading' ->> 'hour_meter',
   '4305.5', 'the QR page shows the last hour meter'
 );
 select is(
-  public.qr_report(pg_temp.tok('retro5'), '2580', '10.0.0.4',
+  public.qr_report(pg_temp.tok('exc4'), '2580', '10.0.0.4',
     jsonb_build_object('id', gen_random_uuid(), 'kind', 'reading', 'at', now())) ->> 'error',
   'invalid', 'a reading without a meter value is refused'
 );
@@ -190,7 +190,7 @@ insert into ids (k, id) select 'services', null;
 update ids set t = (select count(*)::text from public.maintenance_events) where k = 'services';
 select throws_ok(
   $$ select public.record_service('a1000000-0000-4000-a000-000000000001', 'a5000000-0000-4000-a000-000000000001',
-       (select id from public.maintenance_schedules where name = 'Servicio 500 h'), '2031-03-01 09:00-06', 4400,
+       (select id from public.maintenance_schedules where name = 'Servicio 500 h' and machine_id = 'a5000000-0000-4000-a000-000000000001'), '2031-03-01 09:00-06', 4400,
        null, null, '2031-03-01 11:00-06', '2031-03-01 13:00-06') $$,
   null, null, 'a service whose downtime overlaps another stop is refused'
 );
@@ -200,13 +200,13 @@ select is(
 );
 select throws_ok(
   $$ select public.record_service('a1000000-0000-4000-a000-000000000001', 'a5000000-0000-4000-a000-000000000001',
-       (select id from public.maintenance_schedules where name = 'Servicio 500 h'), '2031-03-02 09:00-06', 4400,
+       (select id from public.maintenance_schedules where name = 'Servicio 500 h' and machine_id = 'a5000000-0000-4000-a000-000000000001'), '2031-03-02 09:00-06', 4400,
        null, null, '2031-03-02 11:00-06', '2031-03-02 11:00-06') $$,
   '23514', null, 'a downtime that ends when it starts is refused'
 );
 select lives_ok(
   $$ select public.record_service('a1000000-0000-4000-a000-000000000001', 'a5000000-0000-4000-a000-000000000001',
-       (select id from public.maintenance_schedules where name = 'Servicio 500 h'), '2031-03-03 09:00-06', 4400.04,
+       (select id from public.maintenance_schedules where name = 'Servicio 500 h' and machine_id = 'a5000000-0000-4000-a000-000000000001'), '2031-03-03 09:00-06', 4400.04,
        'Cambio de aceite', 12000, '2031-03-03 08:00-06', '2031-03-03 11:00-06') $$,
   'a service with its downtime is recorded'
 );
@@ -220,7 +220,7 @@ select results_eq(
 );
 
 select lives_ok(
-  $$ delete from public.maintenance_schedules where name = 'Servicio 500 h' $$,
+  $$ delete from public.maintenance_schedules where name = 'Servicio 500 h' and machine_id = 'a5000000-0000-4000-a000-000000000001' $$,
   'a schedule with recorded services can be deleted'
 );
 select is(
