@@ -96,7 +96,7 @@
     "edit": "Editar máquina",
     "categories": "Categorías",
     "name": "Nombre",
-    "nameHint": "Como la llama el personal, por ejemplo «Retro 3». Sale en la etiqueta QR.",
+    "nameHint": "Como la llama el personal, por ejemplo «Excavadora 3». Sale en la etiqueta QR.",
     "serial": "Serie",
     "category": "Categoría",
     "noCategory": "Sin categoría",
@@ -997,7 +997,7 @@
     },
     "descriptions": {
       "policy_setup": "Describes cómo cobras y propone la política, con vista previa. Tú la guardas en el editor.",
-      "field_reporter": "Tu personal escribe al WhatsApp de la empresa (\"la retro 3 no arranca desde las 7\", una foto del tablero) y queda un paro o lectura pendiente para que lo apliques.",
+      "field_reporter": "Tu personal escribe al WhatsApp de la empresa (\"la excavadora 3 no arranca desde las 7\", una foto del tablero) y queda un paro o lectura pendiente para que lo apliques.",
       "customer_assistant": "Tus clientes preguntan por WhatsApp cuánto deben, qué incluye un cobro o cuándo termina su alquiler. Lo que no puede responder te lo pasa.",
       "excel_import": "Sugiere qué columna es cada dato al importar tu hoja de alquileres, y marca filas raras.",
       "billing_reviewer": "Revisa cada borrador de cobro antes de emitirlo y anota lo que merece una segunda mirada.",
