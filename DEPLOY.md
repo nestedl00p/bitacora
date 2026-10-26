@@ -22,7 +22,7 @@ You need Node 22 or newer, this repo cloned with `npm install` done, and an Anth
    DEMO_PASSWORD='<your demo password>' npm run demo:seed
    ```
 
-   This writes `demo-seed.sql` (gitignored). Open the project's **SQL Editor**, paste the whole file and click **Run**. Run it only once: a second run fails on duplicate rows. To start over, run `npx supabase db reset --linked` (it wipes the database and re-applies the migrations), then run the seed again.
+   This writes `demo-seed.sql` (gitignored). Open the project's **SQL Editor**, paste the whole file and click **Run**. Run it only once: a second run fails on duplicate rows. To start over, run `npx supabase db reset --linked --no-seed` (it wipes the database and re-applies the migrations; without `--no-seed` it would also load `supabase/seed.sql` and its public password), then run the seed again.
 
    Don't use `supabase/seed.sql` as it is: its password, `demo-password-123`, is published in this repo.
 
@@ -88,7 +88,7 @@ New migrations and new demo data go up the same way. This wipes the demo databas
 ```bash
 git pull
 npx supabase link --project-ref <project-ref>
-npx supabase db reset --linked          # wipes the database and applies every migration again
+npx supabase db reset --linked --no-seed   # wipes the database and applies every migration again
 DEMO_PASSWORD='<your demo password>' npm run demo:seed
 ```
 
