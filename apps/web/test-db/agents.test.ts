@@ -37,20 +37,20 @@ async function receive(from: string, text: string) {
 
 describe("WhatsApp field report", () => {
   it("lands as a pending draft the owner applies, with every call audited and metered", async () => {
-    const { id, job } = await receive("+50370008888", `la retro 3 no arranca desde hace una hora (${run})`);
+    const { id, job } = await receive("+50370008888", `la excavadora 3 no arranca desde hace una hora (${run})`);
     // Meta retrying the webhook doesn't queue the message twice.
     expect(await enqueueWhatsAppAgent(db, { id, from: "+50370008888", text: "otra vez", payload: null, media: null })).toBeNull();
     const startedLocal = isoToLocal(new Date(Date.now() - 3_600_000), TZ);
     const { client, calls } = scriptedClient([
       { content: [toolUse("list_machines", {})] },
       { content: [toolUse("report_downtime", { machine_id: RETRO_3, started_at: startedLocal, ended_at: null, reason_code: "repair", notes: `No arranca ${run}` })] },
-      { content: [textBlock("Anotado: Retro 3 detenida por reparación. El dueño lo revisa.")] },
+      { content: [textBlock("Anotado: Excavadora 3 detenida por reparación. El dueño lo revisa.")] },
     ]);
     expect(await runAgentJobs(db, { ids: [job], client })).toEqual({ done: 1, retried: 0, failed: 0 });
 
     // The model saw the fleet through the tool, scoped to the org.
     const fleet = JSON.parse(((calls[1]!.messages.at(-1)!.content as { content: string }[])[0]!).content) as { name: string }[];
-    expect(fleet.map((m) => m.name)).toContain("Retro 3");
+    expect(fleet.map((m) => m.name)).toContain("Excavadora 3");
     expect(fleet.map((m) => m.name)).not.toContain("Excavadora A");
 
     const { data: j } = await db.from("agent_jobs").select("status, session_id").eq("id", job).single();
@@ -76,7 +76,7 @@ describe("WhatsApp field report", () => {
     cleanup.push(() => db.from("agent_usage").delete().eq("session_id", session));
 
     const { data: reply } = await db.from("notifications").select("template, to, payload, status").eq("related_id", session).single();
-    expect(reply).toMatchObject({ template: "agent_reply", to: "+50370008888", status: "queued", payload: { body: "Anotado: Retro 3 detenida por reparación. El dueño lo revisa." } });
+    expect(reply).toMatchObject({ template: "agent_reply", to: "+50370008888", status: "queued", payload: { body: "Anotado: Excavadora 3 detenida por reparación. El dueño lo revisa." } });
     cleanup.push(() => db.from("notifications").delete().eq("related_id", session));
 
     // Nothing real exists until the owner applies it.
@@ -98,9 +98,9 @@ describe("WhatsApp field report", () => {
 
 describe("WhatsApp customer question", () => {
   it("answers from the customer's own account and hands off what it can't answer", async () => {
-    const { job } = await receive("+50370000001", `¿cuánto debo? y quiero extender la retro (${run})`);
+    const { job } = await receive("+50370000001", `¿cuánto debo? y quiero extender la excavadora (${run})`);
     const { client, calls } = scriptedClient([
-      { content: [toolUse("get_account", {}), toolUse("handoff_to_owner", { question: `Quiere extender la retro ${run}`, reason: "extension" })] },
+      { content: [toolUse("get_account", {}), toolUse("handoff_to_owner", { question: `Quiere extender la excavadora ${run}`, reason: "extension" })] },
       { content: [textBlock("Su saldo es de $415.30. Le paso su solicitud al dueño.")] },
     ]);
     expect(await runAgentJobs(db, { ids: [job], client })).toMatchObject({ done: 1 });
@@ -111,7 +111,7 @@ describe("WhatsApp customer question", () => {
 
     // The account tool only saw El Roble's contracts.
     const account = JSON.parse(((calls[1]!.messages.at(-1)!.content as { content: string }[])[0]!).content) as { contracts: { machines: { name: string }[] }[] };
-    expect(account.contracts.flatMap((c) => c.machines.map((m) => m.name))).not.toContain("Compactadora 1");
+    expect(account.contracts.flatMap((c) => c.machines.map((m) => m.name))).not.toContain("Excavadora 2");
 
     const { data: handoff } = await db.from("agent_drafts").select("id, kind, status, related_id, payload").eq("session_id", session).single();
     expect(handoff).toMatchObject({ kind: "handoff", status: "pending", related_id: "a6000000-0000-4000-a000-000000000001", payload: { reason: "extension", phone: "+50370000001" } });

@@ -4,14 +4,14 @@ create extension if not exists pgtap with schema extensions;
 select * from no_plan();
 
 -- Seed ids (supabase/seed.sql)
---   Retro 3 a5…01: readings 4210 → 4262.5, last service 4020 h (category 250 h → due at 4270)
---   Retro 5 a5…02: 2100 then 2095 (flagged decreased)
+--   Excavadora 3 a5…01: readings 4210 → 4262.5, last service 4020 h (category 250 h → due at 4270)
+--   Excavadora 4 a5…02: 2100 then 2095 (flagged decreased)
 --   Excavadora A b5…01: 900 h, last service 700 h
 
 create temporary table ids (k text primary key, id uuid, t text);
 grant all on ids to authenticated, service_role;
-insert into ids (k, t) select 'retro3', qr_token from public.machines where id = 'a5000000-0000-4000-a000-000000000001';
-insert into ids (k, t) select 'retro5', qr_token from public.machines where id = 'a5000000-0000-4000-a000-000000000002';
+insert into ids (k, t) select 'exc3', qr_token from public.machines where id = 'a5000000-0000-4000-a000-000000000001';
+insert into ids (k, t) select 'exc4', qr_token from public.machines where id = 'a5000000-0000-4000-a000-000000000002';
 create function pg_temp.tok(k text) returns text language sql as $$ select t from ids where ids.k = tok.k $$;
 
 -- ── Seeded flags and schedules ────────────────────────────────────────────────
@@ -88,7 +88,7 @@ insert into ids (k, id) values ('r-start', gen_random_uuid()), ('r-end', gen_ran
 select results_eq(
   $$ select r ->> 'ok', r ->> 'result', (r ->> 'hour_meter')::numeric, r ->> 'reading_kind',
             (r ->> 'read_at')::timestamptz = now() - interval '2 hours'
-     from public.qr_report(pg_temp.tok('retro3'), '2580', '10.0.0.4',
+     from public.qr_report(pg_temp.tok('exc3'), '2580', '10.0.0.4',
        jsonb_build_object('id', (select id from ids where k = 'r-start'), 'kind', 'reading',
                           'reading_kind', 'shift_start', 'hour_meter', 4305.5,
                           'at', now() - interval '2 hours')) r $$,
@@ -104,7 +104,7 @@ select results_eq(
   'the reading records who, when it arrived, and the contract'
 );
 select is(
-  public.qr_report(pg_temp.tok('retro3'), '2580', '10.0.0.4',
+  public.qr_report(pg_temp.tok('exc3'), '2580', '10.0.0.4',
     jsonb_build_object('id', (select id from ids where k = 'r-start'), 'kind', 'reading',
                        'reading_kind', 'shift_start', 'hour_meter', 4305.5, 'at', now())) ->> 'duplicate',
   'true', 'resending the same reading is answered, not applied twice'
@@ -122,7 +122,7 @@ select is(
 );
 
 select is(
-  public.qr_report(pg_temp.tok('retro5'), '2580', '10.0.0.4',
+  public.qr_report(pg_temp.tok('exc4'), '2580', '10.0.0.4',
     jsonb_build_object('id', gen_random_uuid(), 'kind', 'reading', 'reading_kind', 'shift_end',
                        'hour_meter', 100, 'at', now())) ->> 'result',
   'recorded', 'a reading that goes backwards is still saved'
@@ -134,11 +134,11 @@ select ok(
 );
 
 select is(
-  public.qr_machine(pg_temp.tok('retro3')) -> 'last_reading' ->> 'hour_meter',
+  public.qr_machine(pg_temp.tok('exc3')) -> 'last_reading' ->> 'hour_meter',
   '4305.5', 'the QR page shows the last hour meter'
 );
 select is(
-  public.qr_report(pg_temp.tok('retro5'), '2580', '10.0.0.4',
+  public.qr_report(pg_temp.tok('exc4'), '2580', '10.0.0.4',
     jsonb_build_object('id', gen_random_uuid(), 'kind', 'reading', 'at', now())) ->> 'error',
   'invalid', 'a reading without a meter value is refused'
 );

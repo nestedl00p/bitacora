@@ -5,7 +5,7 @@ select * from no_plan();
 
 -- Seed ids (supabase/seed.sql)
 --   org A a1…01: owner a0…01, staff a0…02; policies Mejor tarifa a2…01 (default), Por día a2…02
---   Retro 5 a5…02 (Retroexcavadoras, no category policy), Compactadora 1 a5…03 (category policy Por día)
+--   Excavadora 4 a5…02 (Excavadoras, no category policy), Excavadora 2 a5…03 (category policy Por día)
 
 create temporary table ids (k text primary key, id uuid);
 grant all on ids to authenticated;
@@ -65,7 +65,7 @@ select throws_ok(
   $$ select public.create_contract('a1000000-0000-4000-a000-000000000001', jsonb_build_object(
        'customer_id', 'a6000000-0000-4000-a000-000000000002', 'start_at', now(), 'sign', true,
        'machines', jsonb_build_array(jsonb_build_object('machine_id', 'a5000000-0000-4000-a000-000000000002')))) $$,
-  'P0001', 'machine Retro 5 is already on rent for those dates', 'a machine cannot be on two active contracts at once'
+  'P0001', 'machine Excavadora 4 is already on rent for those dates', 'a machine cannot be on two active contracts at once'
 );
 
 insert into ids values ('c2', public.create_contract('a1000000-0000-4000-a000-000000000001', jsonb_build_object(
@@ -97,7 +97,7 @@ select results_eq(
      from public.contract_machines cm join public.machines m on m.id = cm.machine_id
      where cm.contract_id = (select id from ids where k = 'c1') or cm.contract_id = (select id from ids where k = 'c2')
      order by cm.contract_id = (select id from ids where k = 'c2'), m.name $$,
-  $$ values ('Retro 5', null), ('Compactadora 1', null), ('Retro 5', null) $$,
+  $$ values ('Excavadora 4', null), ('Excavadora 2', null), ('Excavadora 4', null) $$,
   'no machine snapshot when the category policy is the contract policy'
 );
 
@@ -120,7 +120,7 @@ select throws_ok(
 );
 
 -- ── Adding, swapping and closing ──────────────────────────────────────────────
--- Swap Retro 5 for Retro 1 on c1.
+-- Swap Excavadora 4 for Excavadora 1 on c1.
 insert into ids values ('swap', public.add_contract_machine(
   (select id from ids where k = 'c1'), 'a5000000-0000-4000-a000-000000000004', now(),
   (select id from public.contract_machines where contract_id = (select id from ids where k = 'c1'))
@@ -129,7 +129,7 @@ select results_eq(
   $$ select m.name, cm.off_rent_at = now(), cm.slot is not null, cm.rate_overrides ->> 'day'
      from public.contract_machines cm join public.machines m on m.id = cm.machine_id
      where cm.contract_id = (select id from ids where k = 'c1') order by cm.on_rent_at $$,
-  $$ values ('Retro 5', true, true, '14000'), ('Retro 1', false, true, '14000') $$,
+  $$ values ('Excavadora 4', true, true, '14000'), ('Excavadora 1', false, true, '14000') $$,
   'a swap takes the old machine off rent and keeps its rates'
 );
 select is(
@@ -168,7 +168,7 @@ select is((select status::text from public.machines where id = 'a5000000-0000-40
           'a reactivated machine with an open downtime event comes back as down');
 
 select throws_ok(
-  $$ insert into public.machines (org_id, name) values ('a1000000-0000-4000-a000-000000000001', ' retro 3 ') $$,
+  $$ insert into public.machines (org_id, name) values ('a1000000-0000-4000-a000-000000000001', ' excavadora 3 ') $$,
   '23505', null, 'machine names are unique per org (ignoring case and spaces)'
 );
 
@@ -179,17 +179,17 @@ create temporary table import_payload as select $${
     {"name": "Alcaldía de Prueba", "tax_id": "0614-000000-000-0"}
   ],
   "machines": [
-    {"name": "Retro 5", "serial": "IGNORADO"},
-    {"name": "Excavadora 2", "serial": "PC130-0002", "category": "Excavadoras"}
+    {"name": "Excavadora 4", "serial": "IGNORADO"},
+    {"name": "Excavadora 7", "serial": "PC130-0007", "category": "Excavadoras grandes"}
   ],
   "contracts": [
     {"customer": "Alcaldía de Prueba", "reference": "C-101", "start_at": "2026-03-02T00:00:00-06:00",
      "end_at": "2026-03-21T00:00:00-06:00", "status": "closed",
-     "machines": [{"machine": "excavadora 2", "on_rent_at": "2026-03-02T00:00:00-06:00", "off_rent_at": "2026-03-21T00:00:00-06:00"}]},
+     "machines": [{"machine": "excavadora 7", "on_rent_at": "2026-03-02T00:00:00-06:00", "off_rent_at": "2026-03-21T00:00:00-06:00"}]},
     {"customer": "constructora el roble", "reference": "C-102", "start_at": "2031-01-04T00:00:00-06:00", "status": "active",
      "machines": [
-       {"machine": "Excavadora 2", "on_rent_at": "2031-01-04T00:00:00-06:00", "rate_overrides": {"day": 20000}},
-       {"machine": "Retro 5", "on_rent_at": "2031-01-04T00:00:00-06:00"}
+       {"machine": "Excavadora 7", "on_rent_at": "2031-01-04T00:00:00-06:00", "rate_overrides": {"day": 20000}},
+       {"machine": "Excavadora 4", "on_rent_at": "2031-01-04T00:00:00-06:00"}
      ]}
   ]
 }$$::jsonb as p;
@@ -227,8 +227,8 @@ select is(
 select throws_ok(
   $$ select public.import_schedule('a1000000-0000-4000-a000-000000000001', $j${
        "contracts": [{"customer": "Ing. Martínez", "start_at": "2031-01-10T00:00:00-06:00", "status": "active",
-                      "machines": [{"machine": "Retro 5", "on_rent_at": "2031-01-10T00:00:00-06:00"}]}]}$j$) $$,
-  'P0001', 'machine Retro 5 is already on rent for those dates', 'an import that double-books a machine is refused'
+                      "machines": [{"machine": "Excavadora 4", "on_rent_at": "2031-01-10T00:00:00-06:00"}]}]}$j$) $$,
+  'P0001', 'machine Excavadora 4 is already on rent for those dates', 'an import that double-books a machine is refused'
 );
 select is((select count(*) from public.contracts where start_at = '2031-01-10T00:00:00-06:00'), 0::bigint,
           'a refused import leaves nothing behind');

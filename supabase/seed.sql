@@ -68,15 +68,15 @@ update public.orgs set default_policy_id = 'b2000000-0000-4000-a000-000000000001
 
 -- ── Fleet ─────────────────────────────────────────────────────────────────────
 insert into public.machine_categories (id, org_id, name, default_policy_id) values
-  ('a4000000-0000-4000-a000-000000000001', 'a1000000-0000-4000-a000-000000000001', 'Retroexcavadoras', null),
-  ('a4000000-0000-4000-a000-000000000002', 'a1000000-0000-4000-a000-000000000001', 'Compactadoras', 'a2000000-0000-4000-a000-000000000002'),
+  ('a4000000-0000-4000-a000-000000000001', 'a1000000-0000-4000-a000-000000000001', 'Excavadoras', null),
+  ('a4000000-0000-4000-a000-000000000002', 'a1000000-0000-4000-a000-000000000001', 'Miniexcavadoras', 'a2000000-0000-4000-a000-000000000002'),
   ('b4000000-0000-4000-a000-000000000001', 'b1000000-0000-4000-a000-000000000001', 'Excavadoras', null);
 
 insert into public.machines (id, org_id, category_id, name, serial, status) values
-  ('a5000000-0000-4000-a000-000000000001', 'a1000000-0000-4000-a000-000000000001', 'a4000000-0000-4000-a000-000000000001', 'Retro 3', 'CAT416-0003', 'rented'),
-  ('a5000000-0000-4000-a000-000000000002', 'a1000000-0000-4000-a000-000000000001', 'a4000000-0000-4000-a000-000000000001', 'Retro 5', 'CAT416-0005', 'available'),
-  ('a5000000-0000-4000-a000-000000000003', 'a1000000-0000-4000-a000-000000000001', 'a4000000-0000-4000-a000-000000000002', 'Compactadora 1', 'BW211-0001', 'rented'),
-  ('a5000000-0000-4000-a000-000000000004', 'a1000000-0000-4000-a000-000000000001', 'a4000000-0000-4000-a000-000000000001', 'Retro 1', 'JCB3CX-0001', 'down'),
+  ('a5000000-0000-4000-a000-000000000001', 'a1000000-0000-4000-a000-000000000001', 'a4000000-0000-4000-a000-000000000001', 'Excavadora 3', 'CAT320-0003', 'rented'),
+  ('a5000000-0000-4000-a000-000000000002', 'a1000000-0000-4000-a000-000000000001', 'a4000000-0000-4000-a000-000000000001', 'Excavadora 4', 'CAT320-0004', 'available'),
+  ('a5000000-0000-4000-a000-000000000003', 'a1000000-0000-4000-a000-000000000001', 'a4000000-0000-4000-a000-000000000002', 'Excavadora 2', 'CAT305-0002', 'rented'),
+  ('a5000000-0000-4000-a000-000000000004', 'a1000000-0000-4000-a000-000000000001', 'a4000000-0000-4000-a000-000000000001', 'Excavadora 1', 'CAT320-0001', 'down'),
   ('b5000000-0000-4000-a000-000000000001', 'b1000000-0000-4000-a000-000000000001', 'b4000000-0000-4000-a000-000000000001', 'Excavadora A', 'PC200-0001', 'rented');
 
 -- ── Customers and contracts ───────────────────────────────────────────────────
@@ -100,7 +100,7 @@ insert into public.contracts (id, org_id, customer_id, start_at, end_at, status,
 update public.contracts set billing_cadence = 'weekly' where id = 'a7000000-0000-4000-a000-000000000001';
 
 insert into public.contract_machines (org_id, contract_id, machine_id, slot, on_rent_at, off_rent_at) values
-  ('a1000000-0000-4000-a000-000000000001', 'a7000000-0000-4000-a000-000000000001', 'a5000000-0000-4000-a000-000000000001', 'retro', '2026-10-05 08:00-06', null),
+  ('a1000000-0000-4000-a000-000000000001', 'a7000000-0000-4000-a000-000000000001', 'a5000000-0000-4000-a000-000000000001', 'excavadora', '2026-10-05 08:00-06', null),
   ('a1000000-0000-4000-a000-000000000001', 'a7000000-0000-4000-a000-000000000002', 'a5000000-0000-4000-a000-000000000003', null, '2026-10-12 07:00-06', '2026-10-24 17:00-06'),
   ('b1000000-0000-4000-a000-000000000001', 'b7000000-0000-4000-a000-000000000001', 'b5000000-0000-4000-a000-000000000001', null, '2026-10-01 08:00-06', null);
 
@@ -142,9 +142,9 @@ insert into public.part_orders (id, org_id, supplier, reference, machine_id, sta
   ('af000000-0000-4000-a000-000000000001', 'a1000000-0000-4000-a000-000000000001', 'Repuestos del Norte', 'F-2291', null,
    'ordered', '2026-08-20 10:00-06', null, null, null),
   ('af000000-0000-4000-a000-000000000002', 'a1000000-0000-4000-a000-000000000001', 'Hidráulica Centro', 'F-310', 'a5000000-0000-4000-a000-000000000001',
-   'ordered', '2026-10-12 11:00-06', null, null, 'Para la fuga de la Retro 3'),
+   'ordered', '2026-10-12 11:00-06', null, null, 'Para la fuga de la Excavadora 3'),
   ('af000000-0000-4000-a000-000000000003', 'a1000000-0000-4000-a000-000000000001', 'Repuestos del Norte', null, 'a5000000-0000-4000-a000-000000000004',
-   'ordered', '2026-10-13 09:00-06', '2026-10-20', null, 'Bomba de agua para la Retro 1'),
+   'ordered', '2026-10-13 09:00-06', '2026-10-20', null, 'Bomba de agua para la Excavadora 1'),
   ('bf000000-0000-4000-a000-000000000001', 'b1000000-0000-4000-a000-000000000001', null, null, null,
    'ordered', '2026-08-01 10:00-06', null, null, null);
 
@@ -160,7 +160,7 @@ update public.part_orders set status = 'received', received_at = '2026-08-25 15:
 update public.part_orders set status = 'received', received_at = '2026-10-13 10:00-06' where id = 'af000000-0000-4000-a000-000000000002';
 update public.part_orders set status = 'received', received_at = '2026-08-03 10:00-06' where id = 'bf000000-0000-4000-a000-000000000001';
 
--- The hydraulic leak on Retro 3, fixed with a hose from stock.
+-- The hydraulic leak on Excavadora 3, fixed with a hose from stock.
 insert into public.maintenance_events (id, org_id, machine_id, kind, downtime_event_id, performed_at, hour_meter, notes, cost_cents, recorded_by) values
   ('ae000000-0000-4000-a000-000000000002', 'a1000000-0000-4000-a000-000000000001', 'a5000000-0000-4000-a000-000000000001', 'repair',
    (select id from public.downtime_events where machine_id = 'a5000000-0000-4000-a000-000000000001' and reason_code = 'repair' limit 1),
@@ -195,12 +195,12 @@ insert into public.extras (org_id, contract_id, machine_id, kind, code, label, u
 insert into public.billing_runs (id, org_id, contract_id, period_start, period_end, engine_version, total_cents, input, result) values
   ('a8000000-0000-4000-a000-000000000001', 'a1000000-0000-4000-a000-000000000001', 'a7000000-0000-4000-a000-000000000001',
    '2026-10-05T06:00:00.000Z', '2026-10-12T06:00:00.000Z', '1.0.0', 91530,
-   '{"contractId":"a7000000-0000-4000-a000-000000000001","policy":{"name":"Mejor tarifa","rates":{"day":15000,"week":75000,"month":240000},"cascade":true,"schemaVersion":1},"machines":[{"machineId":"a5000000-0000-4000-a000-000000000001","name":"Retro 3","slot":"retro","onRentAt":"2026-10-05T14:00:00+00:00","offRentAt":null}],"downtime":[{"id":"74a6c7af-352e-4999-a47e-adca00d4a850","machineId":"a5000000-0000-4000-a000-000000000001","startedAt":"2026-10-12T15:30:00+00:00","endedAt":"2026-10-14T22:00:00+00:00","reasonCode":"repair","customerStatus":"confirmed"}],"readings":[{"machineId":"a5000000-0000-4000-a000-000000000001","readAt":"2026-10-05T14:00:00+00:00","hourMeter":4210,"kind":"shift_start"},{"machineId":"a5000000-0000-4000-a000-000000000001","readAt":"2026-10-05T23:00:00+00:00","hourMeter":4218,"kind":"shift_end"},{"machineId":"a5000000-0000-4000-a000-000000000001","readAt":"2026-10-14T13:00:00+00:00","hourMeter":4254,"kind":"shift_start"},{"machineId":"a5000000-0000-4000-a000-000000000001","readAt":"2026-10-14T23:00:00+00:00","hourMeter":4262.5,"kind":"shift_end"}],"extras":[{"id":"c6512b8a-3b5f-4ee7-958c-eea06461734a","code":"delivery","label":"Entrega en obra","unit":"flat","quantity":1,"unitPriceCents":6000,"at":"2026-10-05T14:00:00+00:00"}],"adjustments":[],"period":{"start":"2026-10-05T06:00:00.000Z","end":"2026-10-12T06:00:00.000Z"},"timezone":"America/El_Salvador","holidays":["2026-01-01","2026-04-02","2026-04-03","2026-04-04","2026-05-01","2026-05-10","2026-06-17","2026-08-06","2026-09-15","2026-11-02","2026-12-25","2027-01-01","2027-03-25","2027-03-26","2027-03-27","2027-05-01","2027-05-10","2027-06-17","2027-08-06","2027-09-15","2027-11-02","2027-12-25"]}',
-   '{"contractId":"a7000000-0000-4000-a000-000000000001","period":{"start":"2026-10-05T06:00:00.000Z","end":"2026-10-12T06:00:00.000Z"},"lines":[{"code":"rental","machineId":"a5000000-0000-4000-a000-000000000001","quantity":1,"unit":"week","unitPriceCents":75000,"amountCents":75000,"explanation_es":"Alquiler Retro 3 (5–10 oct): 1 semana × $750.00/semana","explanation_en":"Rental Retro 3 (Oct 5–10): 1 week × $750.00/week"},{"code":"extra","machineId":null,"quantity":1,"unit":"flat","unitPriceCents":6000,"amountCents":6000,"explanation_es":"Entrega en obra: $60.00","explanation_en":"Entrega en obra: $60.00"}],"subtotalCents":81000,"taxCents":10530,"totalCents":91530,"taxRatePct":13,"pricesIncludeTax":false,"warnings":[],"engineVersion":"1.0.0"}'),
+   '{"contractId":"a7000000-0000-4000-a000-000000000001","policy":{"name":"Mejor tarifa","rates":{"day":15000,"week":75000,"month":240000},"cascade":true,"schemaVersion":1},"machines":[{"machineId":"a5000000-0000-4000-a000-000000000001","name":"Excavadora 3","slot":"excavadora","onRentAt":"2026-10-05T14:00:00+00:00","offRentAt":null}],"downtime":[{"id":"74a6c7af-352e-4999-a47e-adca00d4a850","machineId":"a5000000-0000-4000-a000-000000000001","startedAt":"2026-10-12T15:30:00+00:00","endedAt":"2026-10-14T22:00:00+00:00","reasonCode":"repair","customerStatus":"confirmed"}],"readings":[{"machineId":"a5000000-0000-4000-a000-000000000001","readAt":"2026-10-05T14:00:00+00:00","hourMeter":4210,"kind":"shift_start"},{"machineId":"a5000000-0000-4000-a000-000000000001","readAt":"2026-10-05T23:00:00+00:00","hourMeter":4218,"kind":"shift_end"},{"machineId":"a5000000-0000-4000-a000-000000000001","readAt":"2026-10-14T13:00:00+00:00","hourMeter":4254,"kind":"shift_start"},{"machineId":"a5000000-0000-4000-a000-000000000001","readAt":"2026-10-14T23:00:00+00:00","hourMeter":4262.5,"kind":"shift_end"}],"extras":[{"id":"c6512b8a-3b5f-4ee7-958c-eea06461734a","code":"delivery","label":"Entrega en obra","unit":"flat","quantity":1,"unitPriceCents":6000,"at":"2026-10-05T14:00:00+00:00"}],"adjustments":[],"period":{"start":"2026-10-05T06:00:00.000Z","end":"2026-10-12T06:00:00.000Z"},"timezone":"America/El_Salvador","holidays":["2026-01-01","2026-04-02","2026-04-03","2026-04-04","2026-05-01","2026-05-10","2026-06-17","2026-08-06","2026-09-15","2026-11-02","2026-12-25","2027-01-01","2027-03-25","2027-03-26","2027-03-27","2027-05-01","2027-05-10","2027-06-17","2027-08-06","2027-09-15","2027-11-02","2027-12-25"]}',
+   '{"contractId":"a7000000-0000-4000-a000-000000000001","period":{"start":"2026-10-05T06:00:00.000Z","end":"2026-10-12T06:00:00.000Z"},"lines":[{"code":"rental","machineId":"a5000000-0000-4000-a000-000000000001","quantity":1,"unit":"week","unitPriceCents":75000,"amountCents":75000,"explanation_es":"Alquiler Excavadora 3 (5–10 oct): 1 semana × $750.00/semana","explanation_en":"Rental Excavadora 3 (Oct 5–10): 1 week × $750.00/week"},{"code":"extra","machineId":null,"quantity":1,"unit":"flat","unitPriceCents":6000,"amountCents":6000,"explanation_es":"Entrega en obra: $60.00","explanation_en":"Entrega en obra: $60.00"}],"subtotalCents":81000,"taxCents":10530,"totalCents":91530,"taxRatePct":13,"pricesIncludeTax":false,"warnings":[],"engineVersion":"1.0.0"}'),
   ('a8000000-0000-4000-a000-000000000002', 'a1000000-0000-4000-a000-000000000001', 'a7000000-0000-4000-a000-000000000002',
    '2026-10-12T06:00:00.000Z', '2026-10-25T06:00:00.000Z', '1.0.0', 189275,
-   '{"contractId":"a7000000-0000-4000-a000-000000000002","policy":{"name":"Por día","rates":{"day":15000},"cascade":false,"rounding":"half_day_up","schemaVersion":1},"machines":[{"machineId":"a5000000-0000-4000-a000-000000000003","name":"Compactadora 1","onRentAt":"2026-10-12T13:00:00+00:00","offRentAt":"2026-10-24T23:00:00+00:00"}],"downtime":[],"readings":[],"extras":[],"adjustments":[{"id":"a9000000-0000-4000-a000-000000000001","amountCents":-5000,"reason":"Cortesía por retraso en la entrega"}],"period":{"start":"2026-10-12T06:00:00.000Z","end":"2026-10-25T06:00:00.000Z"},"timezone":"America/El_Salvador","holidays":["2026-01-01","2026-04-02","2026-04-03","2026-04-04","2026-05-01","2026-05-10","2026-06-17","2026-08-06","2026-09-15","2026-11-02","2026-12-25","2027-01-01","2027-03-25","2027-03-26","2027-03-27","2027-05-01","2027-05-10","2027-06-17","2027-08-06","2027-09-15","2027-11-02","2027-12-25"]}',
-   '{"contractId":"a7000000-0000-4000-a000-000000000002","period":{"start":"2026-10-12T06:00:00.000Z","end":"2026-10-25T06:00:00.000Z"},"lines":[{"code":"rental","machineId":"a5000000-0000-4000-a000-000000000003","quantity":11.5,"unit":"day","unitPriceCents":15000,"amountCents":172500,"explanation_es":"Alquiler Compactadora 1 (12–24 oct): 11.5 días × $150.00/día","explanation_en":"Rental Compactadora 1 (Oct 12–24): 11.5 days × $150.00/day"},{"code":"adjustment","machineId":null,"quantity":1,"unit":"flat","unitPriceCents":-5000,"amountCents":-5000,"explanation_es":"Ajuste: Cortesía por retraso en la entrega","explanation_en":"Adjustment: Cortesía por retraso en la entrega"}],"subtotalCents":167500,"taxCents":21775,"totalCents":189275,"taxRatePct":13,"pricesIncludeTax":false,"warnings":[],"engineVersion":"1.0.0"}'),
+   '{"contractId":"a7000000-0000-4000-a000-000000000002","policy":{"name":"Por día","rates":{"day":15000},"cascade":false,"rounding":"half_day_up","schemaVersion":1},"machines":[{"machineId":"a5000000-0000-4000-a000-000000000003","name":"Excavadora 2","onRentAt":"2026-10-12T13:00:00+00:00","offRentAt":"2026-10-24T23:00:00+00:00"}],"downtime":[],"readings":[],"extras":[],"adjustments":[{"id":"a9000000-0000-4000-a000-000000000001","amountCents":-5000,"reason":"Cortesía por retraso en la entrega"}],"period":{"start":"2026-10-12T06:00:00.000Z","end":"2026-10-25T06:00:00.000Z"},"timezone":"America/El_Salvador","holidays":["2026-01-01","2026-04-02","2026-04-03","2026-04-04","2026-05-01","2026-05-10","2026-06-17","2026-08-06","2026-09-15","2026-11-02","2026-12-25","2027-01-01","2027-03-25","2027-03-26","2027-03-27","2027-05-01","2027-05-10","2027-06-17","2027-08-06","2027-09-15","2027-11-02","2027-12-25"]}',
+   '{"contractId":"a7000000-0000-4000-a000-000000000002","period":{"start":"2026-10-12T06:00:00.000Z","end":"2026-10-25T06:00:00.000Z"},"lines":[{"code":"rental","machineId":"a5000000-0000-4000-a000-000000000003","quantity":11.5,"unit":"day","unitPriceCents":15000,"amountCents":172500,"explanation_es":"Alquiler Excavadora 2 (12–24 oct): 11.5 días × $150.00/día","explanation_en":"Rental Excavadora 2 (Oct 12–24): 11.5 days × $150.00/day"},{"code":"adjustment","machineId":null,"quantity":1,"unit":"flat","unitPriceCents":-5000,"amountCents":-5000,"explanation_es":"Ajuste: Cortesía por retraso en la entrega","explanation_en":"Adjustment: Cortesía por retraso en la entrega"}],"subtotalCents":167500,"taxCents":21775,"totalCents":189275,"taxRatePct":13,"pricesIncludeTax":false,"warnings":[],"engineVersion":"1.0.0"}'),
   ('b8000000-0000-4000-a000-000000000001', 'b1000000-0000-4000-a000-000000000001', 'b7000000-0000-4000-a000-000000000001',
    '2026-10-01T06:00:00.000Z', '2026-11-01T06:00:00.000Z', '1.0.0', 362730,
    '{"contractId":"b7000000-0000-4000-a000-000000000001","policy":{"name":"Por día","rates":{"day":12000},"cascade":false,"rounding":"half_day_up","schemaVersion":1},"machines":[{"machineId":"b5000000-0000-4000-a000-000000000001","name":"Excavadora A","onRentAt":"2026-10-01T14:00:00+00:00","offRentAt":null}],"downtime":[{"id":"37ac5571-d8b4-4f3a-b4c8-0ab21f79c866","machineId":"b5000000-0000-4000-a000-000000000001","startedAt":"2026-10-08T16:00:00+00:00","endedAt":"2026-10-09T00:00:00+00:00","reasonCode":"repair","customerStatus":"confirmed"}],"readings":[{"machineId":"b5000000-0000-4000-a000-000000000001","readAt":"2026-10-01T14:00:00+00:00","hourMeter":900,"kind":"shift_start"}],"extras":[{"id":"3a139465-8915-474a-9d33-e8683d82be22","code":"delivery","label":"Entrega","unit":"flat","quantity":1,"unitPriceCents":5000,"at":"2026-10-01T14:00:00+00:00"}],"adjustments":[{"id":"b9000000-0000-4000-a000-000000000001","amountCents":-2000,"reason":"Descuento por pago anticipado"}],"period":{"start":"2026-10-01T06:00:00.000Z","end":"2026-11-01T06:00:00.000Z"},"timezone":"America/El_Salvador","holidays":["2026-01-01","2026-04-02","2026-04-03","2026-04-04","2026-05-01","2026-05-10","2026-06-17","2026-08-06","2026-09-15","2026-11-02","2026-12-25","2027-01-01","2027-03-25","2027-03-26","2027-03-27","2027-05-01","2027-05-10","2027-06-17","2027-08-06","2027-09-15","2027-11-02","2027-12-25"]}',
@@ -232,7 +232,7 @@ where org_id = 'a1000000-0000-4000-a000-000000000001' and user_id = 'a0000000-00
 
 insert into public.notifications (org_id, channel, template, "to", payload, status, sent_at, dedupe_key) values
   ('a1000000-0000-4000-a000-000000000001', 'whatsapp', 'owner_alert', '+50370009999',
-   '{"kind":"maintenance_overdue","machine":"Retro 1","schedule":"Servicio 250 h","overdue_hours":12,"hour_meter":5012,"org":"Alquileres Demo","timezone":"America/El_Salvador"}',
+   '{"kind":"maintenance_overdue","machine":"Excavadora 1","schedule":"Servicio 250 h","overdue_hours":12,"hour_meter":5012,"org":"Alquileres Demo","timezone":"America/El_Salvador"}',
    'sent', '2026-10-15 07:00-06', 'seed:owner_alert'),
   ('b1000000-0000-4000-a000-000000000001', 'whatsapp', 'payment_overdue', '+50370000099', '{}', 'cancelled', null, null);
 
@@ -248,7 +248,7 @@ where org_id = 'a1000000-0000-4000-a000-000000000001' and user_id = 'a0000000-00
 -- in Otra Empresa (from before it moved to Básico), so every agent table has rows in both orgs.
 insert into public.agent_sessions (id, org_id, agent, channel, subject, status, input_tokens, output_tokens, cost_microusd, tool_calls, summary) values
   ('ac000000-0000-4000-a000-000000000001', 'a1000000-0000-4000-a000-000000000001', 'field_reporter', 'whatsapp', '+50370008888',
-   'done', 3100, 180, 400, 2, 'Mario: la Retro 5 no arranca desde las 7'),
+   'done', 3100, 180, 400, 2, 'Mario: la Excavadora 4 no arranca desde las 7'),
   ('bc000000-0000-4000-a000-000000000001', 'b1000000-0000-4000-a000-000000000001', 'owner_copilot', 'dashboard', 'user:b0000000-0000-4000-a000-000000000001',
    'done', 5200, 240, 640, 1, '¿Cuánto me debe Urbanizadora Sur?');
 
@@ -257,14 +257,14 @@ insert into public.agent_usage (org_id, agent, session_id, model, input_tokens, 
   ('b1000000-0000-4000-a000-000000000001', 'owner_copilot', 'bc000000-0000-4000-a000-000000000001', 'claude-haiku-5-5', 5200, 240, 5440, 640, '2026-09-20 18:00-06');
 
 insert into public.agent_jobs (org_id, agent, input, dedupe_key, status, attempts, session_id, finished_at) values
-  ('a1000000-0000-4000-a000-000000000001', 'field_reporter', '{"channel":"whatsapp","from":"+50370008888","text":"La retro 5 no arranca desde las 7"}',
+  ('a1000000-0000-4000-a000-000000000001', 'field_reporter', '{"channel":"whatsapp","from":"+50370008888","text":"La excavadora 4 no arranca desde las 7"}',
    'wamid.seed1', 'done', 1, 'ac000000-0000-4000-a000-000000000001', '2026-10-16 07:12-06'),
   ('b1000000-0000-4000-a000-000000000001', 'owner_copilot', '{"channel":"dashboard","question":"¿Cuánto me debe Urbanizadora Sur?"}',
    null, 'done', 1, 'bc000000-0000-4000-a000-000000000001', '2026-09-20 18:00-06');
 
 insert into public.agent_drafts (org_id, agent, session_id, kind, summary, payload, related_id, source, reported_by) values
   ('a1000000-0000-4000-a000-000000000001', 'field_reporter', 'ac000000-0000-4000-a000-000000000001', 'downtime',
-   'Retro 5 detenida desde el 16 oct, 07:00 (reparación): no arranca',
+   'Excavadora 4 detenida desde el 16 oct, 07:00 (reparación): no arranca',
    '{"action":"down","machine_id":"a5000000-0000-4000-a000-000000000002","started_at":"2026-10-16T07:00:00-06:00","reason_code":"repair","notes":"No arranca"}',
    'a5000000-0000-4000-a000-000000000002', '+50370008888', 'a0000000-0000-4000-a000-000000000002');
 insert into public.agent_drafts (org_id, agent, session_id, kind, status, summary, payload, related_id, source, reviewed_by, reviewed_at) values

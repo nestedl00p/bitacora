@@ -91,7 +91,7 @@ describe("seed data", () => {
       timezone: "America/El_Salvador",
       holidays: holidays!.map((h) => h.date),
     });
-    // Retro 3 from Mon Oct 5 08:00: 23.7 billable days → 24 = one 24-day month ($2,400).
+    // Excavadora 3 from Mon Oct 5 08:00: 23.7 billable days → 24 = one 24-day month ($2,400).
     // The 2.3-day repair leaves 21.5 days, but 3 weeks + 3.5 days ($2,775) is capped at the
     // month price, so under Mejor tarifa the credit is absorbed — and the bill says so.
     expect(result.lines.map((l) => [l.code, l.amountCents])).toEqual([

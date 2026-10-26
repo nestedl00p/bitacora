@@ -5,13 +5,13 @@ create extension if not exists pgtap with schema extensions;
 select * from no_plan();
 
 -- Seed ids (supabase/seed.sql), org A:
---   Retro 3 a5…01, Retro 1 a5…04 (open "parts" stop, waiting for a water pump)
+--   Excavadora 3 a5…01, Excavadora 1 a5…04 (open "parts" stop, waiting for a water pump)
 --   Filtro de aceite ad…01: 3 on hand at $12.50 · Manguera ad…03: 1 on hand at $68.00
 --   Bomba de agua ad…04: 0 on hand, 1 on order (af…03)
 
 create temporary table ids (k text primary key, id uuid, t text);
 grant all on ids to authenticated, service_role;
-insert into ids (k, t) select 'retro3', qr_token from public.machines where id = 'a5000000-0000-4000-a000-000000000001';
+insert into ids (k, t) select 'exc3', qr_token from public.machines where id = 'a5000000-0000-4000-a000-000000000001';
 create function pg_temp.tok(k text) returns text language sql as $$ select t from ids where ids.k = tok.k $$;
 create function pg_temp.on_hand(p uuid) returns numeric language sql as $$ select on_hand from public.part_stock where part_id = p $$;
 
@@ -120,7 +120,7 @@ set local request.jwt.claims to '{"role":"service_role"}';
 insert into ids (k, id) values ('fuel', gen_random_uuid());
 select results_eq(
   $$ select r ->> 'ok', r ->> 'result', (r ->> 'liters')::numeric, (r ->> 'hour_meter')::numeric
-     from public.qr_report(pg_temp.tok('retro3'), '2580', '10.0.0.4',
+     from public.qr_report(pg_temp.tok('exc3'), '2580', '10.0.0.4',
        jsonb_build_object('id', (select id from ids where k = 'fuel'), 'kind', 'fuel', 'liters', 80.456,
                           'hour_meter', 4300, 'at', now() - interval '1 hour')) r $$,
   $$ values ('true', 'fueled', 80.46, 4300.0) $$,
@@ -133,12 +133,12 @@ select results_eq(
   'the fill records who, from the QR page, without a cost'
 );
 select is(
-  public.qr_report(pg_temp.tok('retro3'), '2580', '10.0.0.4',
+  public.qr_report(pg_temp.tok('exc3'), '2580', '10.0.0.4',
     jsonb_build_object('id', (select id from ids where k = 'fuel'), 'kind', 'fuel', 'liters', 80, 'at', now())) ->> 'duplicate',
   'true', 'resending the same fill is not applied twice'
 );
 select is(
-  public.qr_report(pg_temp.tok('retro3'), '2580', '10.0.0.4',
+  public.qr_report(pg_temp.tok('exc3'), '2580', '10.0.0.4',
     jsonb_build_object('id', gen_random_uuid(), 'kind', 'fuel', 'liters', 0, 'at', now())) ->> 'error',
   'invalid', 'a fill needs liters'
 );
