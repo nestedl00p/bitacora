@@ -5,6 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { money } from "@bitacora/billing";
 import { ActionButton } from "@/components/action-button";
 import { ActionForm } from "@/components/action-form";
+import { LinkedPayments } from "@/components/linked-payments";
 import { OrderFields } from "@/components/parts-fields";
 import { Badge, Card, Field, PageTitle, SectionTitle, Select } from "@/components/ui";
 import { formatDate, formatLocalDate } from "@/lib/format";
@@ -112,6 +113,8 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
             </Card>
           )}
         </section>
+
+        <LinkedPayments kind="order" id={o.id} orgId={m.orgId} timezone={m.timezone} />
 
         {pending && o.part_order_lines.length > 0 && (
           <Card className="space-y-2">

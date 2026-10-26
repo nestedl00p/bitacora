@@ -1,12 +1,13 @@
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 
-/** Sub-sections of Mantenimiento: machines, parts and (owners) costs. */
-export async function MaintenanceTabs({ current, owner }: { current: "machines" | "parts" | "costs"; owner: boolean }) {
+/** Sub-sections of Mantenimiento: machines, parts, payments and (owners) costs. */
+export async function MaintenanceTabs({ current, owner }: { current: "machines" | "parts" | "payments" | "costs"; owner: boolean }) {
   const t = await getTranslations("maintenance.tabs");
   const tabs = [
     { key: "machines", href: "/mantenimiento" },
     { key: "parts", href: "/mantenimiento/repuestos" },
+    { key: "payments", href: "/mantenimiento/pagos" },
     ...(owner ? [{ key: "costs", href: "/mantenimiento/costos" }] : []),
   ] as const;
   return (

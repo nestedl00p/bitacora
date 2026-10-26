@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { money } from "@bitacora/billing";
+import { supplierLeadTimes } from "@bitacora/maintenance";
 import { ActionForm } from "@/components/action-form";
 import { MaintenanceTabs } from "@/components/maintenance-tabs";
 import { OrderFields, PartFields } from "@/components/parts-fields";
@@ -22,7 +23,7 @@ export default async function PartsPage() {
   const tm = await getTranslations("maintenance");
   const supabase = await createClient();
   const today = todayLocal(m.timezone, new Date(requestTime()));
-  const [{ data: parts }, { data: pending }, { data: recent }, { data: machines }] = await Promise.all([
+  const [{ data: parts }, { data: pending }, { data: recent }, { data: machines }, { data: received }] = await Promise.all([
     supabase.from("parts").select("id, name, part_number, unit, min_stock, active, part_stock(on_hand, on_order, avg_cost_cents)").eq("org_id", m.orgId).order("active", { ascending: false }).order("name"),
     supabase
       .from("part_orders")
@@ -38,7 +39,9 @@ export default async function PartsPage() {
       .order("ordered_at", { ascending: false })
       .limit(RECENT_ORDERS),
     supabase.from("machines").select("id, name").eq("org_id", m.orgId).neq("status", "retired").order("name"),
+    supabase.from("part_orders").select("supplier, ordered_at, received_at").eq("org_id", m.orgId).eq("status", "received"),
   ]);
+  const leadTimes = supplierLeadTimes((received ?? []).map((o) => ({ supplier: o.supplier, orderedAt: Date.parse(o.ordered_at), receivedAt: o.received_at ? Date.parse(o.received_at) : null })));
   const total = (lines: { quantity: number; unit_cost_cents: number }[]) => lines.reduce((s, l) => s + Math.round(Number(l.quantity) * l.unit_cost_cents), 0);
 
   return (
@@ -126,6 +129,20 @@ export default async function PartsPage() {
             })}
           </ul>
         </section>
+
+        {leadTimes.length > 0 && (
+          <section>
+            <SectionTitle>{t("leadTimes")}</SectionTitle>
+            <ul className="divide-y divide-border text-sm">
+              {leadTimes.map((l) => (
+                <li key={l.supplier} className="flex justify-between gap-3 py-2">
+                  <span className="font-semibold">{l.supplier}</span>
+                  <span className="text-muted">{t("leadTime", { days: l.avgDays, orders: l.orders })}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         {!!recent?.length && (
           <section>

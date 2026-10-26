@@ -173,3 +173,42 @@ export async function saveSchedule(categoryId: string | null, _: ActionState, fo
   revalidate();
   return { ok: true };
 }
+
+/**
+ * Gives a machine a ladder of its own, starting from its category's (for a different top level,
+ * or none). Owners only (RLS). Services already recorded keep counting: the due math matches
+ * them by interval.
+ */
+export async function customizeSchedules(machineId: string): Promise<ActionState> {
+  const m = await requireMembership();
+  if (m.role !== "owner") return failure("errors.forbidden");
+  const supabase = await createClient();
+  const { data: machine } = await supabase.from("machines").select("category_id").eq("id", machineId).eq("org_id", m.orgId).maybeSingle();
+  if (!machine) return failure("errors.forbidden");
+  const { data: own } = await supabase.from("maintenance_schedules").select("id").eq("org_id", m.orgId).eq("machine_id", machineId);
+  if (own?.length) {
+    // Turning a customised ladder back on: reactivate it rather than copying again.
+    const { error } = await supabase.from("maintenance_schedules").update({ active: true }).eq("org_id", m.orgId).eq("machine_id", machineId);
+    if (error) return dbFailure(error);
+  } else {
+    const { data: base } = machine.category_id
+      ? await supabase.from("maintenance_schedules").select("name, interval_hours, due_soon_hours").eq("org_id", m.orgId).eq("category_id", machine.category_id).eq("active", true)
+      : { data: [] };
+    const rows = (base?.length ? base : [{ name: "Servicio 250 h", interval_hours: 250, due_soon_hours: 25 }]).map((s) => ({ ...s, org_id: m.orgId, machine_id: machineId }));
+    const { error } = await supabase.from("maintenance_schedules").insert(rows);
+    if (error) return dbFailure(error);
+  }
+  revalidate();
+  return { ok: true };
+}
+
+/** Back to the category's ladder: the machine's own schedules are turned off (their history stays). */
+export async function resetToCategorySchedules(machineId: string): Promise<ActionState> {
+  const m = await requireMembership();
+  if (m.role !== "owner") return failure("errors.forbidden");
+  const supabase = await createClient();
+  const { error } = await supabase.from("maintenance_schedules").update({ active: false }).eq("org_id", m.orgId).eq("machine_id", machineId);
+  if (error) return dbFailure(error);
+  revalidate();
+  return { ok: true };
+}

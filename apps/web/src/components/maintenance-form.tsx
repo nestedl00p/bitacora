@@ -27,9 +27,12 @@ export function MaintenanceForm({
   stops,
   defaultAt,
   defaultHours,
+  defaultScheduleId,
 }: {
   action: Action;
   schedules: { id: string; name: string }[];
+  /** The service due next (the biggest of the ladder due at that hour). */
+  defaultScheduleId?: string;
   parts: PartOption[];
   /** Recent stops of the machine a repair may have fixed. */
   stops: StopOption[];
@@ -73,7 +76,13 @@ export function MaintenanceForm({
       </fieldset>
 
       {kind === "service" && (
-        <Select label={t("schedule")} name="scheduleId" required defaultValue={schedules[0]?.id ?? ""}>
+        <Select
+          label={t("schedule")}
+          name="scheduleId"
+          required
+          defaultValue={schedules.some((s) => s.id === defaultScheduleId) ? defaultScheduleId : (schedules[0]?.id ?? "")}
+          hint={schedules.length > 1 ? t("ladderHint") : undefined}
+        >
           {schedules.map((s) => (
             <option key={s.id} value={s.id}>
               {s.name}

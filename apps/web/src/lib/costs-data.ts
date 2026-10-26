@@ -20,7 +20,7 @@ export function yearBounds(year: number, tz: string): { from: string; to: string
  */
 export async function loadCostInputs(db: Db, orgId: string, year: number, tz: string, machineId?: string): Promise<CostInputs> {
   const { from, to } = yearBounds(year, tz);
-  const [machines, maintenance, parts, fuel, income, runs] = await Promise.all([
+  const [machines, maintenance, parts, fuel, income, runs, expenses] = await Promise.all([
     fetchAll((a, b) => {
       let q = db.from("machines").select("id, name").eq("org_id", orgId);
       if (machineId) q = q.eq("id", machineId);
@@ -59,6 +59,16 @@ export async function loadCostInputs(db: Db, orgId: string, year: number, tz: st
             .order("id")
             .range(a, b),
         ),
+    fetchAll((a, b) => {
+      let q = db
+        .from("expenses")
+        .select("machine_id, paid_at, amount_cents, maintenance_event_id, part_order_id, fuel_log_id")
+        .eq("org_id", orgId)
+        .gte("paid_at", from)
+        .lt("paid_at", to);
+      if (machineId) q = q.eq("machine_id", machineId);
+      return q.order("id").range(a, b);
+    }),
   ]);
 
   return {
@@ -72,6 +82,12 @@ export async function loadCostInputs(db: Db, orgId: string, year: number, tz: st
     parts: parts.map((p) => ({ machineId: p.machine_id, usedAt: Date.parse(p.used_at), quantity: Number(p.quantity), unitCostCents: p.unit_cost_cents })),
     fuel: fuel.map((f) => ({ machineId: f.machine_id, filledAt: Date.parse(f.filled_at), liters: Number(f.liters), costCents: f.cost_cents })),
     income: income.map((i) => ({ machineId: i.machine_id, month: i.month, amountCents: i.amount_cents })),
+    expenses: expenses.map((e) => ({
+      machineId: e.machine_id,
+      paidAt: Date.parse(e.paid_at),
+      amountCents: e.amount_cents,
+      linked: !!(e.maintenance_event_id || e.part_order_id || e.fuel_log_id),
+    })),
     // A period ends at an exclusive instant: one ending at local midnight on 1 January is last year's.
     billed: runs.flatMap((r) =>
       ((r.result as unknown as BillingResult).lines ?? [])

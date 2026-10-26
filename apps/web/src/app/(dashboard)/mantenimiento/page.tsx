@@ -37,6 +37,12 @@ export default async function MaintenancePage() {
                       {machine.hourMeter !== null ? t("current", { hours: formatHours(machine.hourMeter).replace(" h", "") }) : t("noMeter")}
                     </p>
                     {due && (
+                      <p className="text-sm font-medium">
+                        {due.name}
+                        {due.includes.length > 0 && <span className="font-normal text-muted"> · {t("includes", { names: due.includes.join(", ") })}</span>}
+                      </p>
+                    )}
+                    {due && (
                       <p className="text-sm">
                         {due.remaining <= 0 ? t("overdueBy", { hours: formatHours(-due.remaining).replace(" h", "") }) : t("remaining", { hours: formatHours(due.remaining).replace(" h", "") })}
                         {due.estimatedDays !== null && ` · ${t("eta", { days: Math.ceil(due.estimatedDays) })}`}

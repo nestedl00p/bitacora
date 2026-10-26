@@ -8,12 +8,14 @@ import { DowntimeRow } from "@/components/downtime-row";
 import { ReadingForm } from "@/components/reading-form";
 import { FuelForm } from "@/components/fuel-form";
 import { MaintenanceForm } from "@/components/maintenance-form";
+import { ScheduleEditor } from "@/components/schedule-editor";
 import { Badge, Card, Disclosure, LinkButton, PageTitle, RowLink, SectionTitle } from "@/components/ui";
 import { money } from "@bitacora/billing";
-import { formatDateTime, formatHours } from "@/lib/format";
+import { formatDateTime, formatDuration, formatHours } from "@/lib/format";
 import {
   averageFuelRate,
   dueForMachine,
+  repairDowntime,
   fuelRates,
   localDate,
   meanBetweenRepairs,
@@ -31,7 +33,7 @@ import { requestTime, requireMembership } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { isoToLocalInput } from "@/lib/time";
 import { saveReading } from "../../lecturas/actions";
-import { saveService } from "../../mantenimiento/actions";
+import { customizeSchedules, saveService, resetToCategorySchedules } from "../../mantenimiento/actions";
 import { saveFuel } from "../../mantenimiento/combustible/actions";
 import { closeDowntime, openDowntime } from "../../paros/actions";
 import { newQrCode, setRetired } from "../actions";
@@ -71,6 +73,7 @@ export default async function MachinePage({ params }: { params: Promise<{ id: st
     { data: fuel },
     { data: parts },
     costs,
+    { data: machineOrders },
   ] = await Promise.all([
     supabase
       .from("machines")
@@ -97,7 +100,9 @@ export default async function MachinePage({ params }: { params: Promise<{ id: st
       .limit(RECENT_READINGS),
     supabase
       .from("maintenance_events")
-      .select("id, kind, schedule_id, performed_at, hour_meter, notes, cost_cents, maintenance_schedules(name), part_usages(quantity, unit_cost_cents)")
+      .select(
+        "id, kind, schedule_id, performed_at, hour_meter, notes, cost_cents, maintenance_schedules(name), part_usages(quantity, unit_cost_cents), downtime_events(started_at, ended_at, reason_code)",
+      )
       .eq("machine_id", id)
       .eq("org_id", m.orgId)
       .order("performed_at", { ascending: false })
@@ -115,6 +120,8 @@ export default async function MachinePage({ params }: { params: Promise<{ id: st
       .limit(RECENT_FUEL),
     supabase.from("parts").select("id, name, unit, part_stock(on_hand)").eq("org_id", m.orgId).eq("active", true).order("name"),
     m.role === "owner" ? loadCostInputs(supabase, m.orgId, year, m.timezone, id) : Promise.resolve(null),
+    // For how long each repair's stop waited on parts.
+    supabase.from("part_orders").select("ordered_at, received_at, status").eq("org_id", m.orgId).eq("machine_id", id),
   ]);
   if (!machine) notFound();
 
@@ -129,6 +136,12 @@ export default async function MachinePage({ params }: { params: Promise<{ id: st
   const dues = dueForMachine({ id, categoryId: machine.category_id }, dueInputs.schedules, dueInputs.services, dueInputs.readings, now);
   const lastHours = readings?.[0] ? String(Number(readings[0].hour_meter)) : "";
   const forMachine = schedulesForMachine({ id, categoryId: machine.category_id }, dueInputs.schedules);
+  // Shown for editing while any is on (inactive levels stay listed); all off means the category's ladder applies.
+  const ownSchedules = dueInputs.schedules.some((s) => s.machineId === id && s.active)
+    ? dueInputs.schedules
+        .filter((s) => s.machineId === id)
+        .map((s) => ({ id: s.id, name: s.name, interval_hours: s.intervalHours, due_soon_hours: s.dueSoonHours, active: s.active }))
+    : [];
   const held = repairDurability(
     (repairs ?? []).map((r) => ({ id: r.id, machineId: id, performedAt: Date.parse(r.performed_at), hourMeter: Number(r.hour_meter) })),
     dueInputs.readings,
@@ -148,6 +161,9 @@ export default async function MachinePage({ params }: { params: Promise<{ id: st
       label: `${td.has(`reasons.${e.reason_code}`) ? td(`reasons.${e.reason_code}`) : e.reason_code} · ${formatDateTime(e.started_at, m.timezone)}${e.ended_at ? "" : ` (${td("ongoing")})`}`,
     }));
   const summary = costs ? yearSummary(costs, year, m.timezone).machines[0] : null;
+  const orderSpans = (machineOrders ?? []).map((o) => ({ orderedAt: Date.parse(o.ordered_at), receivedAt: o.received_at ? Date.parse(o.received_at) : null, status: o.status }));
+  const stopFor = (stop: { started_at: string; ended_at: string | null; reason_code: string } | null) =>
+    stop ? repairDowntime({ startedAt: Date.parse(stop.started_at), endedAt: stop.ended_at ? Date.parse(stop.ended_at) : null, reasonCode: stop.reason_code }, orderSpans, now) : null;
   const partsCost = (usages: { quantity: number; unit_cost_cents: number }[]) => usages.reduce((sum, u) => sum + Math.round(Number(u.quantity) * u.unit_cost_cents), 0);
 
   return (
@@ -194,6 +210,7 @@ export default async function MachinePage({ params }: { params: Promise<{ id: st
           {dues.map((d) => (
             <Card key={d.scheduleId} className={`mb-2 ${d.status === "overdue" ? "border-l-4 border-bad" : d.status === "due_soon" ? "border-l-4 border-warn" : ""}`}>
               <p className="font-semibold">{d.name}</p>
+              {d.includes.length > 0 && <p className="text-sm text-muted">{tm("includes", { names: d.includes.join(", ") })}</p>}
               <p className="text-sm">
                 {d.remaining <= 0 ? tm("overdueBy", { hours: formatHours(-d.remaining).replace(" h", "") }) : tm("remaining", { hours: formatHours(d.remaining).replace(" h", "") })}
                 {d.estimatedDays !== null && ` · ${tm("eta", { days: Math.ceil(d.estimatedDays) })}`}
@@ -201,11 +218,32 @@ export default async function MachinePage({ params }: { params: Promise<{ id: st
               <p className="text-sm text-muted">{tm("nextDue", { hours: formatHours(d.nextDue).replace(" h", "") })}</p>
             </Card>
           ))}
+          <Disclosure summary={tm("machineSchedules")} className="mb-2">
+            {ownSchedules.length ? (
+              <div className="space-y-3">
+                <p className="text-sm font-medium">{tm("ownLadder")}</p>
+                <ScheduleEditor schedules={ownSchedules} categoryId={null} machineId={machine.id} readOnly={m.role !== "owner"} />
+                {m.role === "owner" && <ActionButton action={resetToCategorySchedules.bind(null, machine.id)} label={tm("useCategory")} confirm={tm("useCategoryConfirm")} />}
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <p className="text-sm font-medium">{machine.category_id ? tm("categoryLadder") : tm("noLadder")}</p>
+                <ScheduleEditor schedules={forMachine.map((s) => ({ id: s.id, name: s.name, interval_hours: s.intervalHours, due_soon_hours: s.dueSoonHours, active: s.active }))} categoryId={null} readOnly />
+                {m.role === "owner" && (
+                  <>
+                    <p className="text-sm text-muted">{tm("customizeHint")}</p>
+                    <ActionButton action={customizeSchedules.bind(null, machine.id)} label={tm("customize")} />
+                  </>
+                )}
+              </div>
+            )}
+          </Disclosure>
           {!retired && (
             <Disclosure summary={tm("recordAny")} className="mb-2">
               <MaintenanceForm
                 action={saveService.bind(null, machine.id)}
                 schedules={forMachine.map((s) => ({ id: s.id, name: s.name }))}
+                defaultScheduleId={dues[0]?.scheduleId}
                 parts={partOptions}
                 stops={stops}
                 defaultAt={nowInput}
@@ -223,6 +261,7 @@ export default async function MachinePage({ params }: { params: Promise<{ id: st
             {services?.map((s) => {
               const partsCents = partsCost(s.part_usages);
               const d = held.get(s.id);
+              const stopped = s.kind === "repair" ? stopFor(s.downtime_events) : null;
               return (
                 <li key={s.id}>
                   <RowLink href={`/mantenimiento/servicios/${s.id}`}>
@@ -236,6 +275,12 @@ export default async function MachinePage({ params }: { params: Promise<{ id: st
                           {s.cost_cents !== null &&
                             ` · ${partsCents ? tm("costWithParts", { labor: money(s.cost_cents), parts: money(partsCents), total: money(s.cost_cents + partsCents) }) : money(s.cost_cents)}`}
                         </p>
+                        {stopped && (
+                          <p>
+                            {tm(stopped.ongoing ? "stoppedOngoing" : "stopped", { total: formatDuration(stopped.totalMs) })}
+                            {stopped.waitingMs > 0 && ` · ${tm("waitingParts", { time: formatDuration(stopped.waitingMs), work: formatDuration(stopped.workMs) })}`}
+                          </p>
+                        )}
                         {d && (
                           <p className={d.holding ? "text-good" : ""}>
                             {d.holding

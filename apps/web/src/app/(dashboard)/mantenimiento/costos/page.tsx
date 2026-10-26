@@ -68,6 +68,8 @@ export default async function CostsPage({ searchParams }: { searchParams: Promis
           <Row label={t("repairs")} value={money(s.totals.repairCents)} />
           <Row label={t("parts")} value={money(s.totals.partsCents)} />
           <Row label={t("fuel")} value={money(s.totals.fuelCents)} />
+          <Row label={t("other")} value={money(s.totals.otherCents)} />
+          {s.generalCents > 0 && <Row label={t("general")} value={money(s.generalCents)} />}
           <Row label={t("expense")} value={money(s.totals.expenseCents)} />
           <div className="border-t border-border pt-1.5">
             <Row label={t("margin")} value={money(s.totals.marginCents)} strong tone={marginTone(s.totals.marginCents)} />
@@ -94,6 +96,7 @@ export default async function CostsPage({ searchParams }: { searchParams: Promis
                   <Row label={t("expense")} value={money(x.expenseCents)} />
                   <p className="text-xs text-muted">
                     {t("expenseBreakdown", { services: money(x.serviceCents), repairs: money(x.repairCents), parts: money(x.partsCents), fuel: money(x.fuelCents) })}
+                    {x.otherCents > 0 && ` · ${t("otherShort", { amount: money(x.otherCents) })}`}
                   </p>
                   <p className="text-xs text-muted">{t("counts", { services: x.services, repairs: x.repairs, liters: x.fuelLiters })}</p>
                   {x.missingCosts > 0 && <Badge tone="warn">{t("missingCosts", { count: x.missingCosts })}</Badge>}

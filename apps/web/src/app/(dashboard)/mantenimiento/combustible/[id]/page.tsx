@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { money } from "@bitacora/billing";
 import { ActionButton } from "@/components/action-button";
 import { FuelForm } from "@/components/fuel-form";
+import { LinkedPayments } from "@/components/linked-payments";
 import { Badge, Card, PageTitle, SectionTitle } from "@/components/ui";
 import { formatDateTime, formatHours } from "@/lib/format";
 import { centsToInput } from "@/lib/money";
@@ -47,6 +48,7 @@ export default async function FuelPage({ params }: { params: Promise<{ id: strin
           <p className="text-muted">{td(`sources.${f.source}`)}</p>
           {f.notes && <p className="pt-1">{f.notes}</p>}
         </Card>
+        <LinkedPayments kind="fuel" id={f.id} orgId={m.orgId} timezone={m.timezone} />
         <section>
           <SectionTitle>{tc("edit")}</SectionTitle>
           <Card>

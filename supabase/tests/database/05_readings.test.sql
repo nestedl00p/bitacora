@@ -21,8 +21,8 @@ select is(
   '{decreased}', 'a meter that went backwards is flagged, not rejected'
 );
 select is(
-  (select count(*) from public.maintenance_schedules where category_id = 'a4000000-0000-4000-a000-000000000001'),
-  1::bigint, 'each category is seeded with a 250 h schedule'
+  (select array_agg(interval_hours::integer order by interval_hours) from public.maintenance_schedules where category_id = 'a4000000-0000-4000-a000-000000000001'),
+  '{250,500,1000,4000}'::integer[], 'each category is seeded with the 250/500/1000/4000 h ladder'
 );
 
 -- ── Dashboard write ───────────────────────────────────────────────────────────
@@ -45,7 +45,7 @@ select results_eq(
 select lives_ok(
   $$ insert into public.maintenance_events (org_id, machine_id, schedule_id, performed_at, hour_meter, cost_cents)
      values ('a1000000-0000-4000-a000-000000000001', 'a5000000-0000-4000-a000-000000000001',
-             (select id from public.maintenance_schedules where category_id = 'a4000000-0000-4000-a000-000000000001'),
+             (select id from public.maintenance_schedules where category_id = 'a4000000-0000-4000-a000-000000000001' and interval_hours = 250),
              '2031-01-10 09:00-06', 4300, 5000) $$,
   'staff can record a service'
 );
@@ -71,7 +71,7 @@ select lives_ok(
 set local request.jwt.claims to '{"sub":"b0000000-0000-4000-a000-000000000001","role":"authenticated"}';
 select is(
   (select count(*) from public.maintenance_schedules),
-  1::bigint, 'org B only sees its own schedules'
+  4::bigint, 'org B only sees its own schedules (its category''s ladder)'
 );
 select throws_ok(
   $$ insert into public.usage_readings (org_id, machine_id, kind, read_at, hour_meter)
@@ -190,7 +190,7 @@ insert into ids (k, id) select 'services', null;
 update ids set t = (select count(*)::text from public.maintenance_events) where k = 'services';
 select throws_ok(
   $$ select public.record_service('a1000000-0000-4000-a000-000000000001', 'a5000000-0000-4000-a000-000000000001',
-       (select id from public.maintenance_schedules where name = 'Servicio 500 h'), '2031-03-01 09:00-06', 4400,
+       (select id from public.maintenance_schedules where name = 'Servicio 500 h' and machine_id = 'a5000000-0000-4000-a000-000000000001'), '2031-03-01 09:00-06', 4400,
        null, null, '2031-03-01 11:00-06', '2031-03-01 13:00-06') $$,
   null, null, 'a service whose downtime overlaps another stop is refused'
 );
@@ -200,13 +200,13 @@ select is(
 );
 select throws_ok(
   $$ select public.record_service('a1000000-0000-4000-a000-000000000001', 'a5000000-0000-4000-a000-000000000001',
-       (select id from public.maintenance_schedules where name = 'Servicio 500 h'), '2031-03-02 09:00-06', 4400,
+       (select id from public.maintenance_schedules where name = 'Servicio 500 h' and machine_id = 'a5000000-0000-4000-a000-000000000001'), '2031-03-02 09:00-06', 4400,
        null, null, '2031-03-02 11:00-06', '2031-03-02 11:00-06') $$,
   '23514', null, 'a downtime that ends when it starts is refused'
 );
 select lives_ok(
   $$ select public.record_service('a1000000-0000-4000-a000-000000000001', 'a5000000-0000-4000-a000-000000000001',
-       (select id from public.maintenance_schedules where name = 'Servicio 500 h'), '2031-03-03 09:00-06', 4400.04,
+       (select id from public.maintenance_schedules where name = 'Servicio 500 h' and machine_id = 'a5000000-0000-4000-a000-000000000001'), '2031-03-03 09:00-06', 4400.04,
        'Cambio de aceite', 12000, '2031-03-03 08:00-06', '2031-03-03 11:00-06') $$,
   'a service with its downtime is recorded'
 );
@@ -220,7 +220,7 @@ select results_eq(
 );
 
 select lives_ok(
-  $$ delete from public.maintenance_schedules where name = 'Servicio 500 h' $$,
+  $$ delete from public.maintenance_schedules where name = 'Servicio 500 h' and machine_id = 'a5000000-0000-4000-a000-000000000001' $$,
   'a schedule with recorded services can be deleted'
 );
 select is(

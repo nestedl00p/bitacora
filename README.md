@@ -49,6 +49,23 @@ Every service and repair needs its cost: labor and anything else, typed in US$ (
 
 Screenshots are in [docs/screenshots/machine-costs](docs/screenshots/machine-costs).
 
+### Service ladder
+
+Each category starts with four levels: 250, 500, 1000 and 4000 h. A bigger service includes the smaller ones whose interval divides it: recording the 1000 h service also counts as the 500 h and the 250 h, and their counters restart from it. After the 4000 h service the whole cycle starts over. When several levels fall due at about the same hour (within the smaller one's warning window) they show as one, for example "Servicio 1000 h · incluye Servicio 500 h, Servicio 250 h", and the service form picks that one. Owners edit a category's levels in Flota → Categorías. A machine with a different cycle (another top level, or none) gets a ladder of its own from its page; turning it off goes back to the category's. A level with no service recorded yet counts from the machine's first hour-meter reading, so record each machine's last 500/1000/4000 h service once to set its counters right.
+
+Repairs also show how long the machine was stopped, and how much of that was waiting for parts: the time the machine's parts orders were pending during the stop (a stop reported as "waiting for parts" counts whole). Mantenimiento → Repuestos shows each supplier's average delivery time.
+
+## Payments
+
+Mantenimiento → Pagos records the money sent to whoever is in charge of buying, and what it paid for.
+
+- **Money sent** (owners): date, amount, who received it (a team member, or a name for someone outside the app), where it came from (company account, cash, personal money, other), the account and the transaction number.
+- **Expenses** (anyone; staff can correct only their own): amount, supplier, CCF number and the supplier's NIT/NRC, a photo or PDF of the receipt, and what it paid for: a service or repair, a parts order, a fuel fill, other expenses of a machine, or general expenses. It is paid either with money a person received or directly by the company (with the account and transaction number). Each repair, order and fill page lists its payments and links to record one; paying a fill that had no price gives it that price.
+- **Balances**: what each person received minus what they accounted for. Atención lists balances with no movement for 14 days, expenses without a CCF and money not sent from the company account (from the last 90 days).
+- The yearly cost report doesn't count a linked payment twice: the repair, parts and fuel costs already include it. Payments for a machine that aren't linked to anything count as its other expenses; general expenses count in the total only. Pagos has a CSV of the year's expenses, with CCF numbers, for the accountant.
+
+Screenshots are in [docs/screenshots/payments](docs/screenshots/payments).
+
 ## Local development
 
 Needs Node 24 and Docker Desktop running.

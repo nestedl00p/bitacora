@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { averageFuelRate, fuelRates, meanBetweenRepairs, repairDurability, yearSummary, type CostInputs } from "../src/costs";
+import { averageFuelRate, fuelRates, meanBetweenRepairs, repairDowntime, repairDurability, supplierLeadTimes, yearSummary, type CostInputs } from "../src/costs";
 
 const TZ = "America/El_Salvador";
 const sv = (local: string) => Date.parse(`${local.replace(" ", "T")}:00-06:00`);
@@ -96,6 +96,11 @@ describe("year summary", () => {
       // 1 Jan 2027 local time is the next year.
       { machineId: "a", at: sv("2027-01-01 00:00"), amountCents: 77777 },
     ],
+    expenses: [
+      { machineId: "a", paidAt: sv("2026-10-16 11:00"), amountCents: 1500, linked: false },
+      { machineId: "a", paidAt: sv("2026-10-13 10:00"), amountCents: 13600, linked: true },
+      { machineId: null, paidAt: sv("2026-05-01 10:00"), amountCents: 2000, linked: false },
+    ],
   };
 
   it("adds expenses and income per machine in the org's time zone", () => {
@@ -106,12 +111,13 @@ describe("year summary", () => {
       repairCents: 6000,
       partsCents: 10202,
       fuelCents: 13200,
+      otherCents: 1500,
       fuelLiters: 208.5,
-      expenseCents: 33902,
+      expenseCents: 35402,
       billedCents: 100000,
       manualIncomeCents: 265000,
       incomeCents: 365000,
-      marginCents: 331098,
+      marginCents: 329598,
       services: 1,
       repairs: 1,
       missingCosts: 1,
@@ -123,7 +129,59 @@ describe("year summary", () => {
     expect(s.machines.find((m) => m.machineId === "b")).toMatchObject({ expenseCents: 0, incomeCents: 0, missingCosts: 1 });
     expect(s.unassignedBilledCents).toBe(-5000);
     expect(s.totals.incomeCents).toBe(360000);
-    expect(s.totals.marginCents).toBe(360000 - 33902);
+    expect(s.generalCents).toBe(2000);
+    expect(s.totals.expenseCents).toBe(35402 + 2000);
+    expect(s.totals.marginCents).toBe(360000 - 35402 - 2000);
     expect(s.machines[0]!.machineId).toBe("b"); // lowest margin first
+  });
+});
+
+describe("repair downtime", () => {
+  const H = 3_600_000;
+  const stop = { startedAt: sv("2026-10-12 09:00"), endedAt: sv("2026-10-14 17:00"), reasonCode: "repair" };
+
+  it("counts the time an order for the machine was pending during the stop", () => {
+    const d = repairDowntime(stop, [{ orderedAt: sv("2026-10-12 11:00"), receivedAt: sv("2026-10-13 10:00"), status: "received" }], 0);
+    expect(d).toEqual({ totalMs: 56 * H, waitingMs: 23 * H, workMs: 33 * H, ongoing: false });
+  });
+
+  it("merges overlapping orders, clips them to the stop and skips cancelled ones", () => {
+    const d = repairDowntime(
+      stop,
+      [
+        { orderedAt: sv("2026-10-11 09:00"), receivedAt: sv("2026-10-12 21:00"), status: "received" },
+        { orderedAt: sv("2026-10-12 20:00"), receivedAt: sv("2026-10-13 09:00"), status: "received" },
+        { orderedAt: sv("2026-10-13 09:00"), receivedAt: null, status: "cancelled" },
+      ],
+      0,
+    );
+    expect(d.waitingMs).toBe(24 * H);
+  });
+
+  it("counts a pending order and an open stop up to now", () => {
+    const now = sv("2026-10-13 09:00");
+    const d = repairDowntime({ ...stop, endedAt: null }, [{ orderedAt: sv("2026-10-12 21:00"), receivedAt: null, status: "ordered" }], now);
+    expect(d).toEqual({ totalMs: 24 * H, waitingMs: 12 * H, workMs: 12 * H, ongoing: true });
+  });
+
+  it("counts a stop reported as waiting for parts whole", () => {
+    expect(repairDowntime({ ...stop, reasonCode: "parts" }, [], 0).waitingMs).toBe(56 * H);
+  });
+});
+
+describe("supplier lead times", () => {
+  it("averages received orders per supplier, slowest first", () => {
+    expect(
+      supplierLeadTimes([
+        { supplier: "Norte", orderedAt: sv("2026-08-20 10:00"), receivedAt: sv("2026-08-25 10:00") },
+        { supplier: "Norte ", orderedAt: sv("2026-09-01 10:00"), receivedAt: sv("2026-09-04 10:00") },
+        { supplier: "Centro", orderedAt: sv("2026-10-12 10:00"), receivedAt: sv("2026-10-13 10:00") },
+        { supplier: "Centro", orderedAt: sv("2026-10-20 10:00"), receivedAt: null },
+        { supplier: null, orderedAt: 0, receivedAt: 1 },
+      ]),
+    ).toEqual([
+      { supplier: "Norte", orders: 2, avgDays: 4 },
+      { supplier: "Centro", orders: 1, avgDays: 1 },
+    ]);
   });
 });

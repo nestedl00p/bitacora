@@ -351,6 +351,56 @@ isOneToOne: false
       referencedColumns: ["org_id","id"]
     }
                   ]
+                },"expenses": {
+                  Row: {
+                    "account": string | null,"amount_cents": number,"ccf_number": string | null,"created_at": string,"created_by": string | null,"fuel_log_id": string | null,"holder_name": string | null,"holder_user_id": string | null,"id": string,"machine_id": string | null,"maintenance_event_id": string | null,"notes": string | null,"org_id": string,"paid_at": string,"paid_with": Database["public"]['Enums']["expense_payment"],"part_order_id": string | null,"receipt_path": string | null,"source": Database["public"]['Enums']["money_source"] | null,"supplier": string | null,"supplier_tax_id": string | null,"transaction_ref": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account"?: string | null,"amount_cents": number,"ccf_number"?: string | null,"created_at"?: string,"created_by"?: string | null,"fuel_log_id"?: string | null,"holder_name"?: string | null,"holder_user_id"?: string | null,"id"?: string,"machine_id"?: string | null,"maintenance_event_id"?: string | null,"notes"?: string | null,"org_id": string,"paid_at": string,"paid_with": Database["public"]['Enums']["expense_payment"],"part_order_id"?: string | null,"receipt_path"?: string | null,"source"?: Database["public"]['Enums']["money_source"] | null,"supplier"?: string | null,"supplier_tax_id"?: string | null,"transaction_ref"?: string | null
+                  }
+                  Update: {
+                    "account"?: string | null,"amount_cents"?: number,"ccf_number"?: string | null,"created_at"?: string,"created_by"?: string | null,"fuel_log_id"?: string | null,"holder_name"?: string | null,"holder_user_id"?: string | null,"id"?: string,"machine_id"?: string | null,"maintenance_event_id"?: string | null,"notes"?: string | null,"org_id"?: string,"paid_at"?: string,"paid_with"?: Database["public"]['Enums']["expense_payment"],"part_order_id"?: string | null,"receipt_path"?: string | null,"source"?: Database["public"]['Enums']["money_source"] | null,"supplier"?: string | null,"supplier_tax_id"?: string | null,"transaction_ref"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "expenses_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "orgs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "expenses_org_id_fuel_log_id_fkey"
+      columns: ["org_id","fuel_log_id"]
+isOneToOne: false
+      referencedRelation: "fuel_logs"
+      referencedColumns: ["org_id","id"]
+    },{
+      foreignKeyName: "expenses_org_id_holder_user_id_fkey"
+      columns: ["org_id","holder_user_id"]
+isOneToOne: false
+      referencedRelation: "org_members"
+      referencedColumns: ["org_id","user_id"]
+    },{
+      foreignKeyName: "expenses_org_id_machine_id_fkey"
+      columns: ["org_id","machine_id"]
+isOneToOne: false
+      referencedRelation: "machines"
+      referencedColumns: ["org_id","id"]
+    },{
+      foreignKeyName: "expenses_org_id_maintenance_event_id_fkey"
+      columns: ["org_id","maintenance_event_id"]
+isOneToOne: false
+      referencedRelation: "maintenance_events"
+      referencedColumns: ["org_id","id"]
+    },{
+      foreignKeyName: "expenses_org_id_part_order_id_fkey"
+      columns: ["org_id","part_order_id"]
+isOneToOne: false
+      referencedRelation: "part_orders"
+      referencedColumns: ["org_id","id"]
+    }
+                  ]
                 },"extras": {
                   Row: {
                     "charged_at": string | null,"code": string,"contract_id": string,"id": string,"kind": Database["public"]['Enums']["extra_kind"],"label": string | null,"machine_id": string | null,"org_id": string,"quantity": number | null,"unit": Database["public"]['Enums']["extra_unit"] | null,"unit_price_cents": number | null
@@ -407,6 +457,32 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "machines"
       referencedColumns: ["org_id","id"]
+    }
+                  ]
+                },"fund_transfers": {
+                  Row: {
+                    "account": string | null,"amount_cents": number,"created_at": string,"created_by": string | null,"holder_name": string | null,"holder_user_id": string | null,"id": string,"notes": string | null,"org_id": string,"sent_at": string,"source": Database["public"]['Enums']["money_source"],"transaction_ref": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account"?: string | null,"amount_cents": number,"created_at"?: string,"created_by"?: string | null,"holder_name"?: string | null,"holder_user_id"?: string | null,"id"?: string,"notes"?: string | null,"org_id": string,"sent_at": string,"source": Database["public"]['Enums']["money_source"],"transaction_ref"?: string | null
+                  }
+                  Update: {
+                    "account"?: string | null,"amount_cents"?: number,"created_at"?: string,"created_by"?: string | null,"holder_name"?: string | null,"holder_user_id"?: string | null,"id"?: string,"notes"?: string | null,"org_id"?: string,"sent_at"?: string,"source"?: Database["public"]['Enums']["money_source"],"transaction_ref"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "fund_transfers_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "orgs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "fund_transfers_org_id_holder_user_id_fkey"
+      columns: ["org_id","holder_user_id"]
+isOneToOne: false
+      referencedRelation: "org_members"
+      referencedColumns: ["org_id","user_id"]
     }
                   ]
                 },"holidays": {
@@ -912,6 +988,14 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"fund_balances": {
+                  Row: {
+                    "balance_cents": number | null,"holder_name": string | null,"holder_user_id": string | null,"last_received_at": string | null,"last_spent_at": string | null,"org_id": string | null,"received_cents": number | null,"spent_cents": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
                 },"latest_readings": {
                   Row: {
                     "flags": (string)[] | null,"hour_meter": number | null,"id": string | null,"kind": Database["public"]['Enums']["reading_kind"] | null,"machine_id": string | null,"org_id": string | null,"photo_path": string | null,"read_at": string | null
@@ -1084,7 +1168,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "billing_cadence": "monthly"|"semimonthly"|"weekly"|"contract_end","billing_run_status": "draft"|"issued"|"void","confirmation_status": "pending"|"confirmed"|"disputed","contract_status": "draft"|"active"|"closed"|"cancelled","downtime_source": "qr"|"dashboard"|"whatsapp"|"import","extra_kind": "delivery"|"pickup"|"operator"|"fuel"|"other","extra_unit": "flat"|"per_day"|"per_unit","machine_status": "available"|"rented"|"down"|"retired","maintenance_kind": "service"|"repair","member_role": "owner"|"staff","notification_channel": "whatsapp"|"email","notification_status": "queued"|"sending"|"sent"|"failed"|"cancelled","part_order_status": "ordered"|"received"|"cancelled","payment_method": "cash"|"transfer"|"check"|"card"|"other","reading_kind": "shift_start"|"shift_end"|"manual"|"meter_reset"
+            "billing_cadence": "monthly"|"semimonthly"|"weekly"|"contract_end","billing_run_status": "draft"|"issued"|"void","confirmation_status": "pending"|"confirmed"|"disputed","contract_status": "draft"|"active"|"closed"|"cancelled","downtime_source": "qr"|"dashboard"|"whatsapp"|"import","expense_payment": "fund"|"direct","extra_kind": "delivery"|"pickup"|"operator"|"fuel"|"other","extra_unit": "flat"|"per_day"|"per_unit","machine_status": "available"|"rented"|"down"|"retired","maintenance_kind": "service"|"repair","member_role": "owner"|"staff","money_source": "company_account"|"cash"|"personal"|"other","notification_channel": "whatsapp"|"email","notification_status": "queued"|"sending"|"sent"|"failed"|"cancelled","part_order_status": "ordered"|"received"|"cancelled","payment_method": "cash"|"transfer"|"check"|"card"|"other","reading_kind": "shift_start"|"shift_end"|"manual"|"meter_reset"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1200,7 +1284,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "billing_cadence": ["monthly", "semimonthly", "weekly", "contract_end"],"billing_run_status": ["draft", "issued", "void"],"confirmation_status": ["pending", "confirmed", "disputed"],"contract_status": ["draft", "active", "closed", "cancelled"],"downtime_source": ["qr", "dashboard", "whatsapp", "import"],"extra_kind": ["delivery", "pickup", "operator", "fuel", "other"],"extra_unit": ["flat", "per_day", "per_unit"],"machine_status": ["available", "rented", "down", "retired"],"maintenance_kind": ["service", "repair"],"member_role": ["owner", "staff"],"notification_channel": ["whatsapp", "email"],"notification_status": ["queued", "sending", "sent", "failed", "cancelled"],"part_order_status": ["ordered", "received", "cancelled"],"payment_method": ["cash", "transfer", "check", "card", "other"],"reading_kind": ["shift_start", "shift_end", "manual", "meter_reset"]
+            "billing_cadence": ["monthly", "semimonthly", "weekly", "contract_end"],"billing_run_status": ["draft", "issued", "void"],"confirmation_status": ["pending", "confirmed", "disputed"],"contract_status": ["draft", "active", "closed", "cancelled"],"downtime_source": ["qr", "dashboard", "whatsapp", "import"],"expense_payment": ["fund", "direct"],"extra_kind": ["delivery", "pickup", "operator", "fuel", "other"],"extra_unit": ["flat", "per_day", "per_unit"],"machine_status": ["available", "rented", "down", "retired"],"maintenance_kind": ["service", "repair"],"member_role": ["owner", "staff"],"money_source": ["company_account", "cash", "personal", "other"],"notification_channel": ["whatsapp", "email"],"notification_status": ["queued", "sending", "sent", "failed", "cancelled"],"part_order_status": ["ordered", "received", "cancelled"],"payment_method": ["cash", "transfer", "check", "card", "other"],"reading_kind": ["shift_start", "shift_end", "manual", "meter_reset"]
           }
         }
 } as const

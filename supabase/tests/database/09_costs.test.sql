@@ -29,20 +29,20 @@ set local request.jwt.claims to '{"sub":"a0000000-0000-4000-a000-000000000002","
 select throws_ok(
   $$ insert into public.maintenance_events (org_id, machine_id, schedule_id, performed_at, hour_meter)
      values ('a1000000-0000-4000-a000-000000000001', 'a5000000-0000-4000-a000-000000000001',
-             (select id from public.maintenance_schedules where category_id = 'a4000000-0000-4000-a000-000000000001'),
+             (select id from public.maintenance_schedules where category_id = 'a4000000-0000-4000-a000-000000000001' and interval_hours = 250),
              '2031-01-10 09:00-06', 4300) $$,
   '23514', null, 'a service without a cost is refused'
 );
 select throws_ok(
   $$ select public.record_service('a1000000-0000-4000-a000-000000000001', 'a5000000-0000-4000-a000-000000000001',
-       (select id from public.maintenance_schedules where category_id = 'a4000000-0000-4000-a000-000000000001'),
+       (select id from public.maintenance_schedules where category_id = 'a4000000-0000-4000-a000-000000000001' and interval_hours = 250),
        '2031-01-10 09:00-06', 4300) $$,
   '23514', null, 'record_service also needs the cost'
 );
 select throws_ok(
   $$ insert into public.maintenance_events (org_id, machine_id, kind, schedule_id, performed_at, hour_meter, cost_cents)
      values ('a1000000-0000-4000-a000-000000000001', 'a5000000-0000-4000-a000-000000000001', 'repair',
-             (select id from public.maintenance_schedules where category_id = 'a4000000-0000-4000-a000-000000000001'),
+             (select id from public.maintenance_schedules where category_id = 'a4000000-0000-4000-a000-000000000001' and interval_hours = 250),
              '2031-01-10 09:00-06', 4300, 100) $$,
   '23514', null, 'a repair does not reset a service schedule'
 );

@@ -30,6 +30,9 @@ export interface MeterReading {
 export interface ServiceDue {
   scheduleId: string;
   name: string;
+  intervalHours: number;
+  /** Smaller services of the ladder due at about the same hour, done as part of this one. */
+  includes: string[];
   nextDue: number;
   remaining: number;
   status: ServiceStatus;
@@ -99,7 +102,7 @@ export function serviceDue(
   const status: ServiceStatus = remaining <= 0 ? "overdue" : remaining <= schedule.dueSoonHours ? "due_soon" : "ok";
   const estimatedDays =
     avgDailyHours && avgDailyHours > 0 ? Math.max(0, Math.round((remaining / avgDailyHours) * 10) / 10) : null;
-  return { scheduleId: schedule.id, name: schedule.name, nextDue, remaining, status, estimatedDays };
+  return { scheduleId: schedule.id, name: schedule.name, intervalHours: schedule.intervalHours, includes: [], nextDue, remaining, status, estimatedDays };
 }
 
 /**
@@ -119,10 +122,45 @@ export function meterOffset(sorted: MeterReading[]): (t: number) => number {
   return (t) => steps.filter((s) => s.at <= t).at(-1)?.offset ?? 0;
 }
 
+/** Whether a service on a schedule of `by` hours also counts as one of `of` hours (the ladder). */
+export const covers = (by: number, of: number): boolean => by >= of && Math.abs(by / of - Math.round(by / of)) < 1e-9;
+
+const SEVERITY: Record<ServiceStatus, number> = { ok: 0, due_soon: 1, overdue: 2 };
+
+/**
+ * Folds the smaller services of the ladder into a bigger one due within their due-soon window:
+ * at 1000 h the 500 h and 250 h are part of the 1000 h service, so one entry shows (the earliest
+ * hour and the worst status of the group).
+ */
+export function groupDues(dues: (ServiceDue & { dueSoonHours: number })[]): ServiceDue[] {
+  const out: ServiceDue[] = [];
+  for (const d of [...dues].sort((a, b) => b.intervalHours - a.intervalHours)) {
+    const big = out.find((r) => r.intervalHours > d.intervalHours && covers(r.intervalHours, d.intervalHours) && Math.abs(r.nextDue - d.nextDue) <= Math.max(d.dueSoonHours, 1));
+    const { dueSoonHours: _, ...due } = d;
+    if (!big) {
+      out.push(due);
+      continue;
+    }
+    big.includes.push(d.name);
+    if (d.remaining < big.remaining) {
+      big.remaining = d.remaining;
+      big.nextDue = d.nextDue;
+      big.estimatedDays = d.estimatedDays;
+    }
+    if (SEVERITY[d.status] > SEVERITY[big.status]) big.status = d.status;
+  }
+  return out.sort((a, b) => a.remaining - b.remaining);
+}
+
 /**
  * Service status for each of a machine's schedules. `readings` must include the first and
  * latest reading, every meter_reset with the reading before it, and the recent ones for the
  * average (public.meter_points returns exactly that). nextDue is on the current meter.
+ *
+ * A service counts for its own schedule and for every smaller one whose interval divides it (a
+ * 1000 h service is also the 500 h and 250 h), so after the top of the ladder the cycle starts
+ * over. Pass every schedule (inactive and other machines' too) so old services keep their
+ * interval. Services due together are grouped (see groupDues).
  */
 export function dueForMachine(
   machine: { id: string; categoryId: string | null },
@@ -138,14 +176,20 @@ export function dueForMachine(
   const current = last ? last.hourMeter + currentOffset : null;
   const first = mine[0]?.hourMeter ?? null;
   const avg = averageDailyHours(mine, now);
-  const out: ServiceDue[] = [];
+  const interval = new Map(schedules.map((s) => [s.id, s.intervalHours]));
+  const out: (ServiceDue & { dueSoonHours: number })[] = [];
   for (const schedule of schedulesForMachine(machine, schedules)) {
     const lastService = services
-      .filter((s) => s.machineId === machine.id && s.scheduleId === schedule.id)
+      .filter((s) => {
+        if (s.machineId !== machine.id || s.scheduleId === null) return false;
+        if (s.scheduleId === schedule.id) return true;
+        const by = interval.get(s.scheduleId);
+        return by !== undefined && covers(by, schedule.intervalHours);
+      })
       .sort((a, b) => b.performedAt - a.performedAt)[0];
     const service = lastService ? { ...lastService, hourMeter: lastService.hourMeter + offsetAt(lastService.performedAt) } : null;
     const due = serviceDue(current, first, service, schedule, avg);
-    if (due) out.push({ ...due, nextDue: Math.round((due.nextDue - currentOffset) * 10) / 10 });
+    if (due) out.push({ ...due, nextDue: Math.round((due.nextDue - currentOffset) * 10) / 10, dueSoonHours: schedule.dueSoonHours });
   }
-  return out.sort((a, b) => a.remaining - b.remaining);
+  return groupDues(out);
 }

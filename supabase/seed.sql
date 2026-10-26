@@ -124,10 +124,10 @@ insert into public.usage_readings (org_id, machine_id, contract_id, kind, read_a
 
 insert into public.maintenance_events (id, org_id, machine_id, kind, schedule_id, performed_at, hour_meter, notes, cost_cents, recorded_by) values
   ('ae000000-0000-4000-a000-000000000001', 'a1000000-0000-4000-a000-000000000001', 'a5000000-0000-4000-a000-000000000001', 'service',
-    (select id from public.maintenance_schedules where category_id = 'a4000000-0000-4000-a000-000000000001'),
+    (select id from public.maintenance_schedules where category_id = 'a4000000-0000-4000-a000-000000000001' and interval_hours = 250),
     '2026-09-01 09:00-06', 4020.0, 'Servicio 250 h en patio', 4500, 'a0000000-0000-4000-a000-000000000002'),
   ('be000000-0000-4000-a000-000000000001', 'b1000000-0000-4000-a000-000000000001', 'b5000000-0000-4000-a000-000000000001', 'service',
-    (select id from public.maintenance_schedules where category_id = 'b4000000-0000-4000-a000-000000000001'),
+    (select id from public.maintenance_schedules where category_id = 'b4000000-0000-4000-a000-000000000001' and interval_hours = 250),
     '2026-08-15 09:00-06', 700.0, 'Servicio 250 h', 3000, 'b0000000-0000-4000-a000-000000000001');
 
 -- ── Parts, fuel and income (machine costs) ────────────────────────────────────
@@ -271,3 +271,33 @@ insert into public.agent_drafts (org_id, agent, session_id, kind, status, summar
   ('b1000000-0000-4000-a000-000000000001', 'owner_copilot', 'bc000000-0000-4000-a000-000000000001', 'handoff', 'dismissed',
    'Pregunta sin responder', '{"question":"¿Cuánto me debe Urbanizadora Sur?"}', null, 'user:b0000000-0000-4000-a000-000000000001',
    'b0000000-0000-4000-a000-000000000001', '2026-09-20 18:05-06');
+
+-- ── Money sent and expenses ───────────────────────────────────────────────────
+-- Carlos sends Mario money to buy parts and fuel; Mario accounts for most of it with receipts.
+-- The water pump is paid by the company directly.
+insert into public.fund_transfers (org_id, sent_at, amount_cents, holder_user_id, holder_name, source, account, transaction_ref, notes, created_by) values
+  ('a1000000-0000-4000-a000-000000000001', '2026-10-08 09:00-06', 30000, 'a0000000-0000-4000-a000-000000000002', null,
+   'company_account', 'Banco Agrícola ****4521', 'TRF-88213', 'Para repuestos y combustible', 'a0000000-0000-4000-a000-000000000001'),
+  ('a1000000-0000-4000-a000-000000000001', '2026-10-15 08:00-06', 5000, 'a0000000-0000-4000-a000-000000000002', null,
+   'personal', 'Efectivo de Carlos', null, null, 'a0000000-0000-4000-a000-000000000001'),
+  ('b1000000-0000-4000-a000-000000000001', '2026-09-30 09:00-06', 20000, null, 'Encargado de taller',
+   'company_account', 'Banco Cuscatlán ****0090', 'TRF-1001', null, 'b0000000-0000-4000-a000-000000000001');
+
+insert into public.expenses (org_id, paid_at, amount_cents, paid_with, holder_user_id, holder_name, source, account, transaction_ref,
+                             supplier, ccf_number, supplier_tax_id, part_order_id, fuel_log_id, machine_id, notes, created_by) values
+  ('a1000000-0000-4000-a000-000000000001', '2026-10-09 07:40-06', 10450, 'fund', 'a0000000-0000-4000-a000-000000000002', null, null, null, null,
+   'Gasolinera Puma Santa Ana', 'CCF-004512', '0614-120399-102-3', null,
+   (select id from public.fuel_logs where machine_id = 'a5000000-0000-4000-a000-000000000001' and liters = 95), null, null,
+   'a0000000-0000-4000-a000-000000000002'),
+  ('a1000000-0000-4000-a000-000000000001', '2026-10-13 10:00-06', 13600, 'fund', 'a0000000-0000-4000-a000-000000000002', null, null, null, null,
+   'Hidráulica Centro', 'CCF-1187', '0210-050611-101-7', 'af000000-0000-4000-a000-000000000002', null, null, null,
+   'a0000000-0000-4000-a000-000000000002'),
+  ('a1000000-0000-4000-a000-000000000001', '2026-10-16 11:00-06', 1500, 'fund', 'a0000000-0000-4000-a000-000000000002', null, null, null, null,
+   'Ferretería La Económica', null, null, null, null, 'a5000000-0000-4000-a000-000000000001', 'Grasa y trapos',
+   'a0000000-0000-4000-a000-000000000002'),
+  ('a1000000-0000-4000-a000-000000000001', '2026-10-13 09:30-06', 18500, 'direct', null, null, 'company_account', 'Banco Agrícola ****4521', 'TRF-88290',
+   'Repuestos del Norte', 'CCF-20931', '0614-010190-001-5', 'af000000-0000-4000-a000-000000000003', null, null, 'Pago adelantado de la bomba',
+   'a0000000-0000-4000-a000-000000000001'),
+  ('b1000000-0000-4000-a000-000000000001', '2026-10-01 07:30-06', 7700, 'fund', null, 'Encargado de taller', null, null, null,
+   'Gasolinera', null, null, null, (select id from public.fuel_logs where machine_id = 'b5000000-0000-4000-a000-000000000001' limit 1), null, null,
+   'b0000000-0000-4000-a000-000000000001');

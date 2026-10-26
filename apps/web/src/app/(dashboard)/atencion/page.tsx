@@ -5,8 +5,9 @@ import { DowntimeRow } from "@/components/downtime-row";
 import { Badge, PageTitle, RowLink } from "@/components/ui";
 import { money } from "@bitacora/billing";
 import { runDates } from "@/lib/billing/period";
-import { formatDateTime, formatHours, formatLocalDate } from "@/lib/format";
+import { formatDate, formatDateTime, formatHours, formatLocalDate } from "@/lib/format";
 import { loadMachineDue } from "@/lib/maintenance-data";
+import { loadHolders, STALE_DAYS } from "@/lib/payments-data";
 import { MAINTENANCE_ONLY } from "@/lib/modules";
 import { stockOf } from "@/lib/parts";
 import { requestTime, requireMembership } from "@/lib/session";
@@ -14,6 +15,9 @@ import { createClient } from "@/lib/supabase/server";
 import { addDays, todayLocal, wallToIso } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Requiere atención" };
+
+/** Expenses without a CCF and money sent from outside the company account are listed this many days. */
+const PAYMENTS_DAYS = 90;
 
 export default async function AttentionPage() {
   const m = await requireMembership();
@@ -23,6 +27,7 @@ export default async function AttentionPage() {
   const ta = await getTranslations("agents");
   const tp = await getTranslations("parts");
   const tf = await getTranslations("fuel");
+  const tpay = await getTranslations("payments");
   const supabase = await createClient();
   const now = requestTime();
   const today = todayLocal(m.timezone, new Date(now));
@@ -39,6 +44,10 @@ export default async function AttentionPage() {
     { data: uncostedServices },
     { data: lateOrders },
     { data: parts },
+    { data: noCcf },
+    { data: offBook },
+    { data: fundBalances },
+    holders,
   ] = await Promise.all([
     supabase
       .from("downtime_events")
@@ -101,7 +110,27 @@ export default async function AttentionPage() {
       .lt("expected_on", today)
       .order("expected_on"),
     supabase.from("parts").select("id, name, unit, min_stock, part_stock(on_hand)").eq("org_id", m.orgId).eq("active", true).gt("min_stock", 0).order("name"),
+    // Payments: expenses without a CCF and money not sent from the company account, recently.
+    supabase
+      .from("expenses")
+      .select("id, paid_at, amount_cents, supplier")
+      .eq("org_id", m.orgId)
+      .is("ccf_number", null)
+      .gte("paid_at", new Date(now - PAYMENTS_DAYS * 86_400_000).toISOString())
+      .order("paid_at", { ascending: false }),
+    supabase
+      .from("fund_transfers")
+      .select("id, sent_at, amount_cents, source, holder_user_id, holder_name")
+      .eq("org_id", m.orgId)
+      .neq("source", "company_account")
+      .gte("sent_at", new Date(now - PAYMENTS_DAYS * 86_400_000).toISOString())
+      .order("sent_at", { ascending: false }),
+    supabase.from("fund_balances").select("holder_user_id, holder_name, balance_cents, last_received_at, last_spent_at").eq("org_id", m.orgId).gt("balance_cents", 0),
+    loadHolders(supabase, m.orgId),
   ]);
+  const staleBalances = (fundBalances ?? []).filter(
+    (b) => Math.max(Date.parse(b.last_received_at ?? "1970-01-01"), Date.parse(b.last_spent_at ?? "1970-01-01")) < now - STALE_DAYS * 86_400_000,
+  );
   const lowParts = (parts ?? []).filter((p) => Number(stockOf(p.part_stock)?.on_hand ?? 0) < Number(p.min_stock));
   const names = new Map((members ?? []).map((x) => [x.user_id, x.display_name]));
   const pendingDrafts = (MAINTENANCE_ONLY ? [] : (proposals ?? [])).map((d) => ({ ...d, reporter: d.reported_by ? (names.get(d.reported_by) ?? null) : null }));
@@ -131,7 +160,8 @@ export default async function AttentionPage() {
 
   const extra =
     overdue.length + soon.length + (flagged?.length ?? 0) + missingStart.length + missingEnd.length + overduePayments.length + draftRuns.length + pendingDrafts.length +
-      (uncostedFuel?.length ?? 0) + (uncostedServices?.length ?? 0) + (lateOrders?.length ?? 0) + lowParts.length === 0 &&
+      (uncostedFuel?.length ?? 0) + (uncostedServices?.length ?? 0) + (lateOrders?.length ?? 0) + lowParts.length +
+      (noCcf?.length ?? 0) + (offBook?.length ?? 0) + staleBalances.length === 0 &&
     groups.length === 0;
 
   return (
@@ -202,8 +232,13 @@ export default async function AttentionPage() {
               {overdue.map((x) => (
                 <li key={x.id}>
                   <RowLink href={`/flota/${x.id}`}>
-                    <p className="font-semibold">{x.name}</p>
-                    <p className="text-sm text-muted">{tm("overdueBy", { hours: formatHours(-x.primary!.remaining).replace(" h", "") })}</p>
+                    <p className="font-semibold">
+                      {x.name} · {x.primary!.name}
+                    </p>
+                    <p className="text-sm text-muted">
+                      {tm("overdueBy", { hours: formatHours(-x.primary!.remaining).replace(" h", "") })}
+                      {x.primary!.includes.length > 0 && ` · ${tm("includes", { names: x.primary!.includes.join(", ") })}`}
+                    </p>
                   </RowLink>
                 </li>
               ))}
@@ -219,8 +254,72 @@ export default async function AttentionPage() {
               {soon.map((x) => (
                 <li key={x.id}>
                   <RowLink href={`/flota/${x.id}`}>
-                    <p className="font-semibold">{x.name}</p>
-                    <p className="text-sm text-muted">{tm("remaining", { hours: formatHours(x.primary!.remaining).replace(" h", "") })}</p>
+                    <p className="font-semibold">
+                      {x.name} · {x.primary!.name}
+                    </p>
+                    <p className="text-sm text-muted">
+                      {tm("remaining", { hours: formatHours(x.primary!.remaining).replace(" h", "") })}
+                      {x.primary!.includes.length > 0 && ` · ${tm("includes", { names: x.primary!.includes.join(", ") })}`}
+                    </p>
+                  </RowLink>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {staleBalances.length > 0 && (
+          <section>
+            <h2 className="mb-2.5 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted">
+              {t("staleBalances")} <Badge tone="warn">{staleBalances.length}</Badge>
+            </h2>
+            <ul className="space-y-2">
+              {staleBalances.map((b) => (
+                <li key={`${b.holder_user_id}-${b.holder_name}`}>
+                  <RowLink href="/mantenimiento/pagos">
+                    <p className="font-semibold">
+                      {holders.label(b)} · {money(b.balance_cents ?? 0)}
+                    </p>
+                    <p className="text-sm text-muted">{tpay("stale", { days: STALE_DAYS })}</p>
+                  </RowLink>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {!!noCcf?.length && (
+          <section>
+            <h2 className="mb-2.5 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted">
+              {t("noCcf")} <Badge tone="warn">{noCcf.length}</Badge>
+            </h2>
+            <ul className="space-y-2">
+              {noCcf.map((e) => (
+                <li key={e.id}>
+                  <RowLink href={`/mantenimiento/pagos/gastos/${e.id}`}>
+                    <p className="font-semibold">
+                      {e.supplier ?? tpay("noSupplier")} · {money(e.amount_cents)}
+                    </p>
+                    <p className="text-sm text-muted">{formatDate(e.paid_at, m.timezone)}</p>
+                  </RowLink>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {!!offBook?.length && (
+          <section>
+            <h2 className="mb-2.5 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted">
+              {t("offBook")} <Badge tone="warn">{offBook.length}</Badge>
+            </h2>
+            <ul className="space-y-2">
+              {offBook.map((x) => (
+                <li key={x.id}>
+                  <RowLink href={`/mantenimiento/pagos/envios/${x.id}`}>
+                    <p className="font-semibold">
+                      {holders.label(x)} · {money(x.amount_cents)}
+                    </p>
+                    <p className="text-sm text-muted">
+                      {formatDate(x.sent_at, m.timezone)} · {tpay(`sources.${x.source}`)}
+                    </p>
                   </RowLink>
                 </li>
               ))}

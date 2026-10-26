@@ -162,3 +162,46 @@ describe("missing shift", () => {
     expect(missingShift({ onRent: false, last: null, now: sv("2026-10-18 12:00"), tz: TZ })).toBeNull();
   });
 });
+
+describe("service ladder", () => {
+  const ladder = [250, 500, 1000, 4000].map((h) => schedule({ id: `s${h}`, name: `Servicio ${h} h`, intervalHours: h }));
+  const machine = { id: "m", categoryId: "cat" };
+  const at = (hours: number) => ({ machineId: "m", readAt: sv("2026-01-01 08:00") + hours * 3_600_000, hourMeter: hours });
+  const svc = (h: number, hours: number) => ({ machineId: "m", scheduleId: `s${h}`, hourMeter: hours, performedAt: sv("2026-01-01 08:00") + hours * 3_600_000 });
+
+  it("counts each level from the first reading until it's done", () => {
+    const d = dueForMachine(machine, ladder, [svc(250, 250)], [at(0), at(480)], sv("2026-03-01 08:00"));
+    expect(d.map((x) => [x.name, x.nextDue, x.includes])).toEqual([
+      ["Servicio 500 h", 500, ["Servicio 250 h"]],
+      ["Servicio 1000 h", 1000, []],
+      ["Servicio 4000 h", 4000, []],
+    ]);
+  });
+
+  it("a bigger service resets the smaller ones it includes", () => {
+    const d = dueForMachine(machine, ladder, [svc(250, 250), svc(500, 500), svc(250, 750), svc(1000, 1000)], [at(0), at(1010)], sv("2026-03-01 08:00"));
+    expect(d.map((x) => [x.name, x.nextDue])).toEqual([
+      ["Servicio 250 h", 1250],
+      ["Servicio 500 h", 1500],
+      ["Servicio 1000 h", 2000],
+      ["Servicio 4000 h", 4000],
+    ]);
+  });
+
+  it("folds the levels due at the same hour into the biggest, with the worst status", () => {
+    const d = dueForMachine(machine, ladder, [svc(250, 750), svc(500, 500)], [at(0), at(1003)], sv("2026-03-01 08:00"));
+    expect(d[0]).toMatchObject({ name: "Servicio 1000 h", includes: ["Servicio 500 h", "Servicio 250 h"], nextDue: 1000, remaining: -3, status: "overdue" });
+    expect(d).toHaveLength(2);
+  });
+
+  it("starts the cycle over after the top service", () => {
+    const d = dueForMachine(machine, ladder, [svc(4000, 4010)], [at(0), at(4020)], sv("2026-03-01 08:00"));
+    expect(d.map((x) => x.nextDue)).toEqual([4260, 4510, 5010, 8010]);
+  });
+
+  it("an unrelated interval is not reset by the ladder", () => {
+    const hydraulic = schedule({ id: "s300", name: "Hidráulico 300 h", intervalHours: 300 });
+    const d = dueForMachine(machine, [...ladder, hydraulic], [svc(1000, 1000)], [at(0), at(1010)], sv("2026-03-01 08:00"));
+    expect(d.find((x) => x.scheduleId === "s300")!.nextDue).toBe(300);
+  });
+});

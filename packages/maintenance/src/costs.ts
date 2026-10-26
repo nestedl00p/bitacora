@@ -119,6 +119,12 @@ export interface CostInputs {
   income: { machineId: string; month: string; amountCents: number }[];
   /** Issued bill lines; machineId null for lines that aren't about one machine. `at` is the end of the billed period. */
   billed: { machineId: string | null; at: number; amountCents: number }[];
+  /**
+   * Payments recorded with their receipt. Only those not linked to a service, repair, order or
+   * fill count here (the linked ones are already in those costs): on a machine they are its other
+   * expenses, without one they are general expenses.
+   */
+  expenses?: { machineId: string | null; paidAt: number; amountCents: number; linked: boolean }[];
 }
 
 export interface MachineYear {
@@ -128,6 +134,8 @@ export interface MachineYear {
   repairCents: number;
   partsCents: number;
   fuelCents: number;
+  /** Other expenses paid for the machine (not a service, repair, order or fill). */
+  otherCents: number;
   fuelLiters: number;
   expenseCents: number;
   billedCents: number;
@@ -146,12 +154,15 @@ export interface YearSummary {
   totals: Omit<MachineYear, "machineId" | "name">;
   /** Billed amounts not tied to a machine (contract-wide charges and discounts), in the total only. */
   unassignedBilledCents: number;
+  /** Expenses not tied to a machine, in the total only. */
+  generalCents: number;
 }
 
 /**
  * Expenses and income per machine for a calendar year in the org's time zone. Expenses are
- * services and repairs (labor and other), parts used and fuel; income is issued bills plus
- * income entered by hand. Amounts in cents.
+ * services and repairs (labor and other), parts used, fuel and other payments for the machine;
+ * income is issued bills plus income entered by hand. General expenses count in the total only.
+ * Amounts in cents.
  */
 export function yearSummary(inputs: CostInputs, year: number, tz: string): YearSummary {
   const inYear = (ms: number) => localDate(ms, tz).startsWith(`${year}-`);
@@ -165,6 +176,7 @@ export function yearSummary(inputs: CostInputs, year: number, tz: string): YearS
         repairCents: 0,
         partsCents: 0,
         fuelCents: 0,
+        otherCents: 0,
         fuelLiters: 0,
         expenseCents: 0,
         billedCents: 0,
@@ -205,6 +217,13 @@ export function yearSummary(inputs: CostInputs, year: number, tz: string): YearS
     const r = rows.get(i.machineId);
     if (r && i.month.startsWith(`${year}-`)) r.manualIncomeCents += i.amountCents;
   }
+  let generalCents = 0;
+  for (const e of inputs.expenses ?? []) {
+    if (e.linked || !inYear(e.paidAt)) continue;
+    const r = e.machineId ? rows.get(e.machineId) : undefined;
+    if (r) r.otherCents += e.amountCents;
+    else if (!e.machineId) generalCents += e.amountCents;
+  }
   let unassignedBilledCents = 0;
   for (const b of inputs.billed) {
     if (!inYear(b.at)) continue;
@@ -214,7 +233,7 @@ export function yearSummary(inputs: CostInputs, year: number, tz: string): YearS
   }
 
   const machines = [...rows.values()].map((r) => {
-    const expenseCents = r.serviceCents + r.repairCents + r.partsCents + r.fuelCents;
+    const expenseCents = r.serviceCents + r.repairCents + r.partsCents + r.fuelCents + r.otherCents;
     const incomeCents = r.billedCents + r.manualIncomeCents;
     return { ...r, fuelLiters: Math.round(r.fuelLiters * 100) / 100, expenseCents, incomeCents, marginCents: incomeCents - expenseCents };
   });
@@ -224,6 +243,7 @@ export function yearSummary(inputs: CostInputs, year: number, tz: string): YearS
     "repairCents",
     "partsCents",
     "fuelCents",
+    "otherCents",
     "fuelLiters",
     "expenseCents",
     "billedCents",
@@ -238,7 +258,71 @@ export function yearSummary(inputs: CostInputs, year: number, tz: string): YearS
   totals.fuelLiters = Math.round(totals.fuelLiters * 100) / 100;
   totals.billedCents += unassignedBilledCents;
   totals.incomeCents += unassignedBilledCents;
-  totals.marginCents += unassignedBilledCents;
+  totals.marginCents += unassignedBilledCents - generalCents;
+  totals.expenseCents += generalCents;
 
-  return { year, machines: machines.sort((a, b) => a.marginCents - b.marginCents), totals, unassignedBilledCents };
+  return { year, machines: machines.sort((a, b) => a.marginCents - b.marginCents), totals, unassignedBilledCents, generalCents };
+}
+
+export interface RepairStop {
+  startedAt: number;
+  endedAt: number | null;
+  reasonCode: string;
+}
+
+export interface OrderSpan {
+  orderedAt: number;
+  receivedAt: number | null;
+  status: "ordered" | "received" | "cancelled";
+}
+
+export interface RepairDowntime {
+  totalMs: number;
+  /** Part of the stop spent waiting for parts. */
+  waitingMs: number;
+  workMs: number;
+  ongoing: boolean;
+}
+
+/**
+ * How long a machine was stopped for a repair, and how much of it was waiting for parts: the
+ * time the machine's orders were pending during the stop (a stop reported as "waiting for parts"
+ * counts whole). Pending orders count up to now; cancelled ones don't count.
+ */
+export function repairDowntime(stop: RepairStop, orders: OrderSpan[], now: number): RepairDowntime {
+  const from = stop.startedAt;
+  const to = stop.endedAt ?? now;
+  const totalMs = Math.max(0, to - from);
+  let waitingMs = 0;
+  if (stop.reasonCode === "parts") {
+    waitingMs = totalMs;
+  } else {
+    const spans = orders
+      .filter((o) => o.status !== "cancelled")
+      .map((o) => [Math.max(from, o.orderedAt), Math.min(to, o.receivedAt ?? now)] as const)
+      .filter(([a, b]) => b > a)
+      .sort((x, y) => x[0] - y[0]);
+    let end = -Infinity;
+    for (const [a, b] of spans) {
+      if (b <= end) continue;
+      waitingMs += b - Math.max(a, end);
+      end = b;
+    }
+  }
+  return { totalMs, waitingMs, workMs: totalMs - waitingMs, ongoing: stop.endedAt === null };
+}
+
+/** Average days from order to arrival per supplier, over received orders; slowest first. */
+export function supplierLeadTimes(
+  orders: { supplier: string | null; orderedAt: number; receivedAt: number | null }[],
+): { supplier: string; orders: number; avgDays: number }[] {
+  const by = new Map<string, number[]>();
+  for (const o of orders) {
+    if (o.receivedAt === null || !o.supplier?.trim()) continue;
+    const key = o.supplier.trim();
+    by.set(key, [...(by.get(key) ?? []), Math.max(0, o.receivedAt - o.orderedAt) / DAY_MS]);
+  }
+  return [...by]
+    .map(([supplier, days]) => ({ supplier, orders: days.length, avgDays: round1(days.reduce((s, d) => s + d, 0) / days.length) }))
+    .sort((a, b) => b.avgDays - a.avgDays || a.supplier.localeCompare(b.supplier));
 }
