@@ -31,6 +31,7 @@ import { qrMatrix, qrPath, reporterUrl } from "@/lib/qr/code";
 import { stockOf } from "@/lib/parts";
 import { requestTime, requireMembership } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
+import { timedAll } from "@/lib/timing";
 import { isoToLocalInput } from "@/lib/time";
 import { saveReading } from "../../lecturas/actions";
 import { customizeSchedules, saveService, resetToCategorySchedules } from "../../mantenimiento/actions";
@@ -74,7 +75,7 @@ export default async function MachinePage({ params }: { params: Promise<{ id: st
     { data: parts },
     costs,
     { data: machineOrders },
-  ] = await Promise.all([
+  ] = await timedAll("machine.data", [
     supabase
       .from("machines")
       .select(

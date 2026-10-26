@@ -10,6 +10,7 @@ import { formatDate, formatLocalDate } from "@/lib/format";
 import { stockOf } from "@/lib/parts";
 import { requestTime, requireMembership } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
+import { timedAll } from "@/lib/timing";
 import { todayLocal } from "@/lib/time";
 import { createOrder, savePart } from "./actions";
 
@@ -23,7 +24,7 @@ export default async function PartsPage() {
   const tm = await getTranslations("maintenance");
   const supabase = await createClient();
   const today = todayLocal(m.timezone, new Date(requestTime()));
-  const [{ data: parts }, { data: pending }, { data: recent }, { data: machines }, { data: received }] = await Promise.all([
+  const [{ data: parts }, { data: pending }, { data: recent }, { data: machines }, { data: received }] = await timedAll("repuestos.data", [
     supabase.from("parts").select("id, name, part_number, unit, min_stock, active, part_stock(on_hand, on_order, avg_cost_cents)").eq("org_id", m.orgId).order("active", { ascending: false }).order("name"),
     supabase
       .from("part_orders")

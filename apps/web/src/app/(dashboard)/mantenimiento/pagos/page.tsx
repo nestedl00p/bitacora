@@ -10,6 +10,7 @@ import { formatDate } from "@/lib/format";
 import { loadHolders, loadPaidFor, STALE_DAYS } from "@/lib/payments-data";
 import { requestTime, requireMembership, requireUser } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
+import { timedAll } from "@/lib/timing";
 import { isoToLocalInput } from "@/lib/time";
 import { saveExpense, saveTransfer } from "./actions";
 
@@ -26,7 +27,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
   const now = requestTime();
   const year = Number(localDate(now, m.timezone).slice(0, 4));
   const supabase = await createClient();
-  const [holders, paidFor, { data: balances }, { data: expenses }, { data: transfers }] = await Promise.all([
+  const [holders, paidFor, { data: balances }, { data: expenses }, { data: transfers }] = await timedAll("pagos.data", [
     loadHolders(supabase, m.orgId),
     loadPaidFor(supabase, m.orgId, m.timezone, now, {
       maintenance: t("groups.maintenance"),

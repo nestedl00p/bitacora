@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { createClient } from "./supabase/server";
+import { timed } from "./timing";
 
 /** Cookie holding the org the user last worked in, for users who belong to several. */
 export const ORG_COOKIE = "bitacora_org";
@@ -15,7 +16,7 @@ export interface CurrentUser {
 /** The verified signed-in user, or null. Memoized per request. */
 export const getUser = cache(async (): Promise<CurrentUser | null> => {
   const supabase = await createClient();
-  const { data } = await supabase.auth.getClaims();
+  const { data } = await timed("auth", supabase.auth.getClaims());
   if (!data?.claims) return null;
   return { id: data.claims.sub, email: (data.claims.email as string | undefined) ?? null };
 });
@@ -42,11 +43,14 @@ export interface Membership {
 export const requireMembership = cache(async (): Promise<Membership> => {
   const user = await requireUser();
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("org_members")
-    .select("org_id, role, display_name, orgs(name, timezone, plans(id, name, max_machines, max_users))")
-    .eq("user_id", user.id)
-    .order("created_at");
+  const { data } = await timed(
+    "membership",
+    supabase
+      .from("org_members")
+      .select("org_id, role, display_name, orgs(name, timezone, plans(id, name, max_machines, max_users))")
+      .eq("user_id", user.id)
+      .order("created_at"),
+  );
   if (!data || data.length === 0) redirect("/onboarding");
 
   const preferred = (await cookies()).get(ORG_COOKIE)?.value;

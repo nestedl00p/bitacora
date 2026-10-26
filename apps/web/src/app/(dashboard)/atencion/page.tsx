@@ -12,6 +12,7 @@ import { MAINTENANCE_ONLY } from "@/lib/modules";
 import { stockOf } from "@/lib/parts";
 import { requestTime, requireMembership } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
+import { timedAll } from "@/lib/timing";
 import { addDays, todayLocal, wallToIso } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Requiere atención" };
@@ -48,7 +49,7 @@ export default async function AttentionPage() {
     { data: offBook },
     { data: fundBalances },
     holders,
-  ] = await Promise.all([
+  ] = await timedAll("atencion.data", [
     supabase
       .from("downtime_events")
       .select("id, started_at, ended_at, reason_code, customer_status, source, notes, customer_note, machines(name), contracts(customers(name))")

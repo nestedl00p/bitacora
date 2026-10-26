@@ -5,6 +5,7 @@ import { Brand } from "@/components/ui";
 import { MAINTENANCE_ONLY } from "@/lib/modules";
 import { requireMembership } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
+import { timedAll } from "@/lib/timing";
 import { signOut } from "../login/actions";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -14,7 +15,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const supabase = await createClient();
   // Same filter as the attention page, so the tab badge matches what's listed there. Without
   // customers (maintenance-only) nothing awaits a confirmation, so only open downtime counts.
-  const [{ count: downtime }, { count: flagged }, { count: proposals }, { data: agents }] = await Promise.all([
+  const [{ count: downtime }, { count: flagged }, { count: proposals }, { data: agents }] = await timedAll("layout.badges", [
     supabase
       .from("downtime_events")
       .select("id", { count: "exact", head: true })
