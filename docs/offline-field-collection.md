@@ -106,13 +106,44 @@ The app is **Bitchat**, from Jack Dorsey (Twitter co-founder, Block CEO). He pub
   - **Briar**: Bluetooth / Wi‑Fi / Tor messaging, audited.
   - **Satellite texting** built into recent phones.
 
+### Could we use the Bitchat protocol itself to carry Bitácora data?
+
+Checked against the official [whitepaper](https://github.com/permissionlesstech/bitchat/blob/main/WHITEPAPER.md) and the versioned spec (v0.1.0, `spec/` in the repo).
+
+**What fits:**
+
+- The code is public domain, so we may reuse or fork it freely.
+- It already has the "deliver later through someone else" machinery we'd want:
+  - a sender outbox: 100 messages per peer, kept 24 h, up to 8 resends;
+  - **couriers**: up to 3 nearby phones carry a sealed message, envelopes up to 16 KiB, kept 24 h;
+  - up to 7 hops, deduplication by message id;
+  - Noise encryption and Ed25519 signatures.
+- Our entries are tiny. A reading or a repair is a few hundred bytes of JSON, so one fits easily in a courier envelope.
+
+**What doesn't:**
+
+1. **The web app can't do it.** A Bitchat phone acts as both Bluetooth central and peripheral and keeps scanning. Browsers can't advertise over Bluetooth, and iOS Safari has no Web Bluetooth at all. This needs a native app (Capacitor with Swift/Kotlin plugins). On iPhones, Bluetooth in the background is restricted, so the mesh works best with the app open.
+2. **The Bitchat app won't carry our data.** It knows only its own message types (chat, files, voice) and has no API for other apps. Phones would relay our data only if they run *our* app speaking the protocol. In practice that means our own mesh built from the spec or a fork, not "use Bitchat".
+3. **A mesh doesn't reach the server by itself.** Some phone or device in the chain still has to reach the internet and upload. Without a gateway, the data just moves around the site.
+4. **Range and density.** About 30 m per hop, and it relies on many phones nearby. A site with 3–5 people and machines hundreds of metres apart rarely forms a working mesh.
+5. **Photos.** Couriers carry text only (media relay is listed as future work), and files cap at 1 MiB. Reading photos would still wait for Wi‑Fi.
+6. **Maturity.** The spec is v0.1.0 and still changing, and there's no independent security audit. A fork means following their changes, or living with a frozen copy.
+
+**Where it could still pay off: a gateway on the service truck or at the yard gate.** A cheap Bluetooth + internet box (a Raspberry Pi, or a phone left plugged in) on the mechanics' truck or at the yard entrance would pick up queued entries from phones that pass nearby and upload them. That turns "the operator has to reach Wi‑Fi" into "the operator has to be near the truck". The truck's box can upload over its own modem, or later over satellite. For distance rather than proximity, **Meshtastic** (LoRa, kilometres per hop, ready-made gateway nodes and an open API) fits better than Bluetooth.
+
+**Recommendation:** don't build on it yet.
+
+1. Do the outbox and field pack first.
+2. Measure in the field how long entries actually wait before they sync.
+3. If waits are long, prototype the truck/yard gateway in the native wrapper. Reuse Bitchat's courier and fragment design, or Meshtastic if sites are spread out.
+
 ## Suggested order
 
 1. **Harden what exists**: `storage.persist()`, home-screen install in onboarding, a pending-items indicator, device heartbeat and "last synced" in Atención, and offline Playwright tests (`context.setOffline(true)`).
 2. **General outbox + `/api/sync` batch endpoint**, moving the QR reports onto it with no change in behaviour.
 3. **Field pack** (read snapshot) and the offline **Taller** screen for services, repairs and parts.
 4. **Photos**: Wi‑Fi-only setting and resumable uploads.
-5. **Evaluate**: Capacitor wrapper, then mesh / relay (Bluetooth or Meshtastic), only if field testing shows the need.
+5. **Evaluate**: Capacitor wrapper, then a truck / yard gateway (Bitchat-style Bluetooth couriers or Meshtastic), only if field testing shows entries wait too long.
 
 ## Questions for Nestor
 
