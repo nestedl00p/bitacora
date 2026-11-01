@@ -36,7 +36,7 @@ export default async function FuelPage({ params }: { params: Promise<{ id: strin
   return (
     <>
       <PageTitle
-        back={{ href: `/flota/${f.machine_id}`, label: f.machines?.name ?? "" }}
+        back={{ href: `/flota/${f.machine_id}?seccion=combustible`, label: f.machines?.name ?? "" }}
         action={f.cost_cents === null ? <Badge tone="warn">{tm("noCost")}</Badge> : undefined}
       >
         {f.machines?.name} · {t("amount_value", { amount: fromLiters(Number(f.liters), m.fuelUnit), unit: fuelSymbol(m.fuelUnit) })}

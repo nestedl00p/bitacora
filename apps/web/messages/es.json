@@ -118,7 +118,27 @@
     "labelsPdf": "Etiquetas QR",
     "openReporter": "Abrir página de reporte",
     "newQr": "Cambiar código QR",
-    "newQrConfirm": "La etiqueta actual dejará de funcionar y tendrás que imprimir y pegar otra. ¿Seguir?"
+    "newQrConfirm": "La etiqueta actual dejará de funcionar y tendrás que imprimir y pegar otra. ¿Seguir?",
+    "sections": {
+      "summary": "Resumen",
+      "maintenance": "Mantenimiento",
+      "downtime": "Paros",
+      "fuel": "Combustible",
+      "readings": "Lecturas",
+      "machine": "Máquina"
+    },
+    "nextService": "Próximo servicio",
+    "noSchedule": "Sin programa de servicios",
+    "lastReading": "Horómetro",
+    "noReadings": "Sin lecturas",
+    "newService": "Registrar servicio",
+    "needsAttention": "Requiere atención",
+    "latestServices": "Últimos servicios",
+    "latestDowntime": "Últimos paros",
+    "latestFuel": "Últimas cargas",
+    "latestReadings": "Últimas lecturas",
+    "seeAll": "Ver todo",
+    "showMore": "Ver más"
   },
   "categories": {
     "title": "Categorías",

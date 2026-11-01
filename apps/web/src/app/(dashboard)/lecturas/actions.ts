@@ -98,5 +98,5 @@ export async function deleteReading(id: string, machineId: string): Promise<Acti
   if (error) return dbFailure(error);
   if (!data.length) return failure("errors.forbidden");
   revalidate();
-  redirect(`/flota/${machineId}`);
+  redirect(`/flota/${machineId}?seccion=lecturas`);
 }

@@ -134,5 +134,5 @@ export async function deleteDowntime(eventId: string, machineId: string): Promis
   if (error) return dbFailure(error);
   if (!data.length) return failure("errors.forbidden");
   revalidate();
-  redirect(`/flota/${machineId}`);
+  redirect(`/flota/${machineId}?seccion=paros`);
 }

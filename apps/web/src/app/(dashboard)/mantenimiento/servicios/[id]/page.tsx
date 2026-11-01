@@ -61,7 +61,7 @@ export default async function MaintenanceEventPage({ params }: { params: Promise
   return (
     <>
       <PageTitle
-        back={{ href: `/flota/${e.machine_id}`, label: e.machines?.name ?? "" }}
+        back={{ href: `/flota/${e.machine_id}?seccion=mantenimiento`, label: e.machines?.name ?? "" }}
         action={e.cost_cents === null ? <Badge tone="warn">{t("noCost")}</Badge> : <Badge tone={e.kind === "repair" ? "bad" : "info"}>{t(`kinds.${e.kind}`)}</Badge>}
       >
         {e.machines?.name} · {title}
