@@ -182,7 +182,7 @@ export async function deleteMaintenance(id: string, machineId: string): Promise<
   if (error) return dbFailure(error);
   if (!data.length) return failure("errors.forbidden");
   revalidate();
-  redirect(`/flota/${machineId}`);
+  redirect(`/flota/${machineId}?seccion=mantenimiento`);
 }
 
 const ScheduleInput = z.object({

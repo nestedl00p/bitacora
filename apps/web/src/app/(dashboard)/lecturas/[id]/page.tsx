@@ -43,7 +43,7 @@ export default async function ReadingPage({ params }: { params: Promise<{ id: st
   return (
     <>
       <PageTitle
-        back={{ href: `/flota/${r.machine_id}`, label: r.machines?.name ?? "" }}
+        back={{ href: `/flota/${r.machine_id}?seccion=lecturas`, label: r.machines?.name ?? "" }}
         action={
           flags.length > 0 && !r.reviewed_at ? (
             <Badge tone="warn">{t("needsReview")}</Badge>

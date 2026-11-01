@@ -79,5 +79,5 @@ export async function deleteFuel(id: string, machineId: string): Promise<ActionS
   if (error) return dbFailure(error);
   if (!data.length) return failure("errors.forbidden");
   revalidate();
-  redirect(`/flota/${machineId}`);
+  redirect(`/flota/${machineId}?seccion=combustible`);
 }
