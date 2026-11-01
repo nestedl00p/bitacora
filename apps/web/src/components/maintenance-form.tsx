@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useActionState, useState } from "react";
+import { InspectionFields } from "./inspection-fields";
 import { Button, Checkbox, ErrorText, Field, Select, TextArea } from "./ui";
 
 type Action = (state: { error?: string; ok?: boolean }, form: FormData) => Promise<{ error?: string; ok?: boolean }>;
@@ -19,7 +20,7 @@ export interface StopOption {
   open: boolean;
 }
 
-/** Records a service (resets its schedule) or a repair, with its cost and the parts used from stock. */
+/** Records a service (resets its schedule) or a repair, with its cost, the parts used from stock and the inspection report. */
 export function MaintenanceForm({
   action,
   schedules,
@@ -156,6 +157,8 @@ export function MaintenanceForm({
           <p className="text-sm text-muted">{t("noStock")}</p>
         )}
       </div>
+
+      <InspectionFields />
 
       <TextArea label={tc("optional", { label: t("notes") })} name="notes" maxLength={1000} />
       {kind === "service" && (

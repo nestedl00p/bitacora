@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ActionButton } from "@/components/action-button";
@@ -11,7 +12,7 @@ import { MaintenanceForm } from "@/components/maintenance-form";
 import { ScheduleEditor } from "@/components/schedule-editor";
 import { Badge, Card, Disclosure, LinkButton, PageTitle, RowLink, SectionTitle } from "@/components/ui";
 import { money } from "@bitacora/billing";
-import { formatDateTime, formatDuration, formatHours } from "@/lib/format";
+import { formatDate, formatDateTime, formatDuration, formatHours } from "@/lib/format";
 import {
   averageFuelRate,
   dueForMachine,
@@ -43,6 +44,7 @@ import { MachineForm } from "../machine-form";
 export const metadata: Metadata = { title: "Máquina" };
 
 const TONE = { available: "good", rented: "info", down: "bad", retired: "neutral" } as const;
+const CONDITION_TONE = { operational: "good", restricted: "warn", down: "bad" } as const;
 const RECENT_EVENTS = 20;
 const RECENT_READINGS = 40;
 const RECENT_SERVICES = 20;
@@ -60,6 +62,7 @@ export default async function MachinePage({ params }: { params: Promise<{ id: st
   const tq = await getTranslations("qr.readingKinds");
   const tf = await getTranslations("fuel");
   const tk = await getTranslations("costs");
+  const ti = await getTranslations("maintenance.inspection");
   const supabase = await createClient();
   const now = requestTime();
   const year = Number(localDate(now, m.timezone).slice(0, 4));
@@ -75,6 +78,7 @@ export default async function MachinePage({ params }: { params: Promise<{ id: st
     { data: parts },
     costs,
     { data: machineOrders },
+    { data: findings },
   ] = await timedAll("machine.data", [
     supabase
       .from("machines")
@@ -102,7 +106,7 @@ export default async function MachinePage({ params }: { params: Promise<{ id: st
     supabase
       .from("maintenance_events")
       .select(
-        "id, kind, schedule_id, performed_at, hour_meter, notes, cost_cents, maintenance_schedules(name), part_usages(quantity, unit_cost_cents), downtime_events(started_at, ended_at, reason_code)",
+        "id, kind, schedule_id, performed_at, hour_meter, notes, cost_cents, condition, maintenance_schedules(name), part_usages(quantity, unit_cost_cents), downtime_events(started_at, ended_at, reason_code)",
       )
       .eq("machine_id", id)
       .eq("org_id", m.orgId)
@@ -123,6 +127,14 @@ export default async function MachinePage({ params }: { params: Promise<{ id: st
     m.role === "owner" ? loadCostInputs(supabase, m.orgId, year, m.timezone, id) : Promise.resolve(null),
     // For how long each repair's stop waited on parts.
     supabase.from("part_orders").select("ordered_at, received_at, status").eq("org_id", m.orgId).eq("machine_id", id),
+    supabase
+      .from("inspection_items")
+      .select("id, item, rating, note, maintenance_events!inspection_items_event_fk(id, performed_at)")
+      .eq("machine_id", id)
+      .eq("org_id", m.orgId)
+      .in("rating", ["attention", "failed"])
+      .is("resolved_at", null)
+      .order("created_at", { ascending: false }),
   ]);
   if (!machine) notFound();
 
@@ -219,6 +231,28 @@ export default async function MachinePage({ params }: { params: Promise<{ id: st
               <p className="text-sm text-muted">{tm("nextDue", { hours: formatHours(d.nextDue).replace(" h", "") })}</p>
             </Card>
           ))}
+          {!!findings?.length && (
+            <Card className={`mb-2 space-y-1.5 border-l-4 ${findings.some((f) => f.rating === "failed") ? "border-bad" : "border-warn"}`}>
+              <p className="font-semibold">
+                {ti("openFindings")} · {findings.length}
+              </p>
+              <ul className="space-y-1 text-sm">
+                {findings.map((f) => (
+                  <li key={f.id}>
+                    <Link href={`/mantenimiento/servicios/${f.maintenance_events?.id}`} className="hover:text-accent">
+                      <span className="font-medium">{ti(`items.${f.item}`)}</span>
+                      {f.note && ` · ${f.note}`}
+                      <span className="text-muted">
+                        {" · "}
+                        {ti(`ratingNames.${f.rating}`)}
+                        {f.maintenance_events && ` · ${formatDate(f.maintenance_events.performed_at, m.timezone)}`}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
           <Disclosure summary={tm("machineSchedules")} className="mb-2">
             {ownSchedules.length ? (
               <div className="space-y-3">
@@ -293,6 +327,7 @@ export default async function MachinePage({ params }: { params: Promise<{ id: st
                       </div>
                       <div className="flex shrink-0 flex-col items-end gap-1">
                         <Badge tone={s.kind === "repair" ? "bad" : "info"}>{tm(`kinds.${s.kind}`)}</Badge>
+                        {s.condition && <Badge tone={CONDITION_TONE[s.condition]}>{ti(`conditions.${s.condition}`)}</Badge>}
                         {s.cost_cents === null && <Badge tone="warn">{tm("noCost")}</Badge>}
                       </div>
                     </div>

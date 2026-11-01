@@ -29,6 +29,7 @@ export default async function AttentionPage() {
   const tp = await getTranslations("parts");
   const tf = await getTranslations("fuel");
   const tpay = await getTranslations("payments");
+  const ti = await getTranslations("maintenance.inspection");
   const supabase = await createClient();
   const now = requestTime();
   const today = todayLocal(m.timezone, new Date(now));
@@ -49,6 +50,7 @@ export default async function AttentionPage() {
     { data: offBook },
     { data: fundBalances },
     holders,
+    { data: findings },
   ] = await timedAll("atencion.data", [
     supabase
       .from("downtime_events")
@@ -128,7 +130,17 @@ export default async function AttentionPage() {
       .order("sent_at", { ascending: false }),
     supabase.from("fund_balances").select("holder_user_id, holder_name, balance_cents, last_received_at, last_spent_at").eq("org_id", m.orgId).gt("balance_cents", 0),
     loadHolders(supabase, m.orgId),
+    // Inspection items that need attention or failed, until resolved or checked again.
+    supabase
+      .from("inspection_items")
+      .select("id, item, rating, note, machines(name), maintenance_events!inspection_items_event_fk(id, kind, performed_at, maintenance_schedules(name))")
+      .eq("org_id", m.orgId)
+      .in("rating", ["attention", "failed"])
+      .is("resolved_at", null)
+      .order("created_at", { ascending: false }),
   ]);
+  // Failures first, newest first within each.
+  const openFindings = [...(findings ?? [])].sort((a, b) => Number(b.rating === "failed") - Number(a.rating === "failed"));
   const staleBalances = (fundBalances ?? []).filter(
     (b) => Math.max(Date.parse(b.last_received_at ?? "1970-01-01"), Date.parse(b.last_spent_at ?? "1970-01-01")) < now - STALE_DAYS * 86_400_000,
   );
@@ -162,7 +174,7 @@ export default async function AttentionPage() {
   const extra =
     overdue.length + soon.length + (flagged?.length ?? 0) + missingStart.length + missingEnd.length + overduePayments.length + draftRuns.length + pendingDrafts.length +
       (uncostedFuel?.length ?? 0) + (uncostedServices?.length ?? 0) + (lateOrders?.length ?? 0) + lowParts.length +
-      (noCcf?.length ?? 0) + (offBook?.length ?? 0) + staleBalances.length === 0 &&
+      (noCcf?.length ?? 0) + (offBook?.length ?? 0) + staleBalances.length + openFindings.length === 0 &&
     groups.length === 0;
 
   return (
@@ -265,6 +277,41 @@ export default async function AttentionPage() {
                   </RowLink>
                 </li>
               ))}
+            </ul>
+          </section>
+        )}
+        {openFindings.length > 0 && (
+          <section>
+            <h2 className="mb-2.5 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted">
+              {t("openFindings")} <Badge tone={openFindings.some((f) => f.rating === "failed") ? "bad" : "warn"}>{openFindings.length}</Badge>
+            </h2>
+            <ul className="space-y-2">
+              {openFindings.map((f) => {
+                const e = f.maintenance_events;
+                return (
+                  <li key={f.id}>
+                    <RowLink href={`/mantenimiento/servicios/${e?.id}`}>
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="font-semibold">
+                            {f.machines?.name} · {ti(`items.${f.item}`)}
+                          </p>
+                          {f.note && <p className="text-sm">{f.note}</p>}
+                          {e && (
+                            <p className="text-sm text-muted">
+                              {ti("since", {
+                                date: formatDate(e.performed_at, m.timezone),
+                                service: e.kind === "repair" ? tm("kinds.repair") : (e.maintenance_schedules?.name ?? tm("kinds.service")),
+                              })}
+                            </p>
+                          )}
+                        </div>
+                        <Badge tone={f.rating === "failed" ? "bad" : "warn"}>{ti(`ratingNames.${f.rating}`)}</Badge>
+                      </div>
+                    </RowLink>
+                  </li>
+                );
+              })}
             </ul>
           </section>
         )}

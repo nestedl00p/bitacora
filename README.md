@@ -55,6 +55,17 @@ Each category starts with four levels: 250, 500, 1000 and 4000 h. A bigger servi
 
 Repairs also show how long the machine was stopped, and how much of that was waiting for parts: the time the machine's parts orders were pending during the stop (a stop reported as "waiting for parts" counts whole). Mantenimiento → Repuestos shows each supplier's average delivery time.
 
+## Inspection report
+
+Recording a service or repair also records the mechanic's technical report (the "Reporte técnico"). The checklist has 20 points in five systems: engine, hydraulics, undercarriage, cab and electrical, and implements and structure. Each point is rated Bien, Atención, Falla or N/A, or left unchecked. "Marcar el resto en buen estado" fills in every point not yet rated. The final condition is required: Operativo, Operativo con restricciones or Inoperativo.
+
+- **The condition means whether the machine can work.** It's chosen on its own: a machine with open findings can still be Operativo.
+- **Findings** are points rated Atención or Falla, and each needs a note saying what's wrong. A finding stays open until someone marks it resolved, with what was done, from the service's page. It also closes when a later service or repair of that machine rates the same point again; one entered late for an earlier date closes nothing. Deleting that later service reopens the findings it closed.
+- Open findings are listed in Atención (failures first) and on the machine's page. Each service in the machine's history shows its condition.
+- The checklist stays as recorded. Services recorded before inspections have none.
+
+The checklist's points are defined in `packages/maintenance/src/inspection.ts`, and their labels are in `apps/web/messages/es.json`.
+
 ## Payments
 
 Mantenimiento → Pagos records the money sent to whoever is in charge of buying, and what it paid for.

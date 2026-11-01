@@ -6,16 +6,19 @@ import { money } from "@bitacora/billing";
 import { ActionButton } from "@/components/action-button";
 import { EventEditForm } from "@/components/event-edit-form";
 import { LinkedPayments } from "@/components/linked-payments";
-import { Badge, Card, PageTitle, SectionTitle } from "@/components/ui";
-import { repairDowntime } from "@bitacora/maintenance";
+import { Badge, Card, PageTitle, SectionTitle, TextArea } from "@/components/ui";
+import { INSPECTION_SYSTEMS, isFinding, repairDowntime } from "@bitacora/maintenance";
 import { formatDateTime, formatDuration, formatHours } from "@/lib/format";
 import { centsToInput } from "@/lib/money";
 import { requestTime, requireMembership } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { isoToLocalInput } from "@/lib/time";
-import { deleteMaintenance, updateMaintenance } from "../../actions";
+import { deleteMaintenance, resolveFinding, updateMaintenance } from "../../actions";
 
 export const metadata: Metadata = { title: "Servicio" };
+
+const CONDITION_TONE = { operational: "good", restricted: "warn", down: "bad" } as const;
+const RATING_TONE = { good: "good", attention: "warn", failed: "bad", na: "neutral" } as const;
 
 export default async function MaintenanceEventPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -27,12 +30,19 @@ export default async function MaintenanceEventPage({ params }: { params: Promise
   const { data: e } = await supabase
     .from("maintenance_events")
     .select(
-      "id, machine_id, kind, performed_at, hour_meter, notes, cost_cents, machines(name), maintenance_schedules(name), downtime_events(id, started_at, ended_at, reason_code), part_usages(id, quantity, unit_cost_cents, parts(id, name, unit))",
+      "id, machine_id, kind, performed_at, hour_meter, notes, cost_cents, condition, machines(name), maintenance_schedules(name), downtime_events(id, started_at, ended_at, reason_code), part_usages(id, quantity, unit_cost_cents, parts(id, name, unit)), inspection_items!inspection_items_event_fk(id, item, rating, note, resolved_at, resolved_by, resolution_note, resolver:maintenance_events!inspection_items_resolved_by_event_fk(id, performed_at))",
     )
     .eq("id", id)
     .eq("org_id", m.orgId)
     .maybeSingle();
   if (!e) notFound();
+  const ti = await getTranslations("maintenance.inspection");
+  const resolverIds = [...new Set(e.inspection_items.flatMap((i) => (i.resolved_by ? [i.resolved_by] : [])))];
+  const { data: resolvers } = resolverIds.length
+    ? await supabase.from("org_members").select("user_id, display_name").eq("org_id", m.orgId).in("user_id", resolverIds)
+    : { data: [] };
+  const resolverName = new Map((resolvers ?? []).map((r) => [r.user_id, r.display_name]));
+  const byItem = new Map(e.inspection_items.map((i) => [i.item, i]));
 
   const { data: orders } = e.downtime_events
     ? await supabase.from("part_orders").select("ordered_at, received_at, status").eq("org_id", m.orgId).eq("machine_id", e.machine_id)
@@ -62,6 +72,12 @@ export default async function MaintenanceEventPage({ params }: { params: Promise
           <p className="text-base font-semibold">
             {formatDateTime(e.performed_at, m.timezone)} · {formatHours(Number(e.hour_meter))}
           </p>
+          {e.condition && (
+            <p className="flex flex-wrap items-center gap-2 pb-1">
+              <span className="font-medium">{ti("condition")}:</span>
+              <Badge tone={CONDITION_TONE[e.condition]}>{ti(`conditions.${e.condition}`)}</Badge>
+            </p>
+          )}
           <p>{t("laborCost", { amount: e.cost_cents === null ? "—" : money(e.cost_cents) })}</p>
           <p>{t("partsCost", { amount: money(partsCents) })}</p>
           {e.cost_cents !== null && <p className="font-semibold">{t("totalCost", { amount: money(e.cost_cents + partsCents) })}</p>}
@@ -101,6 +117,59 @@ export default async function MaintenanceEventPage({ params }: { params: Promise
             <p className="mt-2 text-xs text-muted">{t("partsFixed")}</p>
           </section>
         )}
+
+        <section>
+          <SectionTitle>{ti("title")}</SectionTitle>
+          {e.inspection_items.length === 0 ? (
+            <p className="text-sm text-muted">{ti("notRecorded")}</p>
+          ) : (
+            <div className="space-y-4">
+              {INSPECTION_SYSTEMS.map((system) => {
+                const items = system.items.flatMap((key) => {
+                  const i = byItem.get(key);
+                  return i ? [i] : [];
+                });
+                if (!items.length) return null;
+                return (
+                  <div key={system.key}>
+                    <p className="mb-1.5 text-xs font-bold uppercase tracking-wider text-muted">{ti(`systems.${system.key}`)}</p>
+                    <ul className="divide-y divide-border rounded-2xl border-2 border-border bg-surface px-4 text-sm">
+                      {items.map((i) => (
+                        <li key={i.id} className="space-y-1.5 py-2.5">
+                          <div className="flex items-start justify-between gap-3">
+                            <span className={isFinding(i.rating) ? "font-semibold" : ""}>{ti(`items.${i.item}`)}</span>
+                            <Badge tone={RATING_TONE[i.rating]}>{ti(`ratingNames.${i.rating}`)}</Badge>
+                          </div>
+                          {i.note && <p>{i.note}</p>}
+                          {isFinding(i.rating) &&
+                            (i.resolved_at ? (
+                              <p className="text-good">
+                                {i.resolver ? (
+                                  <Link href={`/mantenimiento/servicios/${i.resolver.id}`} className="hover:underline">
+                                    {ti("resolvedByEvent", { date: formatDateTime(i.resolver.performed_at, m.timezone) })}
+                                  </Link>
+                                ) : i.resolved_by && resolverName.get(i.resolved_by) ? (
+                                  ti("resolvedBy", { date: formatDateTime(i.resolved_at, m.timezone), name: resolverName.get(i.resolved_by)! })
+                                ) : (
+                                  ti("resolved", { date: formatDateTime(i.resolved_at, m.timezone) })
+                                )}
+                                {i.resolution_note && ` · ${i.resolution_note}`}
+                              </p>
+                            ) : (
+                              <ActionButton action={resolveFinding.bind(null, i.id)} label={ti("resolve")}>
+                                <TextArea label={tc("optional", { label: ti("resolutionNote") })} name="resolutionNote" maxLength={1000} rows={2} />
+                              </ActionButton>
+                            ))}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                );
+              })}
+              <p className="text-xs text-muted">{ti("fixed")}</p>
+            </div>
+          )}
+        </section>
 
         <LinkedPayments kind="repair" id={e.id} orgId={m.orgId} timezone={m.timezone} />
 

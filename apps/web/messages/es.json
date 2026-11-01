@@ -440,6 +440,7 @@
     "lowParts": "Repuestos bajo mínimo",
     "uncostedFuel": "Combustible sin costo",
     "uncostedServices": "Servicios sin costo",
+    "openFindings": "Hallazgos de inspección abiertos",
     "staleBalances": "Dinero sin rendir",
     "noCcf": "Gastos sin CCF",
     "offBook": "Dinero que no salió de la cuenta de la empresa"
@@ -676,7 +677,82 @@
     "customize": "Usar un programa propio para esta máquina",
     "customizeHint": "Por ejemplo, si esta máquina se reinicia a otras horas en vez de las 4000 h. Se copia el de la categoría para cambiarlo.",
     "useCategory": "Volver al programa de la categoría",
-    "useCategoryConfirm": "¿Volver al programa de la categoría? Los niveles propios se apagan (el historial se queda)."
+    "useCategoryConfirm": "¿Volver al programa de la categoría? Los niveles propios se apagan (el historial se queda).",
+    "inspection": {
+      "title": "Inspección",
+      "summary": "{rated} de {total} revisados",
+      "findingsCount": "{count, plural, one {# hallazgo} other {# hallazgos}}",
+      "hint": "Marca lo que revisaste. Lo que requiere atención o tiene falla queda abierto hasta que se resuelva o se revise otra vez.",
+      "restGood": "Marcar el resto en buen estado",
+      "clear": "Borrar marcas",
+      "note": "¿Qué tiene?",
+      "notePlaceholder": "Describe el síntoma",
+      "noteRequired": "Describe qué tiene cada punto que requiere atención o tiene falla.",
+      "condition": "Estado final del equipo",
+      "conditionRequired": "Elige el estado final del equipo.",
+      "conditionHint": "Si puede trabajar o no. No depende de los hallazgos: un equipo con hallazgos abiertos puede seguir operativo.",
+      "notRecorded": "Sin inspección registrada.",
+      "fixed": "La inspección queda como se registró. Para cambiarla, borra el registro y vuelve a registrarlo.",
+      "systems": {
+        "engine": "Motor",
+        "hydraulic": "Sistema hidráulico",
+        "undercarriage": "Tren de rodaje, transmisión y neumáticos",
+        "cab": "Cabina y sistema eléctrico",
+        "structure": "Implementos y estructura"
+      },
+      "items": {
+        "engine_oil": "Nivel y estado del aceite de motor",
+        "coolant": "Refrigerante y radiador",
+        "belts": "Bandas y correas (tensión y desgaste)",
+        "engine_filters": "Filtros de motor (aire, aceite, combustible)",
+        "engine_leaks": "Fugas visibles (aceite, diésel, refrigerante)",
+        "hydraulic_oil": "Nivel de aceite hidráulico",
+        "hoses": "Mangueras, conexiones y válvulas",
+        "cylinders": "Cilindros hidráulicos (rayaduras, sellos)",
+        "main_pump": "Funcionamiento de la bomba principal",
+        "tracks": "Cadenas, zapatas, rodillos y sprocket",
+        "tires": "Presión y estado de neumáticos",
+        "final_drives": "Aceite de mandos finales y transmisión",
+        "brakes": "Frenos",
+        "instruments": "Panel de instrumentos, alarmas y testigos",
+        "batteries": "Baterías y terminales",
+        "lights": "Luces de trabajo, faros y claxon",
+        "air_conditioning": "Aire acondicionado y calefacción",
+        "bucket": "Cuchara, bote o martillo (uñas, fisuras)",
+        "pins_bushings": "Pernos y bujes (juego, engrase)",
+        "frame": "Chasis (fisuras, golpes, soldaduras)"
+      },
+      "ratings": {
+        "good": "Bien",
+        "attention": "Atención",
+        "failed": "Falla",
+        "na": "N/A"
+      },
+      "ratingNames": {
+        "good": "Buen estado",
+        "attention": "Requiere atención",
+        "failed": "Dañado o con falla",
+        "na": "No aplica"
+      },
+      "conditions": {
+        "operational": "Operativo",
+        "restricted": "Operativo con restricciones",
+        "down": "Inoperativo"
+      },
+      "conditionHints": {
+        "operational": "Listo para trabajar",
+        "restricted": "Puede trabajar, pero necesita correcciones",
+        "down": "No debe trabajar"
+      },
+      "openFindings": "Hallazgos abiertos",
+      "since": "{date} · {service}",
+      "resolve": "Marcar como resuelto",
+      "resolutionNote": "Qué se hizo",
+      "resolved": "Resuelto el {date}",
+      "resolvedBy": "Resuelto el {date} por {name}",
+      "resolvedByEvent": "Se revisó otra vez el {date}",
+      "alreadyResolved": "Este hallazgo ya estaba resuelto."
+    }
   },
   "readings": {
     "title": "Lecturas de horómetro",
