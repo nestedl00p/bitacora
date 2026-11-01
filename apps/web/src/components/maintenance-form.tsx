@@ -29,11 +29,14 @@ export function MaintenanceForm({
   defaultAt,
   defaultHours,
   defaultScheduleId,
+  kits = {},
 }: {
   action: Action;
   schedules: { id: string; name: string }[];
   /** The service due next (the biggest of the ladder due at that hour). */
   defaultScheduleId?: string;
+  /** Per level, the parts its service changes (with the levels it includes): they fill the form. */
+  kits?: Record<string, { partId: string; quantity: number }[]>;
   parts: PartOption[];
   /** Recent stops of the machine a repair may have fixed. */
   stops: StopOption[];
@@ -46,10 +49,26 @@ export function MaintenanceForm({
   const [kind, setKind] = useState<"service" | "repair">(schedules.length ? "service" : "repair");
   const [down, setDown] = useState(false);
   const [stop, setStop] = useState(stops.find((s) => s.open)?.id ?? "");
-  const [rows, setRows] = useState<{ key: number; partId: string }[]>([]);
-  const [nextKey, setNextKey] = useState(0);
+  const [scheduleId, setScheduleId] = useState(schedules.some((s) => s.id === defaultScheduleId) ? defaultScheduleId! : (schedules[0]?.id ?? ""));
+  const byId = new Map(parts.map((p) => [p.id, p]));
+  // A level's list as form rows: the parts in stock, at most what's on hand.
+  const fromKit = (id: string, startKey: number) =>
+    (kits[id] ?? []).flatMap((k, i) => {
+      const p = byId.get(k.partId);
+      return p && p.onHand > 0 ? [{ key: startKey + i, partId: k.partId, qty: String(Math.min(k.quantity, p.onHand)) }] : [];
+    });
+  const [rows, setRows] = useState<{ key: number; partId: string; qty: string }[]>(() => (kind === "service" ? fromKit(scheduleId, 0) : []));
+  const [nextKey, setNextKey] = useState(1000);
+  const refill = (id: string) => {
+    setRows(fromKit(id, nextKey));
+    setNextKey(nextKey + 1000);
+  };
   const inStock = parts.filter((p) => p.onHand > 0);
   const stopOpen = stops.find((s) => s.id === stop)?.open ?? false;
+  const kit = kind === "service" ? (kits[scheduleId] ?? []) : [];
+  const levelName = schedules.find((s) => s.id === scheduleId)?.name ?? "";
+  const missing = kit.filter((k) => (byId.get(k.partId)?.onHand ?? 0) < k.quantity);
+  const notUsed = kit.filter((k) => (byId.get(k.partId)?.onHand ?? 0) > 0 && !rows.some((r) => r.partId === k.partId));
 
   return (
     <form action={formAction} className="space-y-3">
@@ -67,7 +86,12 @@ export function MaintenanceForm({
               name="kind"
               value={k}
               checked={kind === k}
-              onChange={() => setKind(k)}
+              onChange={() => {
+                setKind(k);
+                // A service starts from its level's list; a repair from nothing.
+                if (k === "service") refill(scheduleId);
+                else setRows([]);
+              }}
               disabled={k === "service" && !schedules.length}
               className="sr-only"
             />
@@ -81,7 +105,11 @@ export function MaintenanceForm({
           label={t("schedule")}
           name="scheduleId"
           required
-          defaultValue={schedules.some((s) => s.id === defaultScheduleId) ? defaultScheduleId : (schedules[0]?.id ?? "")}
+          value={scheduleId}
+          onChange={(e) => {
+            setScheduleId(e.target.value);
+            refill(e.target.value);
+          }}
           hint={schedules.length > 1 ? t("ladderHint") : undefined}
         >
           {schedules.map((s) => (
@@ -113,6 +141,27 @@ export function MaintenanceForm({
 
       <div className="space-y-2">
         <p className="text-sm font-semibold">{t("partsUsed")}</p>
+        {kit.length > 0 && <p className="text-xs text-muted">{t("fromLevel", { name: levelName, count: kit.length })}</p>}
+        {missing.length > 0 && (
+          <p className="rounded-lg bg-warn-soft px-3 py-2 text-sm text-warn">
+            {t("missingStock", {
+              parts: missing
+                .map((k) => {
+                  const p = byId.get(k.partId);
+                  return t("missingLine", { name: p?.name ?? "?", need: `${k.quantity} ${p?.unit ?? ""}`.trim(), have: p?.onHand ?? 0 });
+                })
+                .join(", "),
+            })}
+          </p>
+        )}
+        {notUsed.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
+            <span>{t("notUsed", { parts: notUsed.map((k) => byId.get(k.partId)?.name ?? "?").join(", ") })}</span>
+            <Button type="button" small variant="secondary" onClick={() => refill(scheduleId)}>
+              {t("resetToList")}
+            </Button>
+          </div>
+        )}
         {rows.map((row) => (
           <div key={row.key} className="grid grid-cols-[1fr_6rem_auto] items-end gap-2 sm:grid-cols-[1fr_7rem_auto]">
             <div className="col-span-3 min-w-0 sm:col-span-1">
@@ -134,7 +183,7 @@ export function MaintenanceForm({
               </Select>
             </div>
             <div className="col-span-2 sm:col-span-1">
-              <Field label={t("quantity")} name="partQty" inputMode="decimal" required defaultValue="1" />
+              <Field label={t("quantity")} name="partQty" inputMode="decimal" required defaultValue={row.qty} />
             </div>
             <Button type="button" small variant="secondary" onClick={() => setRows(rows.filter((r) => r.key !== row.key))}>
               {tc("remove")}
@@ -147,7 +196,7 @@ export function MaintenanceForm({
             small
             variant="secondary"
             onClick={() => {
-              setRows([...rows, { key: nextKey, partId: "" }]);
+              setRows([...rows, { key: nextKey, partId: "", qty: "1" }]);
               setNextKey(nextKey + 1);
             }}
           >

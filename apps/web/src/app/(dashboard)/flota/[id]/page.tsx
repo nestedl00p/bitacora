@@ -22,6 +22,7 @@ import {
   meanBetweenRepairs,
   repairDurability,
   schedulesForMachine,
+  serviceParts,
   yearSummary,
 } from "@bitacora/maintenance";
 import { loadCostInputs } from "@/lib/costs-data";
@@ -79,6 +80,7 @@ export default async function MachinePage({ params }: { params: Promise<{ id: st
     costs,
     { data: machineOrders },
     { data: findings },
+    { data: levelParts },
   ] = await timedAll("machine.data", [
     supabase
       .from("machines")
@@ -135,6 +137,8 @@ export default async function MachinePage({ params }: { params: Promise<{ id: st
       .in("rating", ["attention", "failed"])
       .is("resolved_at", null)
       .order("created_at", { ascending: false }),
+    // Parts lists of every level; the ones of this machine's ladder are picked below.
+    supabase.from("schedule_parts").select("id, schedule_id, part_id, quantity, parts(name, unit)").eq("org_id", m.orgId),
   ]);
   if (!machine) notFound();
 
@@ -165,6 +169,11 @@ export default async function MachinePage({ params }: { params: Promise<{ id: st
   const rates = fuelRates(fills, dueInputs.readings);
   const avgRate = averageFuelRate(fills, rates);
   const partOptions = (parts ?? []).map((p) => ({ id: p.id, name: p.name, unit: p.unit, onHand: Number(stockOf(p.part_stock)?.on_hand ?? 0) }));
+  const ladderIds = new Set([...forMachine.map((s) => s.id), ...ownSchedules.map((s) => s.id)]);
+  const ladderParts = (levelParts ?? []).filter((p) => ladderIds.has(p.schedule_id));
+  const lists = ladderParts.map((p) => ({ scheduleId: p.schedule_id, partId: p.part_id, quantity: Number(p.quantity) }));
+  // What each level's service changes, with the levels it includes, for the service form.
+  const kits = Object.fromEntries(forMachine.map((s) => [s.id, serviceParts(s.id, forMachine, lists)]));
   const stopSince = now - STOP_DAYS * 86_400_000;
   const stops = (events ?? [])
     .filter((e) => e.reason_code !== "maintenance" && (e.ended_at === null || Date.parse(e.started_at) >= stopSince))
@@ -257,13 +266,25 @@ export default async function MachinePage({ params }: { params: Promise<{ id: st
             {ownSchedules.length ? (
               <div className="space-y-3">
                 <p className="text-sm font-medium">{tm("ownLadder")}</p>
-                <ScheduleEditor schedules={ownSchedules} categoryId={null} machineId={machine.id} readOnly={m.role !== "owner"} />
+                <ScheduleEditor
+                  schedules={ownSchedules}
+                  categoryId={null}
+                  machineId={machine.id}
+                  readOnly={m.role !== "owner"}
+                  levelParts={ladderParts}
+                  parts={partOptions}
+                />
                 {m.role === "owner" && <ActionButton action={resetToCategorySchedules.bind(null, machine.id)} label={tm("useCategory")} confirm={tm("useCategoryConfirm")} />}
               </div>
             ) : (
               <div className="space-y-3">
                 <p className="text-sm font-medium">{machine.category_id ? tm("categoryLadder") : tm("noLadder")}</p>
-                <ScheduleEditor schedules={forMachine.map((s) => ({ id: s.id, name: s.name, interval_hours: s.intervalHours, due_soon_hours: s.dueSoonHours, active: s.active }))} categoryId={null} readOnly />
+                <ScheduleEditor
+                  schedules={forMachine.map((s) => ({ id: s.id, name: s.name, interval_hours: s.intervalHours, due_soon_hours: s.dueSoonHours, active: s.active }))}
+                  categoryId={null}
+                  readOnly
+                  levelParts={ladderParts}
+                />
                 {m.role === "owner" && (
                   <>
                     <p className="text-sm text-muted">{tm("customizeHint")}</p>
@@ -279,6 +300,7 @@ export default async function MachinePage({ params }: { params: Promise<{ id: st
                 action={saveService.bind(null, machine.id)}
                 schedules={forMachine.map((s) => ({ id: s.id, name: s.name }))}
                 defaultScheduleId={dues[0]?.scheduleId}
+                kits={kits}
                 parts={partOptions}
                 stops={stops}
                 defaultAt={nowInput}

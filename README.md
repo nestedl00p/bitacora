@@ -53,6 +53,14 @@ Screenshots are in [docs/screenshots/machine-costs](docs/screenshots/machine-cos
 
 Each category starts with four levels: 250, 500, 1000 and 4000 h. A bigger service includes the smaller ones whose interval divides it: recording the 1000 h service also counts as the 500 h and the 250 h, and their counters restart from it. After the 4000 h service the whole cycle starts over. When several levels fall due at about the same hour (within the smaller one's warning window) they show as one, for example "Servicio 1000 h · incluye Servicio 500 h, Servicio 250 h", and the service form picks that one. Owners edit a category's levels in Flota → Categorías. A machine with a different cycle (another top level, or none) gets a ladder of its own from its page; turning it off goes back to the category's. A level with no service recorded yet counts from the machine's first hour-meter reading, so record each machine's last 500/1000/4000 h service once to set its counters right.
 
+### Parts lists and cross-references
+
+Each level of a ladder can list the parts its service changes, like the mechanic's "Gama de mantenimiento" sheets. Owners edit the lists in Flota → Categorías, or on a machine's own ladder; staff can see them. Put each part on the lowest level that changes it. A part listed on several levels counts once, at its largest quantity.
+
+- **Recording a service fills its parts**: the level's list plus those of the levels it includes. A 1000 h service brings the 1000, 500 and 250 h lists. Parts in stock become rows (at most what's on hand). A part short in stock is listed as "Faltan en bodega", and a listed part taken off the form shows as "De la lista, sin usar" with a button to bring the list back. A repair starts with no parts.
+- **Different models in one category**: give the machine its own ladder from its page. The category's levels and their lists are copied, ready to change for that machine.
+- **Cross-references**: a part keeps its main number and can add the same part from other makers (the OEM number, Donaldson, Fleetguard, any brand) on its page. The same maker can't have the same number twice on one part, ignoring case and spaces. Repuestos searches by name or by any of those numbers, also ignoring case and spaces. A part's page also shows which service lists include it.
+
 Repairs also show how long the machine was stopped, and how much of that was waiting for parts: the time the machine's parts orders were pending during the stop (a stop reported as "waiting for parts" counts whole). Mantenimiento → Repuestos shows each supplier's average delivery time.
 
 ## Inspection report

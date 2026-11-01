@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { money } from "@bitacora/billing";
 import { supplierLeadTimes } from "@bitacora/maintenance";
 import { ActionForm } from "@/components/action-form";
 import { MaintenanceTabs } from "@/components/maintenance-tabs";
 import { OrderFields, PartFields } from "@/components/parts-fields";
-import { Badge, Disclosure, PageTitle, RowLink, SectionTitle } from "@/components/ui";
+import { Badge, Button, Disclosure, Field, PageTitle, RowLink, SectionTitle } from "@/components/ui";
 import { formatDate, formatLocalDate } from "@/lib/format";
 import { stockOf } from "@/lib/parts";
 import { requestTime, requireMembership } from "@/lib/session";
@@ -18,14 +19,24 @@ export const metadata: Metadata = { title: "Repuestos" };
 
 const RECENT_ORDERS = 15;
 
-export default async function PartsPage() {
+/** Matches ignoring case and spaces, so "p551 808" finds P551808. */
+const squash = (s: string) => s.toUpperCase().replace(/\s+/g, "");
+
+export default async function PartsPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+  const { q: rawQ } = await searchParams;
+  const q = (rawQ ?? "").trim().slice(0, 80);
   const m = await requireMembership();
   const t = await getTranslations("parts");
   const tm = await getTranslations("maintenance");
   const supabase = await createClient();
   const today = todayLocal(m.timezone, new Date(requestTime()));
   const [{ data: parts }, { data: pending }, { data: recent }, { data: machines }, { data: received }] = await timedAll("repuestos.data", [
-    supabase.from("parts").select("id, name, part_number, unit, min_stock, active, part_stock(on_hand, on_order, avg_cost_cents)").eq("org_id", m.orgId).order("active", { ascending: false }).order("name"),
+    supabase
+      .from("parts")
+      .select("id, name, part_number, unit, min_stock, active, part_stock(on_hand, on_order, avg_cost_cents), part_cross_refs(brand, number)")
+      .eq("org_id", m.orgId)
+      .order("active", { ascending: false })
+      .order("name"),
     supabase
       .from("part_orders")
       .select("id, supplier, reference, ordered_at, expected_on, machines(name), part_order_lines(quantity, unit_cost_cents, parts(name))")
@@ -43,6 +54,10 @@ export default async function PartsPage() {
     supabase.from("part_orders").select("supplier, ordered_at, received_at").eq("org_id", m.orgId).eq("status", "received"),
   ]);
   const leadTimes = supplierLeadTimes((received ?? []).map((o) => ({ supplier: o.supplier, orderedAt: Date.parse(o.ordered_at), receivedAt: o.received_at ? Date.parse(o.received_at) : null })));
+  const needle = squash(q);
+  const shown = needle
+    ? (parts ?? []).filter((p) => [p.name, p.part_number ?? "", ...p.part_cross_refs.map((r) => r.number)].some((s) => squash(s).includes(needle)))
+    : (parts ?? []);
   const total = (lines: { quantity: number; unit_cost_cents: number }[]) => lines.reduce((s, l) => s + Math.round(Number(l.quantity) * l.unit_cost_cents), 0);
 
   return (
@@ -98,9 +113,25 @@ export default async function PartsPage() {
               <PartFields />
             </ActionForm>
           </Disclosure>
+          {!!parts?.length && (
+            <form className="mb-2 flex items-end gap-2" role="search">
+              <div className="min-w-0 flex-1">
+                <Field label={t("search")} name="q" type="search" defaultValue={q} placeholder={t("searchPlaceholder")} />
+              </div>
+              <Button type="submit" small variant="secondary">
+                {t("search")}
+              </Button>
+            </form>
+          )}
           {!parts?.length && <p className="text-sm text-muted">{t("empty")}</p>}
+          {!!q && !shown.length && <p className="text-sm text-muted">{t("noMatches", { q })}</p>}
+          {!!q && (
+            <Link href="/mantenimiento/repuestos" className="mb-2 inline-block text-sm text-accent hover:underline">
+              {t("clearSearch")}
+            </Link>
+          )}
           <ul className="space-y-2">
-            {parts?.map((p) => {
+            {shown.map((p) => {
               const s = stockOf(p.part_stock);
               const onHand = Number(s?.on_hand ?? 0);
               const low = p.active && Number(p.min_stock) > 0 && onHand < Number(p.min_stock);
@@ -113,6 +144,9 @@ export default async function PartsPage() {
                           {p.name}
                           {p.part_number && <span className="font-normal text-muted"> · {p.part_number}</span>}
                         </p>
+                        {p.part_cross_refs.length > 0 && (
+                          <p className="truncate text-muted">{p.part_cross_refs.map((r) => `${r.brand} ${r.number}`).join(" · ")}</p>
+                        )}
                         <p>
                           {t("onHand", { qty: onHand, unit: p.unit })}
                           {Number(s?.on_order ?? 0) > 0 && ` · ${t("onOrder", { qty: Number(s?.on_order) })}`}

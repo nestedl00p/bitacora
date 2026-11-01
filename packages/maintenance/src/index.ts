@@ -16,6 +16,7 @@ export {
 } from "./due";
 export { missingShift, type MissingShift, type LastReading } from "./missing";
 export { localDate, localHour } from "./time";
+export { serviceParts, type LevelPart } from "./kits";
 export {
   INSPECTION_SYSTEMS,
   INSPECTION_ITEMS,

@@ -757,6 +757,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"part_cross_refs": {
+                  Row: {
+                    "brand": string,"created_at": string,"id": string,"number": string,"org_id": string,"part_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "brand": string,"created_at"?: string,"id"?: string,"number": string,"org_id": string,"part_id": string
+                  }
+                  Update: {
+                    "brand"?: string,"created_at"?: string,"id"?: string,"number"?: string,"org_id"?: string,"part_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "part_cross_refs_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "orgs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "part_cross_refs_org_id_part_id_fkey"
+      columns: ["org_id","part_id"]
+isOneToOne: false
+      referencedRelation: "part_stock"
+      referencedColumns: ["org_id","part_id"]
+    },{
+      foreignKeyName: "part_cross_refs_org_id_part_id_fkey"
+      columns: ["org_id","part_id"]
+isOneToOne: false
+      referencedRelation: "parts"
+      referencedColumns: ["org_id","id"]
+    }
+                  ]
                 },"part_order_lines": {
                   Row: {
                     "id": string,"order_id": string,"org_id": string,"part_id": string,"quantity": number,"unit_cost_cents": number
@@ -942,6 +974,44 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"schedule_parts": {
+                  Row: {
+                    "created_at": string,"id": string,"org_id": string,"part_id": string,"quantity": number,"schedule_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"org_id": string,"part_id": string,"quantity": number,"schedule_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"org_id"?: string,"part_id"?: string,"quantity"?: number,"schedule_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "schedule_parts_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "orgs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "schedule_parts_org_id_part_id_fkey"
+      columns: ["org_id","part_id"]
+isOneToOne: false
+      referencedRelation: "part_stock"
+      referencedColumns: ["org_id","part_id"]
+    },{
+      foreignKeyName: "schedule_parts_org_id_part_id_fkey"
+      columns: ["org_id","part_id"]
+isOneToOne: false
+      referencedRelation: "parts"
+      referencedColumns: ["org_id","id"]
+    },{
+      foreignKeyName: "schedule_parts_org_id_schedule_id_fkey"
+      columns: ["org_id","schedule_id"]
+isOneToOne: false
+      referencedRelation: "maintenance_schedules"
+      referencedColumns: ["org_id","id"]
+    }
                   ]
                 },"usage_readings": {
                   Row: {

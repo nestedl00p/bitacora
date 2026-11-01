@@ -46,6 +46,33 @@ export async function savePart(id: string | null, _: ActionState, form: FormData
   return { ok: true };
 }
 
+const CrossRefInput = z.object({
+  brand: z.string().min(1).max(40),
+  number: z.string().min(1).max(80),
+});
+
+/** The same part from another maker: the OEM's number, Donaldson, Fleetguard… */
+export async function addCrossRef(partId: string, _: ActionState, form: FormData): Promise<ActionState> {
+  const m = await requireMembership();
+  const parsed = CrossRefInput.safeParse(formValues(form));
+  if (!parsed.success) return failure("common.invalid");
+  const supabase = await createClient();
+  const { error } = await supabase.from("part_cross_refs").insert({ org_id: m.orgId, part_id: partId, brand: parsed.data.brand, number: parsed.data.number });
+  if (error) return error.code === "23505" ? failure("parts.crossRefTaken") : dbFailure(error);
+  revalidate();
+  return { ok: true };
+}
+
+export async function removeCrossRef(id: string): Promise<ActionState> {
+  const m = await requireMembership();
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("part_cross_refs").delete().eq("id", id).eq("org_id", m.orgId).select("id");
+  if (error) return dbFailure(error);
+  if (!data.length) return failure("errors.forbidden");
+  revalidate();
+  return { ok: true };
+}
+
 const OrderInput = z.object({
   supplier: z.string().max(120).optional(),
   reference: z.string().max(80).optional(),
