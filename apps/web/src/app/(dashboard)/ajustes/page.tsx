@@ -10,7 +10,7 @@ import { formatDate } from "@/lib/format";
 import { MAINTENANCE_ONLY } from "@/lib/modules";
 import { requireMembership, requireUser } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
-import { removePin, saveBillingDefaults, setPhotoCheck, setPin } from "./actions";
+import { removePin, saveBillingDefaults, setFuelUnit, setPhotoCheck, setPin } from "./actions";
 
 export const metadata: Metadata = { title: "Ajustes" };
 
@@ -90,6 +90,18 @@ export default async function SettingsPage() {
             </Card>
           </>
         )}
+
+        <Card className="space-y-2">
+          <SectionTitle>{t("fuelUnit")}</SectionTitle>
+          <p className="text-sm text-muted">{t("fuelUnitHint")}</p>
+          <p className="text-sm font-medium">{t(`fuelUnits.${m.fuelUnit}`)}</p>
+          {m.role === "owner" && (
+            <ActionButton
+              action={setFuelUnit.bind(null, m.fuelUnit === "gal" ? "l" : "gal")}
+              label={t("useFuelUnit", { unit: t(`fuelUnits.${m.fuelUnit === "gal" ? "l" : "gal"}`) })}
+            />
+          )}
+        </Card>
 
         <Card className="space-y-2">
           <SectionTitle>{t("photoCheck")}</SectionTitle>

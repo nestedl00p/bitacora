@@ -3,18 +3,21 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { money } from "@bitacora/billing";
+import { ActionButton } from "@/components/action-button";
 import { ActionForm } from "@/components/action-form";
 import { PartFields } from "@/components/parts-fields";
-import { Badge, Card, PageTitle, SectionTitle } from "@/components/ui";
+import { Badge, Card, Disclosure, Field, PageTitle, SectionTitle } from "@/components/ui";
 import { formatDate } from "@/lib/format";
 import { stockOf } from "@/lib/parts";
 import { requireMembership } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
-import { savePart } from "../actions";
+import { addCrossRef, removeCrossRef, savePart } from "../actions";
 
 export const metadata: Metadata = { title: "Repuesto" };
 
 const RECENT = 30;
+/** Suggested makers for a cross-reference; any other can be typed. */
+const BRANDS = ["OEM", "Donaldson", "Fleetguard", "Baldwin", "WIX", "Mann"];
 
 export default async function PartPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -22,7 +25,7 @@ export default async function PartPage({ params }: { params: Promise<{ id: strin
   const t = await getTranslations("parts");
   const tc = await getTranslations("common");
   const supabase = await createClient();
-  const [{ data: p }, { data: usages }, { data: received }] = await Promise.all([
+  const [{ data: p }, { data: usages }, { data: received }, { data: refs }, { data: lists }] = await Promise.all([
     supabase.from("parts").select("id, name, part_number, unit, min_stock, notes, active, part_stock(on_hand, on_order, avg_cost_cents)").eq("id", id).eq("org_id", m.orgId).maybeSingle(),
     supabase
       .from("part_usages")
@@ -38,6 +41,12 @@ export default async function PartPage({ params }: { params: Promise<{ id: strin
       .eq("org_id", m.orgId)
       .order("id")
       .limit(RECENT),
+    supabase.from("part_cross_refs").select("id, brand, number").eq("part_id", id).eq("org_id", m.orgId).order("brand"),
+    supabase
+      .from("schedule_parts")
+      .select("id, quantity, maintenance_schedules(name, interval_hours, active, machine_categories(name), machines(id, name))")
+      .eq("part_id", id)
+      .eq("org_id", m.orgId),
   ]);
   if (!p) notFound();
   const s = stockOf(p.part_stock);
@@ -56,6 +65,66 @@ export default async function PartPage({ params }: { params: Promise<{ id: strin
           {s?.avg_cost_cents != null && <p>{t("avgCost", { amount: money(s.avg_cost_cents), unit: p.unit })}</p>}
           <p className="text-muted">{t("minStockValue", { qty: Number(p.min_stock), unit: p.unit })}</p>
         </Card>
+
+        <section>
+          <SectionTitle>{t("crossRefs")}</SectionTitle>
+          <p className="mb-2 text-sm text-muted">{t("crossRefsHint")}</p>
+          {p.part_number && (
+            <p className="text-sm">
+              <span className="font-semibold">{t("partNumber")}:</span> {p.part_number}
+            </p>
+          )}
+          {!refs?.length && <p className="text-sm text-muted">{t("noCrossRefs")}</p>}
+          {!!refs?.length && (
+            <ul className="divide-y divide-border text-sm">
+              {refs.map((r) => (
+                <li key={r.id} className="flex items-center justify-between gap-3 py-1.5">
+                  <span>
+                    <span className="font-semibold">{r.brand}</span> · {r.number}
+                  </span>
+                  <ActionButton action={removeCrossRef.bind(null, r.id)} label={tc("remove")} />
+                </li>
+              ))}
+            </ul>
+          )}
+          <Disclosure summary={t("addCrossRef")} className="mt-2">
+            <ActionForm action={addCrossRef.bind(null, p.id)} submitLabel={t("addCrossRef")} reset>
+              <datalist id="brands">
+                {BRANDS.map((b) => (
+                  <option key={b} value={b} />
+                ))}
+              </datalist>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label={t("brand")} name="brand" required maxLength={40} list="brands" hint={t("brandHint")} />
+                <Field label={t("number")} name="number" required maxLength={80} />
+              </div>
+            </ActionForm>
+          </Disclosure>
+        </section>
+
+        <section>
+          <SectionTitle>{t("inLists")}</SectionTitle>
+          {!lists?.length && <p className="text-sm text-muted">{t("notInLists")}</p>}
+          <ul className="divide-y divide-border text-sm">
+            {[...(lists ?? [])]
+              .sort((a, b) => Number(a.maintenance_schedules?.interval_hours ?? 0) - Number(b.maintenance_schedules?.interval_hours ?? 0))
+              .map((l) => {
+                const s = l.maintenance_schedules;
+                const line = t("listLine", { level: s?.name ?? "", scope: s?.machines?.name ?? s?.machine_categories?.name ?? "", qty: Number(l.quantity), unit: p.unit });
+                return (
+                  <li key={l.id} className={`py-1.5 ${s?.active === false ? "text-muted line-through" : ""}`}>
+                    {s?.machines ? (
+                      <Link href={`/flota/${s.machines.id}`} className="hover:text-accent">
+                        {line}
+                      </Link>
+                    ) : (
+                      line
+                    )}
+                  </li>
+                );
+              })}
+          </ul>
+        </section>
 
         <section>
           <SectionTitle>{t("usedOn")}</SectionTitle>

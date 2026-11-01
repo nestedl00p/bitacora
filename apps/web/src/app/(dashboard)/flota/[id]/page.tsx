@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ActionButton } from "@/components/action-button";
@@ -11,7 +12,7 @@ import { MaintenanceForm } from "@/components/maintenance-form";
 import { ScheduleEditor } from "@/components/schedule-editor";
 import { Badge, Card, Disclosure, LinkButton, PageTitle, RowLink, SectionTitle } from "@/components/ui";
 import { money } from "@bitacora/billing";
-import { formatDateTime, formatDuration, formatHours } from "@/lib/format";
+import { formatDate, formatDateTime, formatDuration, formatHours } from "@/lib/format";
 import {
   averageFuelRate,
   dueForMachine,
@@ -21,9 +22,11 @@ import {
   meanBetweenRepairs,
   repairDurability,
   schedulesForMachine,
+  serviceParts,
   yearSummary,
 } from "@bitacora/maintenance";
 import { loadCostInputs } from "@/lib/costs-data";
+import { fromLiters, fuelSymbol, rateIn } from "@/lib/fuel";
 import { loadDueInputs } from "@/lib/maintenance-data";
 import { MAINTENANCE_ONLY } from "@/lib/modules";
 import { appOrigin } from "@/lib/origin";
@@ -43,6 +46,7 @@ import { MachineForm } from "../machine-form";
 export const metadata: Metadata = { title: "Máquina" };
 
 const TONE = { available: "good", rented: "info", down: "bad", retired: "neutral" } as const;
+const CONDITION_TONE = { operational: "good", restricted: "warn", down: "bad" } as const;
 const RECENT_EVENTS = 20;
 const RECENT_READINGS = 40;
 const RECENT_SERVICES = 20;
@@ -60,6 +64,7 @@ export default async function MachinePage({ params }: { params: Promise<{ id: st
   const tq = await getTranslations("qr.readingKinds");
   const tf = await getTranslations("fuel");
   const tk = await getTranslations("costs");
+  const ti = await getTranslations("maintenance.inspection");
   const supabase = await createClient();
   const now = requestTime();
   const year = Number(localDate(now, m.timezone).slice(0, 4));
@@ -75,6 +80,8 @@ export default async function MachinePage({ params }: { params: Promise<{ id: st
     { data: parts },
     costs,
     { data: machineOrders },
+    { data: findings },
+    { data: levelParts },
   ] = await timedAll("machine.data", [
     supabase
       .from("machines")
@@ -102,7 +109,7 @@ export default async function MachinePage({ params }: { params: Promise<{ id: st
     supabase
       .from("maintenance_events")
       .select(
-        "id, kind, schedule_id, performed_at, hour_meter, notes, cost_cents, maintenance_schedules(name), part_usages(quantity, unit_cost_cents), downtime_events(started_at, ended_at, reason_code)",
+        "id, kind, schedule_id, performed_at, hour_meter, notes, cost_cents, condition, maintenance_schedules(name), part_usages(quantity, unit_cost_cents), downtime_events(started_at, ended_at, reason_code)",
       )
       .eq("machine_id", id)
       .eq("org_id", m.orgId)
@@ -123,6 +130,16 @@ export default async function MachinePage({ params }: { params: Promise<{ id: st
     m.role === "owner" ? loadCostInputs(supabase, m.orgId, year, m.timezone, id) : Promise.resolve(null),
     // For how long each repair's stop waited on parts.
     supabase.from("part_orders").select("ordered_at, received_at, status").eq("org_id", m.orgId).eq("machine_id", id),
+    supabase
+      .from("inspection_items")
+      .select("id, item, rating, note, maintenance_events!inspection_items_event_fk(id, performed_at)")
+      .eq("machine_id", id)
+      .eq("org_id", m.orgId)
+      .in("rating", ["attention", "failed"])
+      .is("resolved_at", null)
+      .order("created_at", { ascending: false }),
+    // Parts lists of every level; the ones of this machine's ladder are picked below.
+    supabase.from("schedule_parts").select("id, schedule_id, part_id, quantity, parts(name, unit)").eq("org_id", m.orgId),
   ]);
   if (!machine) notFound();
 
@@ -152,7 +169,16 @@ export default async function MachinePage({ params }: { params: Promise<{ id: st
   const fills = (fuel ?? []).map((f) => ({ id: f.id, machineId: id, filledAt: Date.parse(f.filled_at), liters: Number(f.liters), hourMeter: f.hour_meter === null ? null : Number(f.hour_meter) }));
   const rates = fuelRates(fills, dueInputs.readings);
   const avgRate = averageFuelRate(fills, rates);
+  // The average covers the fills shown: from the oldest one, over every fill with a rate.
+  const ratedFills = fills.filter((x) => rates.get(x.id)).length;
+  const fuelSince = fills.length ? Math.min(...fills.map((x) => x.filledAt)) : null;
+  const fuelUnit = fuelSymbol(m.fuelUnit);
   const partOptions = (parts ?? []).map((p) => ({ id: p.id, name: p.name, unit: p.unit, onHand: Number(stockOf(p.part_stock)?.on_hand ?? 0) }));
+  const ladderIds = new Set([...forMachine.map((s) => s.id), ...ownSchedules.map((s) => s.id)]);
+  const ladderParts = (levelParts ?? []).filter((p) => ladderIds.has(p.schedule_id));
+  const lists = ladderParts.map((p) => ({ scheduleId: p.schedule_id, partId: p.part_id, quantity: Number(p.quantity) }));
+  // What each level's service changes, with the levels it includes, for the service form.
+  const kits = Object.fromEntries(forMachine.map((s) => [s.id, serviceParts(s.id, forMachine, lists)]));
   const stopSince = now - STOP_DAYS * 86_400_000;
   const stops = (events ?? [])
     .filter((e) => e.reason_code !== "maintenance" && (e.ended_at === null || Date.parse(e.started_at) >= stopSince))
@@ -219,17 +245,51 @@ export default async function MachinePage({ params }: { params: Promise<{ id: st
               <p className="text-sm text-muted">{tm("nextDue", { hours: formatHours(d.nextDue).replace(" h", "") })}</p>
             </Card>
           ))}
+          {!!findings?.length && (
+            <Card className={`mb-2 space-y-1.5 border-l-4 ${findings.some((f) => f.rating === "failed") ? "border-bad" : "border-warn"}`}>
+              <p className="font-semibold">
+                {ti("openFindings")} · {findings.length}
+              </p>
+              <ul className="space-y-1 text-sm">
+                {findings.map((f) => (
+                  <li key={f.id}>
+                    <Link href={`/mantenimiento/servicios/${f.maintenance_events?.id}`} className="hover:text-accent">
+                      <span className="font-medium">{ti(`items.${f.item}`)}</span>
+                      {f.note && ` · ${f.note}`}
+                      <span className="text-muted">
+                        {" · "}
+                        {ti(`ratingNames.${f.rating}`)}
+                        {f.maintenance_events && ` · ${formatDate(f.maintenance_events.performed_at, m.timezone)}`}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
           <Disclosure summary={tm("machineSchedules")} className="mb-2">
             {ownSchedules.length ? (
               <div className="space-y-3">
                 <p className="text-sm font-medium">{tm("ownLadder")}</p>
-                <ScheduleEditor schedules={ownSchedules} categoryId={null} machineId={machine.id} readOnly={m.role !== "owner"} />
+                <ScheduleEditor
+                  schedules={ownSchedules}
+                  categoryId={null}
+                  machineId={machine.id}
+                  readOnly={m.role !== "owner"}
+                  levelParts={ladderParts}
+                  parts={partOptions}
+                />
                 {m.role === "owner" && <ActionButton action={resetToCategorySchedules.bind(null, machine.id)} label={tm("useCategory")} confirm={tm("useCategoryConfirm")} />}
               </div>
             ) : (
               <div className="space-y-3">
                 <p className="text-sm font-medium">{machine.category_id ? tm("categoryLadder") : tm("noLadder")}</p>
-                <ScheduleEditor schedules={forMachine.map((s) => ({ id: s.id, name: s.name, interval_hours: s.intervalHours, due_soon_hours: s.dueSoonHours, active: s.active }))} categoryId={null} readOnly />
+                <ScheduleEditor
+                  schedules={forMachine.map((s) => ({ id: s.id, name: s.name, interval_hours: s.intervalHours, due_soon_hours: s.dueSoonHours, active: s.active }))}
+                  categoryId={null}
+                  readOnly
+                  levelParts={ladderParts}
+                />
                 {m.role === "owner" && (
                   <>
                     <p className="text-sm text-muted">{tm("customizeHint")}</p>
@@ -245,6 +305,7 @@ export default async function MachinePage({ params }: { params: Promise<{ id: st
                 action={saveService.bind(null, machine.id)}
                 schedules={forMachine.map((s) => ({ id: s.id, name: s.name }))}
                 defaultScheduleId={dues[0]?.scheduleId}
+                kits={kits}
                 parts={partOptions}
                 stops={stops}
                 defaultAt={nowInput}
@@ -293,6 +354,7 @@ export default async function MachinePage({ params }: { params: Promise<{ id: st
                       </div>
                       <div className="flex shrink-0 flex-col items-end gap-1">
                         <Badge tone={s.kind === "repair" ? "bad" : "info"}>{tm(`kinds.${s.kind}`)}</Badge>
+                        {s.condition && <Badge tone={CONDITION_TONE[s.condition]}>{ti(`conditions.${s.condition}`)}</Badge>}
                         {s.cost_cents === null && <Badge tone="warn">{tm("noCost")}</Badge>}
                       </div>
                     </div>
@@ -307,10 +369,15 @@ export default async function MachinePage({ params }: { params: Promise<{ id: st
           <SectionTitle>{tf("title")}</SectionTitle>
           {!retired && (
             <Disclosure summary={tf("new")} className="mb-2">
-              <FuelForm action={saveFuel.bind(null, machine.id)} submitLabel={tf("new")} maxAt={nowInput} values={{ filledAt: nowInput, hourMeter: lastHours }} />
+              <FuelForm action={saveFuel.bind(null, machine.id)} submitLabel={tf("new")} maxAt={nowInput} unit={m.fuelUnit} values={{ filledAt: nowInput, hourMeter: lastHours }} />
             </Disclosure>
           )}
-          {avgRate !== null && <p className="mb-2 text-sm font-medium">{tf("average", { rate: avgRate })}</p>}
+          {avgRate !== null && (
+            <div className="mb-2">
+              <p className="text-sm font-medium">{tf("average", { rate: rateIn(avgRate, m.fuelUnit), unit: fuelUnit })}</p>
+              {fuelSince !== null && <p className="text-xs text-muted">{tf("averagePeriod", { fills: ratedFills, date: formatDate(new Date(fuelSince).toISOString(), m.timezone) })}</p>}
+            </div>
+          )}
           {!fuel?.length && <p className="text-sm text-muted">{tf("empty")}</p>}
           <ul className="space-y-2">
             {fuel?.map((f) => {
@@ -321,13 +388,13 @@ export default async function MachinePage({ params }: { params: Promise<{ id: st
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0 text-sm">
                         <p className="text-base font-semibold">
-                          {tf("liters_value", { liters: Number(f.liters) })}
+                          {tf("amount_value", { amount: fromLiters(Number(f.liters), m.fuelUnit), unit: fuelUnit })}
                           {f.cost_cents !== null && ` · ${money(f.cost_cents)}`}
                         </p>
                         <p className="text-muted">
                           {formatDateTime(f.filled_at, m.timezone)}
                           {f.hour_meter !== null && ` · ${formatHours(Number(f.hour_meter))}`}
-                          {rate ? ` · ${tf("rate", { rate })}` : ""}
+                          {rate ? ` · ${tf("rate", { rate: rateIn(rate, m.fuelUnit), unit: fuelUnit })}` : ""}
                         </p>
                       </div>
                       <div className="flex shrink-0 flex-col items-end gap-1">

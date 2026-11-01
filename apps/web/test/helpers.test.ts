@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatEndDate, formatMoment } from "../src/lib/format";
+import { asFuelUnit, fromLiters, fuelSymbol, toLiters } from "../src/lib/fuel";
 import { centsToInput, parseDollars } from "../src/lib/money";
 import { formatPhone, normalizePhone, waLink } from "../src/lib/phone";
 import { isoToLocalInput, localInputToIso, monthBounds, todayLocal } from "../src/lib/time";
@@ -74,5 +75,23 @@ describe("waLink", () => {
   it("opens WhatsApp to the number, with the message ready when there is one", () => {
     expect(waLink("+50370000001")).toBe("https://wa.me/50370000001");
     expect(waLink("+50370000001", "Saldo: $415.30 & gracias")).toBe("https://wa.me/50370000001?text=Saldo%3A%20%24415.30%20%26%20gracias");
+  });
+});
+
+describe("fuel units", () => {
+  it("stores gallons as liters and shows them back", () => {
+    expect(toLiters(10, "gal")).toBe(37.85);
+    expect(toLiters(10, "l")).toBe(10);
+    expect(fromLiters(37.85, "gal")).toBe(10);
+    expect(fromLiters(223.6, "gal")).toBe(59.07);
+    expect(fromLiters(12.345, "l")).toBe(12.35);
+  });
+
+  it("reads anything but gal as liters", () => {
+    expect(asFuelUnit("gal")).toBe("gal");
+    expect(asFuelUnit("l")).toBe("l");
+    expect(asFuelUnit(undefined)).toBe("l");
+    expect(fuelSymbol("gal")).toBe("gal");
+    expect(fuelSymbol("l")).toBe("L");
   });
 });

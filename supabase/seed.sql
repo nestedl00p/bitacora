@@ -130,6 +130,15 @@ insert into public.maintenance_events (id, org_id, machine_id, kind, schedule_id
     (select id from public.maintenance_schedules where category_id = 'b4000000-0000-4000-a000-000000000001' and interval_hours = 250),
     '2026-08-15 09:00-06', 700.0, 'Servicio 250 h', 3000, 'b0000000-0000-4000-a000-000000000001');
 
+-- Their inspection reports: Excavadora 3 went back to work with a finding still open.
+update public.maintenance_events set condition = 'operational'
+  where id in ('ae000000-0000-4000-a000-000000000001', 'be000000-0000-4000-a000-000000000001');
+insert into public.inspection_items (org_id, maintenance_event_id, machine_id, item, rating, note) values
+  ('a1000000-0000-4000-a000-000000000001', 'ae000000-0000-4000-a000-000000000001', 'a5000000-0000-4000-a000-000000000001', 'engine_oil', 'good', null),
+  ('a1000000-0000-4000-a000-000000000001', 'ae000000-0000-4000-a000-000000000001', 'a5000000-0000-4000-a000-000000000001', 'tires', 'na', null),
+  ('a1000000-0000-4000-a000-000000000001', 'ae000000-0000-4000-a000-000000000001', 'a5000000-0000-4000-a000-000000000001', 'bucket', 'attention', 'Juego en el pin principal del cucharón'),
+  ('b1000000-0000-4000-a000-000000000001', 'be000000-0000-4000-a000-000000000001', 'b5000000-0000-4000-a000-000000000001', 'engine_oil', 'good', null);
+
 -- ── Parts, fuel and income (machine costs) ────────────────────────────────────
 insert into public.parts (id, org_id, name, part_number, unit, min_stock) values
   ('ad000000-0000-4000-a000-000000000001', 'a1000000-0000-4000-a000-000000000001', 'Filtro de aceite', '1R-1808', 'pza', 2),
@@ -137,6 +146,22 @@ insert into public.parts (id, org_id, name, part_number, unit, min_stock) values
   ('ad000000-0000-4000-a000-000000000003', 'a1000000-0000-4000-a000-000000000001', 'Manguera hidráulica 1/2"', 'HH-12', 'pza', 1),
   ('ad000000-0000-4000-a000-000000000004', 'a1000000-0000-4000-a000-000000000001', 'Bomba de agua', '2W-8001', 'pza', 0),
   ('bd000000-0000-4000-a000-000000000001', 'b1000000-0000-4000-a000-000000000001', 'Filtro de aceite', null, 'pza', 1);
+
+-- The same filter from other makers, and what the 250 h service changes.
+insert into public.part_cross_refs (org_id, part_id, brand, number) values
+  ('a1000000-0000-4000-a000-000000000001', 'ad000000-0000-4000-a000-000000000001', 'Donaldson', 'P551808'),
+  ('a1000000-0000-4000-a000-000000000001', 'ad000000-0000-4000-a000-000000000001', 'Fleetguard', 'LF9080'),
+  ('b1000000-0000-4000-a000-000000000001', 'bd000000-0000-4000-a000-000000000001', 'Donaldson', 'P550162');
+insert into public.schedule_parts (org_id, schedule_id, part_id, quantity) values
+  ('a1000000-0000-4000-a000-000000000001',
+    (select id from public.maintenance_schedules where category_id = 'a4000000-0000-4000-a000-000000000001' and interval_hours = 250),
+    'ad000000-0000-4000-a000-000000000001', 1),
+  ('a1000000-0000-4000-a000-000000000001',
+    (select id from public.maintenance_schedules where category_id = 'a4000000-0000-4000-a000-000000000001' and interval_hours = 250),
+    'ad000000-0000-4000-a000-000000000002', 4),
+  ('b1000000-0000-4000-a000-000000000001',
+    (select id from public.maintenance_schedules where category_id = 'b4000000-0000-4000-a000-000000000001' and interval_hours = 250),
+    'bd000000-0000-4000-a000-000000000001', 1);
 
 insert into public.part_orders (id, org_id, supplier, reference, machine_id, status, ordered_at, expected_on, received_at, notes) values
   ('af000000-0000-4000-a000-000000000001', 'a1000000-0000-4000-a000-000000000001', 'Repuestos del Norte', 'F-2291', null,

@@ -17,6 +17,8 @@ export interface MachineView {
   status: "available" | "rented" | "down" | "retired";
   org: string;
   timezone: string;
+  /** What fills are typed in; the queue always carries liters. Missing before the setting existed. */
+  fuel_unit?: "l" | "gal";
   customer: string | null;
   open_event: { started_at: string; reason_code: string } | null;
   last_reading: { kind: ReadingKind; read_at: string; hour_meter: number } | null;

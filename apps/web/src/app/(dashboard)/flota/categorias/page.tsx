@@ -16,10 +16,12 @@ export default async function CategoriesPage() {
   const tc = await getTranslations("common");
   const supabase = await createClient();
   const tm = await getTranslations("maintenance");
-  const [{ data: categories }, { data: policies }, { data: schedules }] = await Promise.all([
+  const [{ data: categories }, { data: policies }, { data: schedules }, { data: levelParts }, { data: parts }] = await Promise.all([
     supabase.from("machine_categories").select("id, name, default_policy_id, machines(count)").eq("org_id", m.orgId).order("name"),
     supabase.from("billing_policies").select("id, name").eq("org_id", m.orgId).order("name"),
     supabase.from("maintenance_schedules").select("id, name, interval_hours, due_soon_hours, active, category_id").eq("org_id", m.orgId).not("category_id", "is", null),
+    supabase.from("schedule_parts").select("id, schedule_id, quantity, parts(name, unit)").eq("org_id", m.orgId),
+    supabase.from("parts").select("id, name, unit").eq("org_id", m.orgId).eq("active", true).order("name"),
   ]);
   const readOnly = m.role !== "owner";
 
@@ -35,7 +37,13 @@ export default async function CategoriesPage() {
             <p className="mb-2 text-sm text-muted">{t("machines", { count: c.machines[0]?.count ?? 0 })}</p>
             <CategoryForm key={`${c.name}-${c.default_policy_id}`} category={c} policies={MAINTENANCE_ONLY ? null : (policies ?? [])} disabled={readOnly} />
             <Disclosure summary={tm("schedules")} className="mt-3">
-              <ScheduleEditor schedules={(schedules ?? []).filter((s) => s.category_id === c.id)} categoryId={c.id} readOnly={readOnly} />
+              <ScheduleEditor
+                schedules={(schedules ?? []).filter((s) => s.category_id === c.id)}
+                categoryId={c.id}
+                readOnly={readOnly}
+                levelParts={levelParts ?? []}
+                parts={parts ?? []}
+              />
             </Disclosure>
           </Card>
         ))}

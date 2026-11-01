@@ -44,7 +44,9 @@ Every service and repair needs its cost: labor and anything else, typed in US$ (
 
 - **Repairs** are recorded from the machine's page, next to services. A repair can name the stop it fixed and close it. Each repair shows how long it held: hours and days until that machine's next repair, or "sin fallas desde hace…" while it holds. The machine page also shows the average time between repairs.
 - **Parts** (Mantenimiento → Repuestos) are one shared stock. An order is pending until it's marked received; then its parts enter stock and the order can't change. An order can be for a machine (a repair waiting on a part). Using a part on a service or repair takes it out of stock at the average cost of everything received. Deleting the service or repair puts the part back. Pending orders past their date and parts below their minimum show in Atención.
-- **Fuel**: operators log fills from the QR page (liters and, optionally, the hour meter, with no price). The office logs fills from the machine's page and adds the cost; fills without a cost show in Atención. Liters per hour assume a full tank each time: a fill's liters divided by the hours since the previous fill that has an hour meter.
+- **Fuel**: operators log fills from the QR page (the amount and, optionally, the hour meter, with no price). The office logs fills from the machine's page and adds the cost; fills without a cost show in Atención.
+  - Each org measures fuel in liters or US gallons (Ajustes → Unidad de combustible). Fills are always stored in liters. Forms on the dashboard and the QR page take the org's unit, and everything that shows fuel uses it. Changing the unit changes nothing already recorded. The yearly costs CSV keeps its column in liters.
+  - The machine's main figure is the average consumption: total fuel ÷ hours worked over the fills shown, with the date it covers. Each fill's rate is marked approximate (≈), because it assumes a full tank each time: that fill's amount divided by the hours since the previous fill with an hour meter.
 - **Costos** (Mantenimiento → Costos, owners only): per machine and per year, income against expenses (services, repairs, parts used and fuel) and the margin, with a CSV export. Income is the issued bills' lines for that machine, counted by the end of the billed period, plus income entered by hand per machine and month for work that isn't billed in Bitácora. In maintenance-only mode there are no bills, so it's the income entered by hand. Bill lines that aren't for one machine (contract-wide charges and discounts) count in the total only.
 
 Screenshots are in [docs/screenshots/machine-costs](docs/screenshots/machine-costs).
@@ -53,7 +55,26 @@ Screenshots are in [docs/screenshots/machine-costs](docs/screenshots/machine-cos
 
 Each category starts with four levels: 250, 500, 1000 and 4000 h. A bigger service includes the smaller ones whose interval divides it: recording the 1000 h service also counts as the 500 h and the 250 h, and their counters restart from it. After the 4000 h service the whole cycle starts over. When several levels fall due at about the same hour (within the smaller one's warning window) they show as one, for example "Servicio 1000 h · incluye Servicio 500 h, Servicio 250 h", and the service form picks that one. Owners edit a category's levels in Flota → Categorías. A machine with a different cycle (another top level, or none) gets a ladder of its own from its page; turning it off goes back to the category's. A level with no service recorded yet counts from the machine's first hour-meter reading, so record each machine's last 500/1000/4000 h service once to set its counters right.
 
+### Parts lists and cross-references
+
+Each level of a ladder can list the parts its service changes, like the mechanic's "Gama de mantenimiento" sheets. Owners edit the lists in Flota → Categorías, or on a machine's own ladder; staff can see them. Put each part on the lowest level that changes it. A part listed on several levels counts once, at its largest quantity.
+
+- **Recording a service fills its parts**: the level's list plus those of the levels it includes. A 1000 h service brings the 1000, 500 and 250 h lists. Parts in stock become rows (at most what's on hand). A part short in stock is listed as "Faltan en bodega", and a listed part taken off the form shows as "De la lista, sin usar" with a button to bring the list back. A repair starts with no parts.
+- **Different models in one category**: give the machine its own ladder from its page. The category's levels and their lists are copied, ready to change for that machine.
+- **Cross-references**: a part keeps its main number and can add the same part from other makers (the OEM number, Donaldson, Fleetguard, any brand) on its page. The same maker can't have the same number twice on one part, ignoring case and spaces. Repuestos searches by name or by any of those numbers, also ignoring case and spaces. A part's page also shows which service lists include it.
+
 Repairs also show how long the machine was stopped, and how much of that was waiting for parts: the time the machine's parts orders were pending during the stop (a stop reported as "waiting for parts" counts whole). Mantenimiento → Repuestos shows each supplier's average delivery time.
+
+## Inspection report
+
+Recording a service or repair also records the mechanic's technical report (the "Reporte técnico"). The checklist has 20 points in five systems: engine, hydraulics, undercarriage, cab and electrical, and implements and structure. Each point is rated Bien, Atención, Falla or N/A, or left unchecked. "Marcar el resto en buen estado" fills in every point not yet rated. The final condition is required: Operativo, Operativo con restricciones or Inoperativo.
+
+- **The condition means whether the machine can work.** It's chosen on its own: a machine with open findings can still be Operativo.
+- **Findings** are points rated Atención or Falla, and each needs a note saying what's wrong. A finding stays open until someone marks it resolved, with what was done, from the service's page. It also closes when a later service or repair of that machine rates the same point again; one entered late for an earlier date closes nothing. Deleting that later service reopens the findings it closed.
+- Open findings are listed in Atención (failures first) and on the machine's page. Each service in the machine's history shows its condition.
+- The checklist stays as recorded. Services recorded before inspections have none.
+
+The checklist's points are defined in `packages/maintenance/src/inspection.ts`, and their labels are in `apps/web/messages/es.json`.
 
 ## Payments
 

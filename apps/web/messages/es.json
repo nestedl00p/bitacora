@@ -440,6 +440,7 @@
     "lowParts": "Repuestos bajo mínimo",
     "uncostedFuel": "Combustible sin costo",
     "uncostedServices": "Servicios sin costo",
+    "openFindings": "Hallazgos de inspección abiertos",
     "staleBalances": "Dinero sin rendir",
     "noCcf": "Gastos sin CCF",
     "offBook": "Dinero que no salió de la cuenta de la empresa"
@@ -674,9 +675,95 @@
     "categoryLadder": "Usa el programa de su categoría:",
     "noLadder": "Sin categoría: no tiene programa de servicios.",
     "customize": "Usar un programa propio para esta máquina",
-    "customizeHint": "Por ejemplo, si esta máquina se reinicia a otras horas en vez de las 4000 h. Se copia el de la categoría para cambiarlo.",
+    "customizeHint": "Por ejemplo, si esta máquina usa otros repuestos que el resto de su categoría (otra marca o modelo), o se reinicia a otras horas en vez de las 4000 h. Se copia el de la categoría, con sus listas de repuestos, para cambiarlo.",
+    "levelParts": "Repuestos de este servicio",
+    "levelPartsHint": "Pon cada repuesto en el nivel más bajo que lo cambia: el servicio de 1000 h ya incluye lo del de 500 h y el de 250 h.",
+    "levelPartsEmpty": "Sin repuestos en la lista.",
+    "addLevelPart": "Agregar a la lista",
+    "levelPartsNoParts": "Primero registra los repuestos en Mantenimiento → Repuestos.",
+    "levelPartsSameHint": "Si el repuesto ya está en la lista, se cambia su cantidad.",
+    "fromLevel": "Lista del {name}: {count, plural, one {# repuesto} other {# repuestos}}",
+    "missingStock": "Faltan en bodega: {parts}",
+    "missingLine": "{name} (necesita {need}, hay {have})",
+    "notUsed": "De la lista, sin usar: {parts}",
+    "resetToList": "Volver a la lista",
     "useCategory": "Volver al programa de la categoría",
-    "useCategoryConfirm": "¿Volver al programa de la categoría? Los niveles propios se apagan (el historial se queda)."
+    "useCategoryConfirm": "¿Volver al programa de la categoría? Los niveles propios se apagan (el historial se queda).",
+    "inspection": {
+      "title": "Inspección",
+      "summary": "{rated} de {total} revisados",
+      "findingsCount": "{count, plural, one {# hallazgo} other {# hallazgos}}",
+      "hint": "Marca lo que revisaste. Lo que requiere atención o tiene falla queda abierto hasta que se resuelva o se revise otra vez.",
+      "restGood": "Marcar el resto en buen estado",
+      "clear": "Borrar marcas",
+      "note": "¿Qué tiene?",
+      "notePlaceholder": "Describe el síntoma",
+      "noteRequired": "Describe qué tiene cada punto que requiere atención o tiene falla.",
+      "condition": "Estado final del equipo",
+      "conditionRequired": "Elige el estado final del equipo.",
+      "conditionHint": "Si puede trabajar o no. No depende de los hallazgos: un equipo con hallazgos abiertos puede seguir operativo.",
+      "notRecorded": "Sin inspección registrada.",
+      "fixed": "La inspección queda como se registró. Para cambiarla, borra el registro y vuelve a registrarlo.",
+      "systems": {
+        "engine": "Motor",
+        "hydraulic": "Sistema hidráulico",
+        "undercarriage": "Tren de rodaje, transmisión y neumáticos",
+        "cab": "Cabina y sistema eléctrico",
+        "structure": "Implementos y estructura"
+      },
+      "items": {
+        "engine_oil": "Nivel y estado del aceite de motor",
+        "coolant": "Refrigerante y radiador",
+        "belts": "Bandas y correas (tensión y desgaste)",
+        "engine_filters": "Filtros de motor (aire, aceite, combustible)",
+        "engine_leaks": "Fugas visibles (aceite, diésel, refrigerante)",
+        "hydraulic_oil": "Nivel de aceite hidráulico",
+        "hoses": "Mangueras, conexiones y válvulas",
+        "cylinders": "Cilindros hidráulicos (rayaduras, sellos)",
+        "main_pump": "Funcionamiento de la bomba principal",
+        "tracks": "Cadenas, zapatas, rodillos y sprocket",
+        "tires": "Presión y estado de neumáticos",
+        "final_drives": "Aceite de mandos finales y transmisión",
+        "brakes": "Frenos",
+        "instruments": "Panel de instrumentos, alarmas y testigos",
+        "batteries": "Baterías y terminales",
+        "lights": "Luces de trabajo, faros y claxon",
+        "air_conditioning": "Aire acondicionado y calefacción",
+        "bucket": "Cuchara, bote o martillo (uñas, fisuras)",
+        "pins_bushings": "Pernos y bujes (juego, engrase)",
+        "frame": "Chasis (fisuras, golpes, soldaduras)"
+      },
+      "ratings": {
+        "good": "Bien",
+        "attention": "Atención",
+        "failed": "Falla",
+        "na": "N/A"
+      },
+      "ratingNames": {
+        "good": "Buen estado",
+        "attention": "Requiere atención",
+        "failed": "Dañado o con falla",
+        "na": "No aplica"
+      },
+      "conditions": {
+        "operational": "Operativo",
+        "restricted": "Operativo con restricciones",
+        "down": "Inoperativo"
+      },
+      "conditionHints": {
+        "operational": "Listo para trabajar",
+        "restricted": "Puede trabajar, pero necesita correcciones",
+        "down": "No debe trabajar"
+      },
+      "openFindings": "Hallazgos abiertos",
+      "since": "{date} · {service}",
+      "resolve": "Marcar como resuelto",
+      "resolutionNote": "Qué se hizo",
+      "resolved": "Resuelto el {date}",
+      "resolvedBy": "Resuelto el {date} por {name}",
+      "resolvedByEvent": "Se revisó otra vez el {date}",
+      "alreadyResolved": "Este hallazgo ya estaba resuelto."
+    }
   },
   "readings": {
     "title": "Lecturas de horómetro",
@@ -748,7 +835,14 @@
     "whatsappManage": "Mensajes y avisos",
     "agents": "Asistentes (IA)",
     "agentsSummary": "{on} de {available} asistentes activos · {cost} este mes",
-    "agentsManage": "Asistentes y consumo"
+    "agentsManage": "Asistentes y consumo",
+    "fuelUnit": "Unidad de combustible",
+    "fuelUnitHint": "En qué se escriben y se muestran las cargas de combustible, en el panel y en la página del QR. Las cargas ya registradas no cambian: se guardan en litros y se muestran en la unidad elegida.",
+    "fuelUnits": {
+      "l": "Litros",
+      "gal": "Galones (EE. UU.)"
+    },
+    "useFuelUnit": "Usar {unit}"
   },
   "phase": {
     "next": "Disponible en la fase {phase}."
@@ -926,8 +1020,9 @@
     "fuelHourMeter": "Horómetro (opcional)",
     "fuelHourMeterHint": "Con el horómetro se calcula cuánto consume por hora.",
     "whenFueled": "Hora de la carga",
-    "badLiters": "Escribe los litros que se cargaron.",
-    "sendFuel": "Guardar carga"
+    "badLiters": "Escribe cuánto combustible se cargó.",
+    "sendFuel": "Guardar carga",
+    "gallons": "Galones"
   },
   "whatsapp": {
     "title": "WhatsApp",
@@ -1127,18 +1222,20 @@
     "title": "Combustible",
     "new": "Registrar carga",
     "liters": "Litros",
-    "liters_value": "{liters} L",
     "filledAt": "Fecha y hora",
     "hourMeter": "Horómetro",
     "hourMeterHint": "Con el horómetro se calcula el consumo por hora.",
     "cost": "Costo (US$)",
     "costHint": "Si no lo sabes, la oficina lo agrega después.",
     "notes": "Notas",
-    "average": "Consumo promedio: {rate} L/h",
-    "rate": "{rate} L/h",
+    "average": "Consumo promedio: {rate} {unit}/h",
+    "rate": "≈ {rate} {unit}/h",
     "empty": "Sin cargas registradas.",
     "noCostHint": "Sin costo: agrégalo para que cuente en los gastos.",
-    "delete": "Borrar carga"
+    "delete": "Borrar carga",
+    "gallons": "Galones",
+    "amount_value": "{amount} {unit}",
+    "averagePeriod": "Total cargado ÷ horas trabajadas en {fills, plural, one {# carga} other {# cargas}} desde el {date}. El consumo de cada carga es aproximado: supone que se llenó el tanque."
   },
   "costs": {
     "report": "Ver reporte",
@@ -1153,7 +1250,7 @@
     "fuel": "Combustible",
     "margin": "Margen",
     "expenseBreakdown": "Servicios {services} · reparaciones {repairs} · repuestos {parts} · combustible {fuel}",
-    "counts": "{services, plural, one {# servicio} other {# servicios}} · {repairs, plural, one {# reparación} other {# reparaciones}} · {liters} L",
+    "counts": "{services, plural, one {# servicio} other {# servicios}} · {repairs, plural, one {# reparación} other {# reparaciones}} · {amount} {unit}",
     "missingCosts": "{count, plural, one {# registro sin costo no se cuenta} other {# registros sin costo no se cuentan}}",
     "unassigned": "Incluye {amount} cobrados que no son de una máquina (cargos o descuentos del contrato).",
     "how": "Ingresos: cobros emitidos (por la fecha de fin del período) más los ingresos registrados a mano. Gastos: servicios, reparaciones, repuestos usados, combustible y otros pagos de cada máquina; los gastos generales solo cuentan en el total.",
@@ -1237,7 +1334,22 @@
     "cancelConfirm": "¿Cancelar este pedido?",
     "delete": "Borrar pedido",
     "leadTimes": "Tiempo de entrega por proveedor",
-    "leadTime": "{days} días en promedio · {orders, plural, one {# pedido} other {# pedidos}}"
+    "leadTime": "{days} días en promedio · {orders, plural, one {# pedido} other {# pedidos}}",
+    "crossRefs": "Equivalencias",
+    "crossRefsHint": "El mismo repuesto de otras marcas: el número original (OEM), Donaldson, Fleetguard… Sirve para encontrarlo y pedirlo por cualquiera.",
+    "noCrossRefs": "Sin equivalencias.",
+    "brand": "Marca",
+    "brandHint": "OEM, Donaldson, Fleetguard…",
+    "number": "Número",
+    "addCrossRef": "Agregar equivalencia",
+    "crossRefTaken": "Ese número de esa marca ya está en este repuesto.",
+    "inLists": "En las listas de servicio",
+    "notInLists": "No está en ninguna lista de servicio.",
+    "listLine": "{level} · {scope} · {qty} {unit}",
+    "search": "Buscar",
+    "searchPlaceholder": "Nombre o cualquier número de parte",
+    "noMatches": "Ningún repuesto coincide con «{q}».",
+    "clearSearch": "Ver todos"
   },
   "payments": {
     "title": "Pagos",

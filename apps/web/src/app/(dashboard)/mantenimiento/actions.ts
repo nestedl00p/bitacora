@@ -3,6 +3,15 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import {
+  INSPECTION_ITEMS,
+  INSPECTION_RATINGS,
+  MACHINE_CONDITIONS,
+  inspectionProblem,
+  isFinding,
+  type InspectionEntry,
+  type InspectionRating,
+} from "@bitacora/maintenance";
 import { type ActionState, dbFailure, failure, formValues } from "@/lib/action";
 import { parseDollars } from "@/lib/money";
 import { requireMembership } from "@/lib/session";
@@ -45,6 +54,16 @@ function partsUsed(form: FormData): { part_id: string; quantity: number }[] | nu
   return parsed.success ? parsed.data : null;
 }
 
+/** The checklist's insp_<item> / inspNote_<item> fields; items left unchecked are skipped. */
+function inspectionEntries(form: FormData): InspectionEntry[] {
+  return INSPECTION_ITEMS.flatMap((item) => {
+    const rating = form.get(`insp_${item}`);
+    if (!(INSPECTION_RATINGS as readonly unknown[]).includes(rating)) return [];
+    const note = String(form.get(`inspNote_${item}`) ?? "").trim().slice(0, 1000);
+    return [{ item, rating: rating as InspectionRating, note: isFinding(rating as InspectionRating) && note ? note : null }];
+  });
+}
+
 export async function saveService(machineId: string, _: ActionState, form: FormData): Promise<ActionState> {
   const m = await requireMembership();
   const parsed = ServiceInput.safeParse(formValues(form));
@@ -60,6 +79,12 @@ export async function saveService(machineId: string, _: ActionState, form: FormD
   if (cost === undefined) return failure("common.invalid");
   const parts = partsUsed(form);
   if (!parts) return failure("common.invalid");
+  const condition = z.enum(MACHINE_CONDITIONS).safeParse(form.get("condition"));
+  if (!condition.success) return failure("maintenance.inspection.conditionRequired");
+  const inspection = inspectionEntries(form);
+  const problem = inspectionProblem(inspection);
+  if (problem === "note_required") return failure("maintenance.inspection.noteRequired");
+  if (problem) return failure("common.invalid");
 
   let down: { from: string; to: string } | null = null;
   if (kind === "service" && (parsed.data.downFrom || parsed.data.downTo)) {
@@ -83,6 +108,8 @@ export async function saveService(machineId: string, _: ActionState, form: FormD
     p_hour_meter: Math.round(parsed.data.hourMeter * 10) / 10,
     p_cost_cents: cost,
     p_parts: parts,
+    p_condition: condition.data,
+    p_inspection: inspection.map(({ item, rating, note }) => ({ item, rating, note: note ?? null })),
     ...(parsed.data.notes ? { p_notes: parsed.data.notes } : {}),
     ...(down ? { p_down_from: down.from, p_down_to: down.to } : {}),
     ...(kind === "repair" && parsed.data.downtimeId
@@ -123,6 +150,25 @@ export async function updateMaintenance(id: string, _: ActionState, form: FormDa
     .select("id");
   if (error) return dbFailure(error);
   if (!data.length) return failure("errors.forbidden");
+  revalidate();
+  return { ok: true };
+}
+
+/** Closes an inspection finding by hand, with what was done. Any member; the database records who. */
+export async function resolveFinding(id: string, _: ActionState, form: FormData): Promise<ActionState> {
+  const m = await requireMembership();
+  const note = String(form.get("resolutionNote") ?? "").trim().slice(0, 1000);
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("inspection_items")
+    .update({ resolved_at: new Date().toISOString(), resolution_note: note || null })
+    .eq("id", id)
+    .eq("org_id", m.orgId)
+    .in("rating", ["attention", "failed"])
+    .is("resolved_at", null)
+    .select("id");
+  if (error) return dbFailure(error);
+  if (!data.length) return failure("maintenance.inspection.alreadyResolved");
   revalidate();
   return { ok: true };
 }
@@ -174,9 +220,43 @@ export async function saveSchedule(categoryId: string | null, _: ActionState, fo
   return { ok: true };
 }
 
+const LevelPartInput = z.object({
+  partId: z.uuid(),
+  quantity: z.coerce.number().positive().max(100_000),
+});
+
+/** Adds a part to a level's list, or changes its quantity when it's already there. Owners only (RLS). */
+export async function saveLevelPart(scheduleId: string, _: ActionState, form: FormData): Promise<ActionState> {
+  const m = await requireMembership();
+  if (m.role !== "owner") return failure("errors.forbidden");
+  const parsed = LevelPartInput.safeParse({ partId: form.get("partId"), quantity: String(form.get("quantity") ?? "").replace(",", ".") });
+  if (!parsed.success) return failure("common.invalid");
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("schedule_parts")
+    .upsert(
+      { org_id: m.orgId, schedule_id: scheduleId, part_id: parsed.data.partId, quantity: Math.round(parsed.data.quantity * 100) / 100 },
+      { onConflict: "schedule_id,part_id" },
+    );
+  if (error) return dbFailure(error);
+  revalidate();
+  return { ok: true };
+}
+
+export async function removeLevelPart(id: string): Promise<ActionState> {
+  const m = await requireMembership();
+  if (m.role !== "owner") return failure("errors.forbidden");
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("schedule_parts").delete().eq("id", id).eq("org_id", m.orgId).select("id");
+  if (error) return dbFailure(error);
+  if (!data.length) return failure("errors.forbidden");
+  revalidate();
+  return { ok: true };
+}
+
 /**
- * Gives a machine a ladder of its own, starting from its category's (for a different top level,
- * or none). Owners only (RLS). Services already recorded keep counting: the due math matches
+ * Gives a machine a ladder of its own, starting from its category's levels and their parts lists
+ * (for a different top level, or other parts). Owners only (RLS). Services already recorded keep counting: the due math matches
  * them by interval.
  */
 export async function customizeSchedules(machineId: string): Promise<ActionState> {
@@ -192,11 +272,28 @@ export async function customizeSchedules(machineId: string): Promise<ActionState
     if (error) return dbFailure(error);
   } else {
     const { data: base } = machine.category_id
-      ? await supabase.from("maintenance_schedules").select("name, interval_hours, due_soon_hours").eq("org_id", m.orgId).eq("category_id", machine.category_id).eq("active", true)
+      ? await supabase
+          .from("maintenance_schedules")
+          .select("name, interval_hours, due_soon_hours, schedule_parts(part_id, quantity)")
+          .eq("org_id", m.orgId)
+          .eq("category_id", machine.category_id)
+          .eq("active", true)
       : { data: [] };
-    const rows = (base?.length ? base : [{ name: "Servicio 250 h", interval_hours: 250, due_soon_hours: 25 }]).map((s) => ({ ...s, org_id: m.orgId, machine_id: machineId }));
-    const { error } = await supabase.from("maintenance_schedules").insert(rows);
+    const levels = base?.length ? base : [{ name: "Servicio 250 h", interval_hours: 250, due_soon_hours: 25, schedule_parts: [] }];
+    const { data: created, error } = await supabase
+      .from("maintenance_schedules")
+      .insert(levels.map(({ name, interval_hours, due_soon_hours }) => ({ name, interval_hours, due_soon_hours, org_id: m.orgId, machine_id: machineId })))
+      .select("id, name, interval_hours");
     if (error) return dbFailure(error);
+    // Each level keeps its parts list, to change for this machine.
+    const parts = created.flatMap((c) => {
+      const from = levels.find((l) => l.name === c.name && Number(l.interval_hours) === Number(c.interval_hours));
+      return (from?.schedule_parts ?? []).map((p) => ({ org_id: m.orgId, schedule_id: c.id, part_id: p.part_id, quantity: p.quantity }));
+    });
+    if (parts.length) {
+      const { error: partsError } = await supabase.from("schedule_parts").insert(parts);
+      if (partsError) return dbFailure(partsError);
+    }
   }
   revalidate();
   return { ok: true };
