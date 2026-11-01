@@ -6,6 +6,7 @@ import { Badge, PageTitle, RowLink } from "@/components/ui";
 import { money } from "@bitacora/billing";
 import { runDates } from "@/lib/billing/period";
 import { formatDate, formatDateTime, formatHours, formatLocalDate } from "@/lib/format";
+import { fromLiters, fuelSymbol } from "@/lib/fuel";
 import { loadMachineDue } from "@/lib/maintenance-data";
 import { loadHolders, STALE_DAYS } from "@/lib/payments-data";
 import { MAINTENANCE_ONLY } from "@/lib/modules";
@@ -426,7 +427,7 @@ export default async function AttentionPage() {
                 <li key={f.id}>
                   <RowLink href={`/mantenimiento/combustible/${f.id}`}>
                     <p className="font-semibold">
-                      {f.machines?.name} · {tf("liters_value", { liters: Number(f.liters) })}
+                      {f.machines?.name} · {tf("amount_value", { amount: fromLiters(Number(f.liters), m.fuelUnit), unit: fuelSymbol(m.fuelUnit) })}
                     </p>
                     <p className="text-sm text-muted">{formatDateTime(f.filled_at, m.timezone)}</p>
                   </RowLink>

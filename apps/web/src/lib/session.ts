@@ -2,6 +2,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
+import { asFuelUnit, type FuelUnit } from "./fuel";
 import { createClient } from "./supabase/server";
 import { timed } from "./timing";
 
@@ -32,6 +33,8 @@ export interface Membership {
   orgName: string;
   role: "owner" | "staff";
   timezone: string;
+  /** What fuel is entered and shown in (it's stored in liters). */
+  fuelUnit: FuelUnit;
   displayName: string | null;
   plan: { id: string; name: string; maxMachines: number | null; maxUsers: number | null };
 }
@@ -47,7 +50,7 @@ export const requireMembership = cache(async (): Promise<Membership> => {
     "membership",
     supabase
       .from("org_members")
-      .select("org_id, role, display_name, orgs(name, timezone, plans(id, name, max_machines, max_users))")
+      .select("org_id, role, display_name, orgs(name, timezone, fuel_unit, plans(id, name, max_machines, max_users))")
       .eq("user_id", user.id)
       .order("created_at"),
   );
@@ -61,6 +64,7 @@ export const requireMembership = cache(async (): Promise<Membership> => {
     orgName: org.name,
     role: m.role,
     timezone: org.timezone,
+    fuelUnit: asFuelUnit(org.fuel_unit),
     displayName: m.display_name,
     plan: {
       id: org.plans!.id,

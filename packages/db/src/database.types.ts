@@ -733,14 +733,14 @@ isOneToOne: false
                   ]
                 },"orgs": {
                   Row: {
-                    "agents_enabled": (string)[],"billing_cadence": Database["public"]['Enums']["billing_cadence"],"country": string,"created_at": string,"currency": string,"default_policy_id": string | null,"id": string,"locale": string,"name": string,"payment_plan_max_days": number,"payment_plan_max_installments": number,"payment_terms_days": number,"photo_check": boolean,"plan_id": string,"timezone": string,"whatsapp_enabled": boolean
+                    "agents_enabled": (string)[],"billing_cadence": Database["public"]['Enums']["billing_cadence"],"country": string,"created_at": string,"currency": string,"default_policy_id": string | null,"fuel_unit": string,"id": string,"locale": string,"name": string,"payment_plan_max_days": number,"payment_plan_max_installments": number,"payment_terms_days": number,"photo_check": boolean,"plan_id": string,"timezone": string,"whatsapp_enabled": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "agents_enabled"?: (string)[],"billing_cadence"?: Database["public"]['Enums']["billing_cadence"],"country"?: string,"created_at"?: string,"currency"?: string,"default_policy_id"?: string | null,"id"?: string,"locale"?: string,"name": string,"payment_plan_max_days"?: number,"payment_plan_max_installments"?: number,"payment_terms_days"?: number,"photo_check"?: boolean,"plan_id"?: string,"timezone"?: string,"whatsapp_enabled"?: boolean
+                    "agents_enabled"?: (string)[],"billing_cadence"?: Database["public"]['Enums']["billing_cadence"],"country"?: string,"created_at"?: string,"currency"?: string,"default_policy_id"?: string | null,"fuel_unit"?: string,"id"?: string,"locale"?: string,"name": string,"payment_plan_max_days"?: number,"payment_plan_max_installments"?: number,"payment_terms_days"?: number,"photo_check"?: boolean,"plan_id"?: string,"timezone"?: string,"whatsapp_enabled"?: boolean
                   }
                   Update: {
-                    "agents_enabled"?: (string)[],"billing_cadence"?: Database["public"]['Enums']["billing_cadence"],"country"?: string,"created_at"?: string,"currency"?: string,"default_policy_id"?: string | null,"id"?: string,"locale"?: string,"name"?: string,"payment_plan_max_days"?: number,"payment_plan_max_installments"?: number,"payment_terms_days"?: number,"photo_check"?: boolean,"plan_id"?: string,"timezone"?: string,"whatsapp_enabled"?: boolean
+                    "agents_enabled"?: (string)[],"billing_cadence"?: Database["public"]['Enums']["billing_cadence"],"country"?: string,"created_at"?: string,"currency"?: string,"default_policy_id"?: string | null,"fuel_unit"?: string,"id"?: string,"locale"?: string,"name"?: string,"payment_plan_max_days"?: number,"payment_plan_max_installments"?: number,"payment_terms_days"?: number,"photo_check"?: boolean,"plan_id"?: string,"timezone"?: string,"whatsapp_enabled"?: boolean
                   }
                   Relationships: [
                     {

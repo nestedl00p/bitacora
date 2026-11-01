@@ -835,7 +835,14 @@
     "whatsappManage": "Mensajes y avisos",
     "agents": "Asistentes (IA)",
     "agentsSummary": "{on} de {available} asistentes activos · {cost} este mes",
-    "agentsManage": "Asistentes y consumo"
+    "agentsManage": "Asistentes y consumo",
+    "fuelUnit": "Unidad de combustible",
+    "fuelUnitHint": "En qué se escriben y se muestran las cargas de combustible, en el panel y en la página del QR. Las cargas ya registradas no cambian: se guardan en litros y se muestran en la unidad elegida.",
+    "fuelUnits": {
+      "l": "Litros",
+      "gal": "Galones (EE. UU.)"
+    },
+    "useFuelUnit": "Usar {unit}"
   },
   "phase": {
     "next": "Disponible en la fase {phase}."
@@ -1013,8 +1020,9 @@
     "fuelHourMeter": "Horómetro (opcional)",
     "fuelHourMeterHint": "Con el horómetro se calcula cuánto consume por hora.",
     "whenFueled": "Hora de la carga",
-    "badLiters": "Escribe los litros que se cargaron.",
-    "sendFuel": "Guardar carga"
+    "badLiters": "Escribe cuánto combustible se cargó.",
+    "sendFuel": "Guardar carga",
+    "gallons": "Galones"
   },
   "whatsapp": {
     "title": "WhatsApp",
@@ -1214,18 +1222,20 @@
     "title": "Combustible",
     "new": "Registrar carga",
     "liters": "Litros",
-    "liters_value": "{liters} L",
     "filledAt": "Fecha y hora",
     "hourMeter": "Horómetro",
     "hourMeterHint": "Con el horómetro se calcula el consumo por hora.",
     "cost": "Costo (US$)",
     "costHint": "Si no lo sabes, la oficina lo agrega después.",
     "notes": "Notas",
-    "average": "Consumo promedio: {rate} L/h",
-    "rate": "{rate} L/h",
+    "average": "Consumo promedio: {rate} {unit}/h",
+    "rate": "≈ {rate} {unit}/h",
     "empty": "Sin cargas registradas.",
     "noCostHint": "Sin costo: agrégalo para que cuente en los gastos.",
-    "delete": "Borrar carga"
+    "delete": "Borrar carga",
+    "gallons": "Galones",
+    "amount_value": "{amount} {unit}",
+    "averagePeriod": "Total cargado ÷ horas trabajadas en {fills, plural, one {# carga} other {# cargas}} desde el {date}. El consumo de cada carga es aproximado: supone que se llenó el tanque."
   },
   "costs": {
     "report": "Ver reporte",
@@ -1240,7 +1250,7 @@
     "fuel": "Combustible",
     "margin": "Margen",
     "expenseBreakdown": "Servicios {services} · reparaciones {repairs} · repuestos {parts} · combustible {fuel}",
-    "counts": "{services, plural, one {# servicio} other {# servicios}} · {repairs, plural, one {# reparación} other {# reparaciones}} · {liters} L",
+    "counts": "{services, plural, one {# servicio} other {# servicios}} · {repairs, plural, one {# reparación} other {# reparaciones}} · {amount} {unit}",
     "missingCosts": "{count, plural, one {# registro sin costo no se cuenta} other {# registros sin costo no se cuentan}}",
     "unassigned": "Incluye {amount} cobrados que no son de una máquina (cargos o descuentos del contrato).",
     "how": "Ingresos: cobros emitidos (por la fecha de fin del período) más los ingresos registrados a mano. Gastos: servicios, reparaciones, repuestos usados, combustible y otros pagos de cada máquina; los gastos generales solo cuentan en el total.",

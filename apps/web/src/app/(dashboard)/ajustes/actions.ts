@@ -18,6 +18,17 @@ export async function setPin(userId: string, _: ActionState, form: FormData): Pr
   return { ok: true };
 }
 
+/** Liters or US gallons, for entering and showing fuel. Fills already recorded stay as they are (stored in liters). */
+export async function setFuelUnit(unit: "l" | "gal", _state: ActionState, _form: FormData): Promise<ActionState> {
+  const m = await requireMembership();
+  if (m.role !== "owner") return failure("errors.forbidden");
+  const supabase = await createClient();
+  const { error } = await supabase.from("orgs").update({ fuel_unit: unit }).eq("id", m.orgId);
+  if (error) return dbFailure(error);
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
 export async function setPhotoCheck(on: boolean, _state: ActionState, _form: FormData): Promise<ActionState> {
   const m = await requireMembership();
   if (m.role !== "owner") return failure("errors.forbidden");

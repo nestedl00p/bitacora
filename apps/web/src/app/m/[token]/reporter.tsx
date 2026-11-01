@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { Button, ErrorText, TextArea } from "@/components/ui";
 import { formatDateTime, formatHours } from "@/lib/format";
+import { asFuelUnit, type FuelUnit, toLiters } from "@/lib/fuel";
 import { deviceStore } from "@/lib/qr/idb";
 import { shrinkPhoto } from "@/lib/qr/photo";
 import { type FlushResult, flush, newId, type QueuedReport, type ReportStore, retried, sendReport } from "@/lib/qr/queue";
@@ -240,7 +241,7 @@ export function Reporter({ token, initial, renderedAt }: { token: string; initia
       ) : step === "reading" ? (
         <ReadingForm suggested={suggested} lastHours={lastHours} onCancel={() => setStep(null)} onSubmit={submit} />
       ) : step === "fuel" ? (
-        <FuelForm lastHours={lastHours} onCancel={() => setStep(null)} onSubmit={submit} />
+        <FuelForm unit={asFuelUnit(machine.fuel_unit)} lastHours={lastHours} onCancel={() => setStep(null)} onSubmit={submit} />
       ) : (
         <ReportForm kind={step} onCancel={() => setStep(null)} onSubmit={submit} reasonLabel={(c) => tr(c)} />
       )}
@@ -476,12 +477,14 @@ function ReadingForm({
   );
 }
 
-/** A fuel fill: liters, and the hour meter for liters per hour. The office adds the price. */
+/** A fuel fill in the org's unit (sent as liters), and the hour meter for consumption per hour. The office adds the price. */
 function FuelForm({
+  unit,
   lastHours,
   onCancel,
   onSubmit,
 }: {
+  unit: FuelUnit;
   lastHours: number | null;
   onCancel: () => void;
   onSubmit: (fields: Omit<QueuedReport, "id" | "token" | "machineName" | "createdAt" | "attempts">) => Promise<string | null>;
@@ -496,10 +499,11 @@ function FuelForm({
     e.preventDefault();
     const form = new FormData(e.currentTarget);
     const pin = String(form.get("pin") ?? "").trim();
-    const liters = Number(String(form.get("liters") ?? "").replace(",", "."));
+    const amount = Number(String(form.get("amount") ?? "").replace(",", "."));
     const metered = String(form.get("hour_meter") ?? "").trim();
     const hours = metered === "" ? undefined : Number(metered.replace(",", "."));
     const when = earlier ? new Date(String(form.get("when") ?? "")).getTime() : Date.now();
+    const liters = toLiters(amount, unit);
     if (!Number.isFinite(liters) || liters <= 0 || liters >= 100_000) return setError(t("badLiters"));
     if (hours !== undefined && (!Number.isFinite(hours) || hours < 0)) return setError(t("badMeter"));
     if (Number.isNaN(when) || when > Date.now() + 60_000 || when < Date.now() - MAX_AGE_MS) return setError(t("badTime"));
@@ -509,7 +513,7 @@ function FuelForm({
     setError(null);
     const message = await onSubmit({
       kind: "fuel",
-      liters: Math.round(liters * 100) / 100,
+      liters,
       ...(hours !== undefined ? { hourMeter: Math.round(hours * 10) / 10 } : {}),
       at: new Date(when).toISOString(),
       pin,
@@ -524,8 +528,8 @@ function FuelForm({
     <form onSubmit={handle} className="space-y-4 rounded-2xl border-2 border-border-strong/40 bg-surface p-4 shadow-card">
       <h2 className="text-xl font-bold">{t("fuelTitle")}</h2>
       <label className="block space-y-1.5">
-        <span className="block text-sm font-semibold">{t("liters")}</span>
-        <input type="text" inputMode="decimal" name="liters" required placeholder="0" className={big} />
+        <span className="block text-sm font-semibold">{t(unit === "gal" ? "gallons" : "liters")}</span>
+        <input type="text" inputMode="decimal" name="amount" required placeholder="0" className={big} />
       </label>
       <label className="block space-y-1.5">
         <span className="block text-sm font-semibold">{t("fuelHourMeter")}</span>

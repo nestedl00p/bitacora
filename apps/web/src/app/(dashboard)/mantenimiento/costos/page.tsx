@@ -10,6 +10,7 @@ import { MaintenanceTabs } from "@/components/maintenance-tabs";
 import { Badge, Card, Disclosure, Field, LinkButton, PageTitle, SectionTitle, Select } from "@/components/ui";
 import { loadCostInputs } from "@/lib/costs-data";
 import { formatLocalDate } from "@/lib/format";
+import { fromLiters, fuelSymbol } from "@/lib/fuel";
 import { MAINTENANCE_ONLY } from "@/lib/modules";
 import { requestTime, requireMembership } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
@@ -98,7 +99,7 @@ export default async function CostsPage({ searchParams }: { searchParams: Promis
                     {t("expenseBreakdown", { services: money(x.serviceCents), repairs: money(x.repairCents), parts: money(x.partsCents), fuel: money(x.fuelCents) })}
                     {x.otherCents > 0 && ` · ${t("otherShort", { amount: money(x.otherCents) })}`}
                   </p>
-                  <p className="text-xs text-muted">{t("counts", { services: x.services, repairs: x.repairs, liters: x.fuelLiters })}</p>
+                  <p className="text-xs text-muted">{t("counts", { services: x.services, repairs: x.repairs, amount: fromLiters(x.fuelLiters, m.fuelUnit), unit: fuelSymbol(m.fuelUnit) })}</p>
                   {x.missingCosts > 0 && <Badge tone="warn">{t("missingCosts", { count: x.missingCosts })}</Badge>}
                 </Card>
               </li>

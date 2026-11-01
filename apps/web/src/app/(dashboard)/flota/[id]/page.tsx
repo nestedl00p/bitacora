@@ -26,6 +26,7 @@ import {
   yearSummary,
 } from "@bitacora/maintenance";
 import { loadCostInputs } from "@/lib/costs-data";
+import { fromLiters, fuelSymbol, rateIn } from "@/lib/fuel";
 import { loadDueInputs } from "@/lib/maintenance-data";
 import { MAINTENANCE_ONLY } from "@/lib/modules";
 import { appOrigin } from "@/lib/origin";
@@ -168,6 +169,10 @@ export default async function MachinePage({ params }: { params: Promise<{ id: st
   const fills = (fuel ?? []).map((f) => ({ id: f.id, machineId: id, filledAt: Date.parse(f.filled_at), liters: Number(f.liters), hourMeter: f.hour_meter === null ? null : Number(f.hour_meter) }));
   const rates = fuelRates(fills, dueInputs.readings);
   const avgRate = averageFuelRate(fills, rates);
+  // The average covers the fills shown: from the oldest one, over every fill with a rate.
+  const ratedFills = fills.filter((x) => rates.get(x.id)).length;
+  const fuelSince = fills.length ? Math.min(...fills.map((x) => x.filledAt)) : null;
+  const fuelUnit = fuelSymbol(m.fuelUnit);
   const partOptions = (parts ?? []).map((p) => ({ id: p.id, name: p.name, unit: p.unit, onHand: Number(stockOf(p.part_stock)?.on_hand ?? 0) }));
   const ladderIds = new Set([...forMachine.map((s) => s.id), ...ownSchedules.map((s) => s.id)]);
   const ladderParts = (levelParts ?? []).filter((p) => ladderIds.has(p.schedule_id));
@@ -364,10 +369,15 @@ export default async function MachinePage({ params }: { params: Promise<{ id: st
           <SectionTitle>{tf("title")}</SectionTitle>
           {!retired && (
             <Disclosure summary={tf("new")} className="mb-2">
-              <FuelForm action={saveFuel.bind(null, machine.id)} submitLabel={tf("new")} maxAt={nowInput} values={{ filledAt: nowInput, hourMeter: lastHours }} />
+              <FuelForm action={saveFuel.bind(null, machine.id)} submitLabel={tf("new")} maxAt={nowInput} unit={m.fuelUnit} values={{ filledAt: nowInput, hourMeter: lastHours }} />
             </Disclosure>
           )}
-          {avgRate !== null && <p className="mb-2 text-sm font-medium">{tf("average", { rate: avgRate })}</p>}
+          {avgRate !== null && (
+            <div className="mb-2">
+              <p className="text-sm font-medium">{tf("average", { rate: rateIn(avgRate, m.fuelUnit), unit: fuelUnit })}</p>
+              {fuelSince !== null && <p className="text-xs text-muted">{tf("averagePeriod", { fills: ratedFills, date: formatDate(new Date(fuelSince).toISOString(), m.timezone) })}</p>}
+            </div>
+          )}
           {!fuel?.length && <p className="text-sm text-muted">{tf("empty")}</p>}
           <ul className="space-y-2">
             {fuel?.map((f) => {
@@ -378,13 +388,13 @@ export default async function MachinePage({ params }: { params: Promise<{ id: st
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0 text-sm">
                         <p className="text-base font-semibold">
-                          {tf("liters_value", { liters: Number(f.liters) })}
+                          {tf("amount_value", { amount: fromLiters(Number(f.liters), m.fuelUnit), unit: fuelUnit })}
                           {f.cost_cents !== null && ` · ${money(f.cost_cents)}`}
                         </p>
                         <p className="text-muted">
                           {formatDateTime(f.filled_at, m.timezone)}
                           {f.hour_meter !== null && ` · ${formatHours(Number(f.hour_meter))}`}
-                          {rate ? ` · ${tf("rate", { rate })}` : ""}
+                          {rate ? ` · ${tf("rate", { rate: rateIn(rate, m.fuelUnit), unit: fuelUnit })}` : ""}
                         </p>
                       </div>
                       <div className="flex shrink-0 flex-col items-end gap-1">
