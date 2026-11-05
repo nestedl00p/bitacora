@@ -2,21 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { z } from "zod";
-import { type ActionState, dbFailure, failure, formValues } from "@/lib/action";
-import { READING_KINDS } from "@/lib/qr/types";
+import * as core from "@bitacora/actions";
+import { type ActionState, dbFailure, failure, formValues, toState } from "@/lib/action";
 import { requireMembership } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
-import { localInputToIso } from "@/lib/time";
-
-const SLACK_MS = 60_000;
-
-const ReadingInput = z.object({
-  kind: z.enum(READING_KINDS),
-  hourMeter: z.coerce.number().nonnegative().max(999_999_999.9),
-  at: z.string(),
-  notes: z.string().max(1000).optional(),
-});
 
 function revalidate() {
   revalidatePath("/flota", "layout");
@@ -28,51 +17,16 @@ function revalidate() {
 
 export async function saveReading(machineId: string, _: ActionState, form: FormData): Promise<ActionState> {
   const m = await requireMembership();
-  const parsed = ReadingInput.safeParse(formValues(form));
-  if (!parsed.success) return failure("common.invalid");
-  const at = localInputToIso(parsed.data.at, m.timezone);
-  if (!at) return failure("contracts.badDate");
-  if (Date.parse(at) > Date.now() + SLACK_MS) return failure("downtime.future");
-
-  const supabase = await createClient();
-  const { error } = await supabase.from("usage_readings").insert({
-    org_id: m.orgId,
-    machine_id: machineId,
-    kind: parsed.data.kind,
-    hour_meter: Math.round(parsed.data.hourMeter * 10) / 10,
-    read_at: at,
-    notes: parsed.data.notes ?? null,
-    source: "dashboard",
-  });
-  if (error) return dbFailure(error);
-  revalidate();
-  return { ok: true };
+  const result = await core.saveReading(await createClient(), m, { ...formValues(form), machineId });
+  if (result.ok) revalidate();
+  return toState(result);
 }
 
 export async function updateReading(id: string, _: ActionState, form: FormData): Promise<ActionState> {
   const m = await requireMembership();
-  const parsed = ReadingInput.safeParse(formValues(form));
-  if (!parsed.success) return failure("common.invalid");
-  const at = localInputToIso(parsed.data.at, m.timezone);
-  if (!at) return failure("contracts.badDate");
-  if (Date.parse(at) > Date.now() + SLACK_MS) return failure("downtime.future");
-
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("usage_readings")
-    .update({
-      kind: parsed.data.kind,
-      hour_meter: Math.round(parsed.data.hourMeter * 10) / 10,
-      read_at: at,
-      notes: parsed.data.notes ?? null,
-    })
-    .eq("id", id)
-    .eq("org_id", m.orgId)
-    .select("id");
-  if (error) return dbFailure(error);
-  if (!data.length) return failure("errors.forbidden");
-  revalidate();
-  return { ok: true };
+  const result = await core.updateReading(await createClient(), m, { ...formValues(form), id });
+  if (result.ok) revalidate();
+  return toState(result);
 }
 
 export async function reviewReading(id: string): Promise<ActionState> {

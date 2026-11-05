@@ -12,6 +12,7 @@
     "test:db": "vitest run --config vitest.db.config.mts"
   },
   "dependencies": {
+    "@bitacora/actions": "*",
     "@bitacora/agents": "*",
     "@bitacora/billing": "*",
     "@bitacora/db": "*",
