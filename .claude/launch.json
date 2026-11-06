@@ -10,6 +10,14 @@
       "autoPort": false
     },
     {
+      "name": "web-3001",
+      "cwd": "apps/web",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["next", "dev", "-p", "3001"],
+      "port": 3001,
+      "autoPort": false
+    },
+    {
       "name": "web-prod",
       "cwd": "apps/web",
       "runtimeExecutable": "npx",

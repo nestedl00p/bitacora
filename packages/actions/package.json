@@ -1,0 +1,31 @@
+{
+  "name": "@bitacora/actions",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./fuel": "./src/fuel.ts",
+    "./money": "./src/money.ts",
+    "./time": "./src/time.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@bitacora/db": "*",
+    "@bitacora/maintenance": "*",
+    "@supabase/supabase-js": "^2.118.0",
+    "date-fns-tz": "^3.2.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.5",
+    "typescript": "^7.0.2",
+    "vitest": "^5.0.4"
+  }
+}

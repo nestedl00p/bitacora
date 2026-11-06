@@ -233,6 +233,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "contracts"
       referencedColumns: ["org_id","id"]
+    },{
+      foreignKeyName: "billing_runs_org_id_contract_id_fkey"
+      columns: ["org_id","contract_id"]
+isOneToOne: false
+      referencedRelation: "machine_locations"
+      referencedColumns: ["org_id","contract_id"]
     }
                   ]
                 },"contract_machines": {
@@ -259,6 +265,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "contracts"
       referencedColumns: ["org_id","id"]
+    },{
+      foreignKeyName: "contract_machines_org_id_contract_id_fkey"
+      columns: ["org_id","contract_id"]
+isOneToOne: false
+      referencedRelation: "machine_locations"
+      referencedColumns: ["org_id","contract_id"]
     },{
       foreignKeyName: "contract_machines_org_id_machine_id_fkey"
       columns: ["org_id","machine_id"]
@@ -344,6 +356,12 @@ isOneToOne: false
       referencedRelation: "contracts"
       referencedColumns: ["org_id","id"]
     },{
+      foreignKeyName: "downtime_events_org_id_contract_id_fkey"
+      columns: ["org_id","contract_id"]
+isOneToOne: false
+      referencedRelation: "machine_locations"
+      referencedColumns: ["org_id","contract_id"]
+    },{
       foreignKeyName: "downtime_events_org_id_machine_id_fkey"
       columns: ["org_id","machine_id"]
 isOneToOne: false
@@ -425,6 +443,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "contracts"
       referencedColumns: ["org_id","id"]
+    },{
+      foreignKeyName: "extras_org_id_contract_id_fkey"
+      columns: ["org_id","contract_id"]
+isOneToOne: false
+      referencedRelation: "machine_locations"
+      referencedColumns: ["org_id","contract_id"]
     },{
       foreignKeyName: "extras_org_id_machine_id_fkey"
       columns: ["org_id","machine_id"]
@@ -903,8 +927,8 @@ isOneToOne: false
               "avg_cost_cents": number | null,
 "on_hand": number | null,
 "on_order": number | null,
-"org_id": string | null,
-"part_id": string | null
+"org_id": string,
+"part_id": string
             } | null
                   }
                   ComputedFields: "part_stock"
@@ -959,6 +983,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "contracts"
       referencedColumns: ["org_id","id"]
+    },{
+      foreignKeyName: "payments_org_id_contract_id_fkey"
+      columns: ["org_id","contract_id"]
+isOneToOne: false
+      referencedRelation: "machine_locations"
+      referencedColumns: ["org_id","contract_id"]
     }
                   ]
                 },"plans": {
@@ -1038,6 +1068,12 @@ isOneToOne: false
       referencedRelation: "contracts"
       referencedColumns: ["org_id","id"]
     },{
+      foreignKeyName: "usage_readings_org_id_contract_id_fkey"
+      columns: ["org_id","contract_id"]
+isOneToOne: false
+      referencedRelation: "machine_locations"
+      referencedColumns: ["org_id","contract_id"]
+    },{
       foreignKeyName: "usage_readings_org_id_machine_id_fkey"
       columns: ["org_id","machine_id"]
 isOneToOne: false
@@ -1050,7 +1086,7 @@ isOneToOne: false
           Views: {
             "agent_usage_monthly": {
                   Row: {
-                    "agent": string | null,"calls": number | null,"cost_microusd": number | null,"counted_tokens": number | null,"input_tokens": number | null,"month": string | null,"org_id": string | null,"output_tokens": number | null
+                    "agent": string,"calls": number | null,"cost_microusd": number | null,"counted_tokens": number | null,"input_tokens": number | null,"month": string | null,"org_id": string,"output_tokens": number | null
                   }
                   ComputedFields: never
                   Relationships: [
@@ -1064,7 +1100,7 @@ isOneToOne: false
                   ]
                 },"billing_run_balances": {
                   Row: {
-                    "billing_run_id": string | null,"contract_id": string | null,"due_on": string | null,"org_id": string | null,"outstanding_cents": number | null,"paid_cents": number | null,"total_cents": number | null
+                    "billing_run_id": string,"contract_id": string,"due_on": string | null,"org_id": string,"outstanding_cents": number | null,"paid_cents": number | null,"total_cents": number
                   }
                   ComputedFields: never
                   Relationships: [
@@ -1080,11 +1116,17 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "contracts"
       referencedColumns: ["org_id","id"]
+    },{
+      foreignKeyName: "billing_runs_org_id_contract_id_fkey"
+      columns: ["org_id","contract_id"]
+isOneToOne: false
+      referencedRelation: "machine_locations"
+      referencedColumns: ["org_id","contract_id"]
     }
                   ]
                 },"contract_balances": {
                   Row: {
-                    "balance_cents": number | null,"billed_cents": number | null,"contract_id": string | null,"org_id": string | null,"paid_cents": number | null
+                    "balance_cents": number | null,"billed_cents": number | null,"contract_id": string,"org_id": string,"paid_cents": number | null
                   }
                   ComputedFields: never
                   Relationships: [
@@ -1106,7 +1148,7 @@ isOneToOne: false
                   ]
                 },"latest_readings": {
                   Row: {
-                    "flags": (string)[] | null,"hour_meter": number | null,"id": string | null,"kind": Database["public"]['Enums']["reading_kind"] | null,"machine_id": string | null,"org_id": string | null,"photo_path": string | null,"read_at": string | null
+                    "flags": (string)[],"hour_meter": number,"id": string,"kind": Database["public"]['Enums']["reading_kind"],"machine_id": string,"org_id": string,"photo_path": string | null,"read_at": string
                   }
                   ComputedFields: never
                   Relationships: [
@@ -1118,9 +1160,23 @@ isOneToOne: false
       referencedColumns: ["org_id","id"]
     }
                   ]
+                },"machine_locations": {
+                  Row: {
+                    "contract_id": string,"customer_id": string,"customer_name": string,"machine_id": string,"on_rent_at": string,"org_id": string,"reference": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "contracts_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "orgs"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"part_stock": {
                   Row: {
-                    "avg_cost_cents": number | null,"on_hand": number | null,"on_order": number | null,"org_id": string | null,"part_id": string | null
+                    "avg_cost_cents": number | null,"on_hand": number | null,"on_order": number | null,"org_id": string,"part_id": string
                   }
                   ComputedFields: never
                   Relationships: [
@@ -1143,6 +1199,9 @@ isOneToOne: false
                            },
 "apply_agent_draft":
 { Args: { "p_draft": string,"p_patch"?: Json }; Returns: string
+                           },
+"auth_user_id_by_email":
+{ Args: { "p_email": string }; Returns: string
                            },
 "auto_confirm_downtime":
 { Args: { "p_notification": string }; Returns: boolean
@@ -1216,19 +1275,13 @@ isOneToOne: false
             }[]
                            },
 "part_stock":
-{ Args: { "": Database["public"]['Tables']["parts"]['Row'] }; Returns: {
-              "avg_cost_cents": number | null,
-"on_hand": number | null,
-"on_order": number | null,
-"org_id": string | null,
-"part_id": string | null
-            }
+{ Args: { "": Database["public"]['Tables']["parts"]['Row'] }; Returns: { error: true } & "the function public.part_stock with parameter or with a single unnamed json/jsonb parameter, but no matches were found in the schema cache"
                           SetofOptions: {
-          from: "parts"
-          to: "part_stock"
-          isOneToOne: true
-          isSetofReturn: true
-        } },
+        from: "parts"
+        to: "part_stock"
+        isOneToOne: true
+        isSetofReturn: true
+      } },
 "qr_attach_photo":
 { Args: { "p_path": string,"p_report": string }; Returns: undefined
                            },
@@ -1276,7 +1329,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "billing_cadence": "monthly"|"semimonthly"|"weekly"|"contract_end","billing_run_status": "draft"|"issued"|"void","confirmation_status": "pending"|"confirmed"|"disputed","contract_status": "draft"|"active"|"closed"|"cancelled","downtime_source": "qr"|"dashboard"|"whatsapp"|"import","expense_payment": "fund"|"direct","extra_kind": "delivery"|"pickup"|"operator"|"fuel"|"other","extra_unit": "flat"|"per_day"|"per_unit","inspection_rating": "good"|"attention"|"failed"|"na","machine_condition": "operational"|"restricted"|"down","machine_status": "available"|"rented"|"down"|"retired","maintenance_kind": "service"|"repair","member_role": "owner"|"staff","money_source": "company_account"|"cash"|"personal"|"other","notification_channel": "whatsapp"|"email","notification_status": "queued"|"sending"|"sent"|"failed"|"cancelled","part_order_status": "ordered"|"received"|"cancelled","payment_method": "cash"|"transfer"|"check"|"card"|"other","reading_kind": "shift_start"|"shift_end"|"manual"|"meter_reset"
+            "billing_cadence": "monthly"|"semimonthly"|"weekly"|"contract_end","billing_run_status": "draft"|"issued"|"void","confirmation_status": "pending"|"confirmed"|"disputed","contract_status": "draft"|"active"|"closed"|"cancelled","downtime_source": "qr"|"dashboard"|"whatsapp"|"import","expense_payment": "fund"|"direct","extra_kind": "delivery"|"pickup"|"operator"|"fuel"|"other","extra_unit": "flat"|"per_day"|"per_unit","inspection_rating": "good"|"attention"|"failed"|"na","machine_condition": "operational"|"restricted"|"down","machine_status": "available"|"rented"|"down"|"retired","maintenance_kind": "service"|"repair","member_role": "owner"|"staff"|"mechanic"|"operator","money_source": "company_account"|"cash"|"personal"|"other","notification_channel": "whatsapp"|"email","notification_status": "queued"|"sending"|"sent"|"failed"|"cancelled","part_order_status": "ordered"|"received"|"cancelled","payment_method": "cash"|"transfer"|"check"|"card"|"other","reading_kind": "shift_start"|"shift_end"|"manual"|"meter_reset"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1392,7 +1445,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "billing_cadence": ["monthly", "semimonthly", "weekly", "contract_end"],"billing_run_status": ["draft", "issued", "void"],"confirmation_status": ["pending", "confirmed", "disputed"],"contract_status": ["draft", "active", "closed", "cancelled"],"downtime_source": ["qr", "dashboard", "whatsapp", "import"],"expense_payment": ["fund", "direct"],"extra_kind": ["delivery", "pickup", "operator", "fuel", "other"],"extra_unit": ["flat", "per_day", "per_unit"],"inspection_rating": ["good", "attention", "failed", "na"],"machine_condition": ["operational", "restricted", "down"],"machine_status": ["available", "rented", "down", "retired"],"maintenance_kind": ["service", "repair"],"member_role": ["owner", "staff"],"money_source": ["company_account", "cash", "personal", "other"],"notification_channel": ["whatsapp", "email"],"notification_status": ["queued", "sending", "sent", "failed", "cancelled"],"part_order_status": ["ordered", "received", "cancelled"],"payment_method": ["cash", "transfer", "check", "card", "other"],"reading_kind": ["shift_start", "shift_end", "manual", "meter_reset"]
+            "billing_cadence": ["monthly", "semimonthly", "weekly", "contract_end"],"billing_run_status": ["draft", "issued", "void"],"confirmation_status": ["pending", "confirmed", "disputed"],"contract_status": ["draft", "active", "closed", "cancelled"],"downtime_source": ["qr", "dashboard", "whatsapp", "import"],"expense_payment": ["fund", "direct"],"extra_kind": ["delivery", "pickup", "operator", "fuel", "other"],"extra_unit": ["flat", "per_day", "per_unit"],"inspection_rating": ["good", "attention", "failed", "na"],"machine_condition": ["operational", "restricted", "down"],"machine_status": ["available", "rented", "down", "retired"],"maintenance_kind": ["service", "repair"],"member_role": ["owner", "staff", "mechanic", "operator"],"money_source": ["company_account", "cash", "personal", "other"],"notification_channel": ["whatsapp", "email"],"notification_status": ["queued", "sending", "sent", "failed", "cancelled"],"part_order_status": ["ordered", "received", "cancelled"],"payment_method": ["cash", "transfer", "check", "card", "other"],"reading_kind": ["shift_start", "shift_end", "manual", "meter_reset"]
           }
         }
 } as const

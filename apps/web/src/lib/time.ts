@@ -1,22 +1,10 @@
-import { formatInTimeZone, fromZonedTime } from "date-fns-tz";
+import { formatInTimeZone } from "date-fns-tz";
+
+// The wall-clock conversions live with the actions, which the phone app runs too.
+export { isoToLocalInput, localInputToIso, wallToIso } from "@bitacora/actions/time";
 
 /** "YYYY-MM-DD" today in the org's time zone. */
 export const todayLocal = (tz: string, now: Date = new Date()): string => formatInTimeZone(now, tz, "yyyy-MM-dd");
-
-/** Instant (ISO, UTC) of a wall-clock date and time in the org's time zone. */
-export function wallToIso(date: string, time: string = "00:00", tz: string): string {
-  return fromZonedTime(`${date}T${time}:00`, tz).toISOString();
-}
-
-/** Value for <input type="datetime-local"> showing an instant in the org's time zone. */
-export const isoToLocalInput = (iso: string, tz: string): string => formatInTimeZone(new Date(iso), tz, "yyyy-MM-dd'T'HH:mm");
-
-/** Instant of a <input type="datetime-local"> value read in the org's time zone; null when empty or invalid. */
-export function localInputToIso(value: string | null | undefined, tz: string): string | null {
-  const m = value?.trim().match(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/);
-  if (!m) return null;
-  return wallToIso(m[1]!, m[2]!, tz);
-}
 
 /** Local date "YYYY-MM-DD" of an instant. */
 export const isoToLocalDate = (iso: string, tz: string): string => formatInTimeZone(new Date(iso), tz, "yyyy-MM-dd");

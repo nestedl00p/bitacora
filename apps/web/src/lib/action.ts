@@ -1,4 +1,5 @@
 import "server-only";
+import type { ActionResult } from "@bitacora/actions";
 import { getTranslations } from "next-intl/server";
 import { dbErrorKey } from "./db-errors";
 
@@ -18,6 +19,12 @@ export async function dbFailure(error: { code?: string; hint?: string | null; de
 export async function failure(key: string, values?: Record<string, string | number>): Promise<ActionState> {
   const t = await getTranslations();
   return { error: t(key, values) };
+}
+
+/** The form state for what a shared action (@bitacora/actions) returned, translated. */
+export async function toState(result: ActionResult): Promise<ActionState> {
+  if (result.ok) return { ok: true };
+  return "db" in result ? dbFailure(result.db) : failure(result.key, result.values);
 }
 
 /** FormData as a plain object with blank strings dropped, ready for a Zod schema. */

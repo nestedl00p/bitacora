@@ -8,7 +8,7 @@
   "scripts": {
     "dev": "npm run dev -w @bitacora/web",
     "build": "npm run build -w @bitacora/web",
-    "test": "npm run test -w @bitacora/billing -w @bitacora/maintenance -w @bitacora/photo-reader -w @bitacora/agents -w @bitacora/web",
+    "test": "npm run test -w @bitacora/actions -w @bitacora/billing -w @bitacora/maintenance -w @bitacora/photo-reader -w @bitacora/agents -w @bitacora/web",
     "test:db": "supabase test db && npm run test -w @bitacora/db && npm run test:db -w @bitacora/web",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "db:start": "supabase start",

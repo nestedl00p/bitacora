@@ -15,7 +15,12 @@
     "signOut": "Cerrar sesión",
     "invalidCredentials": "Correo o contraseña incorrectos.",
     "signUpFailed": "No se pudo crear la cuenta: {message}",
-    "passwordTooShort": "La contraseña debe tener al menos 8 caracteres."
+    "passwordTooShort": "La contraseña debe tener al menos 8 caracteres.",
+    "setPasswordTitle": "Crea tu contraseña",
+    "setPasswordIntro": "Con ella entras a Bitácora desde ahora.",
+    "setPassword": "Guardar y entrar",
+    "setPasswordFailed": "No se pudo guardar la contraseña: {message}",
+    "linkExpired": "El enlace ya no es válido. Pide a quien te invitó que te agregue de nuevo."
   },
   "onboarding": {
     "title": "Tu empresa",
@@ -829,8 +834,29 @@
     "members": "Equipo",
     "roles": {
       "owner": "Dueño",
-      "staff": "Personal"
+      "staff": "Oficina",
+      "mechanic": "Mecánico",
+      "operator": "Operador"
     },
+    "roleHints": {
+      "owner": "Todo, incluidos los ajustes y el equipo.",
+      "staff": "Contratos, clientes, cobros y mantenimiento. No cambia los ajustes ni el equipo.",
+      "mechanic": "Mantenimiento, repuestos, lecturas, paros y combustible. No ve cobros ni contratos.",
+      "operator": "Lecturas, paros y combustible. No ve cobros ni contratos."
+    },
+    "addMember": "Agregar persona",
+    "memberName": "Nombre",
+    "memberEmail": "Correo",
+    "memberRole": "Rol",
+    "memberAdd": "Agregar",
+    "memberAddHint": "Si aún no tiene cuenta, le llega un correo para crear su contraseña.",
+    "memberInvalid": "Revisa el nombre, el correo y el rol.",
+    "inviteFailed": "No se pudo enviar la invitación. Revisa el correo e inténtalo de nuevo.",
+    "alreadyMember": "Esa persona ya es parte del equipo.",
+    "changeRole": "Cambiar rol",
+    "saveRole": "Guardar rol",
+    "removeMember": "Quitar del equipo",
+    "removeMemberConfirm": "¿Quitar a {name} del equipo? Lo que registró se mantiene.",
     "policies": "Políticas de cobro",
     "default": "Predeterminada",
     "version": "versión {version}",
