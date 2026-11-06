@@ -89,22 +89,40 @@ export async function addMember(_: ActionState, form: FormData): Promise<ActionS
   if (!parsed.success) return failure("settings.memberInvalid");
   const email = parsed.data.email.toLowerCase();
 
+  const supabase = await createClient();
+  // The database enforces the plan's user limit on insert, but by then an invitation would already
+  // be out. Checked first so nobody is emailed into an org they can't join.
+  const [{ data: org, error: orgError }, { count, error: countError }] = await Promise.all([
+    supabase.from("orgs").select("plans(max_users)").eq("id", m.orgId).single(),
+    supabase.from("org_members").select("user_id", { count: "exact", head: true }).eq("org_id", m.orgId),
+  ]);
+  if (orgError) return dbFailure(orgError);
+  if (countError) return dbFailure(countError);
+  const maxUsers = org.plans?.max_users ?? null;
+  if (maxUsers !== null && (count ?? 0) >= maxUsers) return failure("errors.planUsers");
+
   // Looked up and invited with the service role; the membership below is written as the owner.
   const admin = createAdminClient();
   const { data: existing, error: lookupError } = await admin.rpc("auth_user_id_by_email", { p_email: email });
   if (lookupError) return dbFailure(lookupError);
   let userId = existing;
+  let invited = false;
   if (!userId) {
     const { data, error } = await admin.auth.admin.inviteUserByEmail(email);
     if (error || !data.user) return failure("settings.inviteFailed");
     userId = data.user.id;
+    invited = true;
   }
 
-  const supabase = await createClient();
   const { error } = await supabase
     .from("org_members")
     .insert({ org_id: m.orgId, user_id: userId, role: parsed.data.role, display_name: parsed.data.name });
-  if (error) return error.code === "23505" ? failure("settings.alreadyMember") : dbFailure(error);
+  if (error) {
+    // Someone else filled the last seat in the meantime: the account just invited belongs to no
+    // org, so it goes, and its link stops working.
+    if (invited) await admin.auth.admin.deleteUser(userId);
+    return error.code === "23505" ? failure("settings.alreadyMember") : dbFailure(error);
+  }
   revalidatePath("/ajustes");
   return { ok: true };
 }

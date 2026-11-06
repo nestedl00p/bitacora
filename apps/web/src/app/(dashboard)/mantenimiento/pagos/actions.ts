@@ -88,7 +88,7 @@ export async function saveExpense(id: string | null, _: ActionState, form: FormD
   if (receipt && (receipt.size > MAX_RECEIPT_BYTES || !RECEIPT_TYPES[receipt.type])) return failure("payments.badReceipt");
 
   const supabase = await createClient();
-  const result = await core.saveExpense(supabase, m, { ...formValues(form), ...(id ? { id } : {}) });
+  const result = await core.run("saveExpense", supabase, m, { ...formValues(form), ...(id ? { id } : {}) });
   if (!result.ok) return toState(result);
   const expenseId = result.id;
 

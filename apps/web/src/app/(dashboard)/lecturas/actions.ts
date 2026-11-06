@@ -17,14 +17,14 @@ function revalidate() {
 
 export async function saveReading(machineId: string, _: ActionState, form: FormData): Promise<ActionState> {
   const m = await requireMembership();
-  const result = await core.saveReading(await createClient(), m, { ...formValues(form), machineId });
+  const result = await core.run("saveReading", await createClient(), m, { ...formValues(form), machineId });
   if (result.ok) revalidate();
   return toState(result);
 }
 
 export async function updateReading(id: string, _: ActionState, form: FormData): Promise<ActionState> {
   const m = await requireMembership();
-  const result = await core.updateReading(await createClient(), m, { ...formValues(form), id });
+  const result = await core.run("updateReading", await createClient(), m, { ...formValues(form), id });
   if (result.ok) revalidate();
   return toState(result);
 }

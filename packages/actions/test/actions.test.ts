@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ACTIONS, type Db, type Member, closeDowntime, openDowntime, saveExpense, saveFuel, saveReading, saveService } from "../src";
+import { ACTIONS, type Db, type Member, closeDowntime, openDowntime, run, saveExpense, saveFuel, saveReading, saveService } from "../src";
 
 const member: Member = { orgId: "00000000-0000-4000-8000-000000000001", role: "mechanic", timezone: "America/El_Salvador", fuelUnit: "gal" };
 const machineId = "00000000-0000-4000-8000-000000000002";
@@ -90,6 +90,23 @@ describe("what gets written", () => {
     const args = calls[0]!.row as { p_parts: unknown; p_inspection: unknown };
     expect(args.p_parts).toEqual([{ part_id: partId, quantity: 1.5 }]);
     expect(args.p_inspection).toEqual([{ item: "engine_oil", rating: "good", note: null }]);
+  });
+});
+
+describe("run", () => {
+  const order = { supplier: "Repuestos SA", orderedOn: "2026-11-01" };
+
+  it("refuses an operator an action outside their role, before any write", async () => {
+    const { db, calls } = fakeDb();
+    const r = await run("createOrder", db, { ...member, role: "operator" }, order);
+    expect(r).toEqual({ ok: false, key: "errors.forbidden" });
+    expect(calls).toEqual([]);
+  });
+
+  it("lets an operator log fuel", async () => {
+    const { db } = fakeDb();
+    const r = await run("saveFuel", db, { ...member, role: "operator" }, { machineId, filledAt: "2026-11-01T10:00", amount: "5" });
+    expect(r).toEqual({ ok: true });
   });
 });
 

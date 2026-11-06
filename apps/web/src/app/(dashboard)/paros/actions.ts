@@ -18,21 +18,21 @@ function revalidate() {
 
 export async function openDowntime(machineId: string, _: ActionState, form: FormData): Promise<ActionState> {
   const m = await requireMembership();
-  const result = await core.openDowntime(await createClient(), m, { ...formValues(form), machineId });
+  const result = await core.run("openDowntime", await createClient(), m, { ...formValues(form), machineId });
   if (result.ok) revalidate();
   return toState(result);
 }
 
 export async function closeDowntime(eventId: string, _: ActionState, form: FormData): Promise<ActionState> {
   const m = await requireMembership();
-  const result = await core.closeDowntime(await createClient(), m, { ...formValues(form), id: eventId });
+  const result = await core.run("closeDowntime", await createClient(), m, { ...formValues(form), id: eventId });
   if (result.ok) revalidate();
   return toState(result);
 }
 
 export async function updateDowntime(eventId: string, _: ActionState, form: FormData): Promise<ActionState> {
   const m = await requireMembership();
-  const result = await core.updateDowntime(await createClient(), m, { ...formValues(form), id: eventId });
+  const result = await core.run("updateDowntime", await createClient(), m, { ...formValues(form), id: eventId });
   if (result.ok) revalidate();
   return toState(result);
 }

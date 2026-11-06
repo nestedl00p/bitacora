@@ -15,14 +15,14 @@ function revalidate() {
 
 export async function saveFuel(machineId: string, _: ActionState, form: FormData): Promise<ActionState> {
   const m = await requireMembership();
-  const result = await core.saveFuel(await createClient(), m, { ...formValues(form), machineId });
+  const result = await core.run("saveFuel", await createClient(), m, { ...formValues(form), machineId });
   if (result.ok) revalidate();
   return toState(result);
 }
 
 export async function updateFuel(id: string, _: ActionState, form: FormData): Promise<ActionState> {
   const m = await requireMembership();
-  const result = await core.updateFuel(await createClient(), m, { ...formValues(form), id });
+  const result = await core.run("updateFuel", await createClient(), m, { ...formValues(form), id });
   if (result.ok) revalidate();
   return toState(result);
 }

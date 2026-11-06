@@ -14,55 +14,55 @@ function revalidate() {
 }
 
 /** Runs a shared action as the signed-in member, and refreshes the pages when it worked. */
-async function run(action: core.ActionDef["run"], input: unknown): Promise<ActionState> {
+async function run(name: core.ActionName, input: unknown): Promise<ActionState> {
   const m = await requireMembership();
-  const result = await action(await createClient(), m, input);
+  const result = await core.run(name, await createClient(), m, input);
   if (result.ok) revalidate();
   return toState(result);
 }
 
 export async function savePart(id: string | null, _: ActionState, form: FormData): Promise<ActionState> {
   const { active, ...values } = formValues(form);
-  return run(core.savePart, { ...values, ...(id ? { id, active: active === "on" } : {}) });
+  return run("savePart", { ...values, ...(id ? { id, active: active === "on" } : {}) });
 }
 
 /** The same part from another maker: the OEM's number, Donaldson, Fleetguard… */
 export async function addCrossRef(partId: string, _: ActionState, form: FormData): Promise<ActionState> {
-  return run(core.addCrossRef, { ...formValues(form), partId });
+  return run("addCrossRef", { ...formValues(form), partId });
 }
 
 export async function removeCrossRef(id: string): Promise<ActionState> {
-  return run(core.removeCrossRef, { id });
+  return run("removeCrossRef", { id });
 }
 
 /** Creates a pending order and opens it, to add its parts. */
 export async function createOrder(_: ActionState, form: FormData): Promise<ActionState> {
   const m = await requireMembership();
-  const result = await core.createOrder(await createClient(), m, formValues(form));
+  const result = await core.run("createOrder", await createClient(), m, formValues(form));
   if (!result.ok) return toState(result);
   revalidate();
   redirect(`/mantenimiento/pedidos/${result.id}`);
 }
 
 export async function updateOrder(id: string, _: ActionState, form: FormData): Promise<ActionState> {
-  return run(core.updateOrder, { ...formValues(form), id });
+  return run("updateOrder", { ...formValues(form), id });
 }
 
 export async function addOrderLine(orderId: string, _: ActionState, form: FormData): Promise<ActionState> {
-  return run(core.addOrderLine, { ...formValues(form), orderId });
+  return run("addOrderLine", { ...formValues(form), orderId });
 }
 
 export async function removeOrderLine(lineId: string): Promise<ActionState> {
-  return run(core.removeOrderLine, { id: lineId });
+  return run("removeOrderLine", { id: lineId });
 }
 
 /** The parts go into stock on the day they arrived. */
 export async function receiveOrder(orderId: string, _: ActionState, form: FormData): Promise<ActionState> {
-  return run(core.receiveOrder, { id: orderId, receivedOn: form.get("receivedOn") });
+  return run("receiveOrder", { id: orderId, receivedOn: form.get("receivedOn") });
 }
 
 export async function cancelOrder(orderId: string): Promise<ActionState> {
-  return run(core.cancelOrder, { id: orderId });
+  return run("cancelOrder", { id: orderId });
 }
 
 /** Owners only (RLS); a received order can't be deleted. */

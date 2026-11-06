@@ -2,7 +2,7 @@
 // actions wrap these, and the phone app's API route will call them through ACTIONS. Other actions
 // move here in the phase whose screens need them (docs/mobile-plan.md).
 
-import type { ActionResult, Db, Member, Role } from "./core";
+import { type ActionResult, type Db, type Member, type Role, fail } from "./core";
 import { saveExpense } from "./expenses";
 import { saveFuel, updateFuel } from "./fuel-logs";
 import { closeDowntime, openDowntime, updateDowntime } from "./downtime";
@@ -58,3 +58,18 @@ export const ACTIONS = {
 } as const satisfies Record<string, ActionDef>;
 
 export type ActionName = keyof typeof ACTIONS;
+
+type ResultOf<N extends ActionName> = Awaited<ReturnType<(typeof ACTIONS)[N]["run"]>>;
+
+/** Whether a role may call an action. RLS doesn't tell operators from other members. */
+export const allowed = (name: ActionName, role: Role): boolean => (ACTIONS[name].roles as readonly Role[]).includes(role);
+
+/**
+ * Runs an action as the member, after checking their role may call it. Every caller (the web's
+ * server actions, the phone app's API route) goes through here, so ACTIONS is what decides.
+ */
+export async function run<N extends ActionName>(name: N, db: Db, m: Member, input: unknown): Promise<ResultOf<N>> {
+  if (!allowed(name, m.role)) return fail("errors.forbidden") as ResultOf<N>;
+  const action = ACTIONS[name].run as (db: Db, m: Member, input: unknown) => Promise<ResultOf<N>>;
+  return action(db, m, input);
+}

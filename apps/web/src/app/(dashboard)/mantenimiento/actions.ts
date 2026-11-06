@@ -37,7 +37,7 @@ export async function saveService(machineId: string, _: ActionState, form: FormD
   const parts = partsUsed(form);
   if (!parts) return failure("common.invalid");
   const { closeStop, ...values } = formValues(form);
-  const result = await core.saveService(await createClient(), m, {
+  const result = await core.run("saveService", await createClient(), m, {
     ...values,
     machineId,
     closeStop: closeStop === "on",
@@ -52,7 +52,7 @@ export async function saveService(machineId: string, _: ActionState, form: FormD
 /** Edits a recorded service or repair: date, hour meter, cost and notes. Parts stay as recorded. */
 export async function updateMaintenance(id: string, _: ActionState, form: FormData): Promise<ActionState> {
   const m = await requireMembership();
-  const result = await core.updateMaintenance(await createClient(), m, { ...formValues(form), id });
+  const result = await core.run("updateMaintenance", await createClient(), m, { ...formValues(form), id });
   if (result.ok) revalidate();
   return toState(result);
 }
@@ -60,7 +60,7 @@ export async function updateMaintenance(id: string, _: ActionState, form: FormDa
 /** Closes an inspection finding by hand, with what was done. Any member; the database records who. */
 export async function resolveFinding(id: string, _: ActionState, form: FormData): Promise<ActionState> {
   const m = await requireMembership();
-  const result = await core.resolveFinding(await createClient(), m, { ...formValues(form), id });
+  const result = await core.run("resolveFinding", await createClient(), m, { ...formValues(form), id });
   if (result.ok) revalidate();
   return toState(result);
 }

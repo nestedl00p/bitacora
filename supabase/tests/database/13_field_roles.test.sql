@@ -60,6 +60,16 @@ select ok(
   'and their own balance'
 );
 
+select is(
+  (select count(*) from public.expenses
+    where 'a0000000-0000-4000-a000-000000000002' not in (coalesce(holder_user_id, '00000000-0000-0000-0000-000000000000'), coalesce(created_by, '00000000-0000-0000-0000-000000000000'))),
+  0::bigint, 'nor other people''s expenses'
+);
+select is(
+  (select count(*) from public.fund_balances where holder_user_id is distinct from 'a0000000-0000-4000-a000-000000000002'),
+  0::bigint, 'nor other people''s petty-cash balances'
+);
+
 select is((select count(*) from public.machine_locations), (select locations from owner_sees), 'a mechanic sees where every rented machine is');
 select ok((select count(*) from public.machines) > 0, 'and the machines');
 select ok((select count(*) from public.customers) > 0, 'and customer names');
@@ -102,6 +112,22 @@ set local role authenticated;
 set local request.jwt.claims to '{"sub":"a0000000-0000-4000-a000-000000000002","role":"authenticated"}';
 select is((select count(*) from public.contracts), (select contracts from owner_sees), 'office staff still see every contract');
 select ok((select count(*) from public.payments) > 0, 'and payments');
+
+-- Taking Miguel off the team keeps the petty cash he received, under his name.
+set local request.jwt.claims to '{"sub":"a0000000-0000-4000-a000-000000000001","role":"authenticated"}';
+select lives_ok(
+  $$ delete from public.org_members
+     where org_id = 'a1000000-0000-4000-a000-000000000001' and user_id = 'a0000000-0000-4000-a000-000000000002' $$,
+  'an owner can remove someone who held petty cash'
+);
+select is(
+  (select count(*) from public.fund_transfers where holder_user_id = 'a0000000-0000-4000-a000-000000000002'),
+  0::bigint, 'their transfers no longer point at the membership'
+);
+select ok(
+  exists (select 1 from public.fund_transfers where holder_user_id is null and holder_name is not null and amount_cents = 30000),
+  'and stay, under their name'
+);
 
 select * from finish();
 rollback;
