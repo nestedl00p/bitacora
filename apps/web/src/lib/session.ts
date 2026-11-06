@@ -1,4 +1,5 @@
 import "server-only";
+import type { Role } from "@bitacora/actions";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
@@ -31,7 +32,7 @@ export async function requireUser(): Promise<CurrentUser> {
 export interface Membership {
   orgId: string;
   orgName: string;
-  role: "owner" | "staff";
+  role: Role;
   timezone: string;
   /** What fuel is entered and shown in (it's stored in liters). */
   fuelUnit: FuelUnit;

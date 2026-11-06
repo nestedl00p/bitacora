@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { type ActionState, dbFailure, failure, formValues } from "@/lib/action";
 import { requireMembership } from "@/lib/session";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 /** Sets a member's QR reporter PIN. The database allows your own, or anyone's if you're an owner. */
@@ -66,5 +67,75 @@ export async function saveBillingDefaults(_: ActionState, form: FormData): Promi
     .eq("id", m.orgId);
   if (error) return dbFailure(error);
   revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+const ROLES = ["owner", "staff", "mechanic", "operator"] as const;
+
+const MemberInput = z.object({
+  email: z.email(),
+  name: z.string().min(1).max(80),
+  role: z.enum(ROLES),
+});
+
+/**
+ * Adds someone to the org by email. Owners only (RLS); the plan's user limit is checked by the
+ * database. Someone without an account gets an invitation email to set their password.
+ */
+export async function addMember(_: ActionState, form: FormData): Promise<ActionState> {
+  const m = await requireMembership();
+  if (m.role !== "owner") return failure("errors.forbidden");
+  const parsed = MemberInput.safeParse(formValues(form));
+  if (!parsed.success) return failure("settings.memberInvalid");
+  const email = parsed.data.email.toLowerCase();
+
+  // Looked up and invited with the service role; the membership below is written as the owner.
+  const admin = createAdminClient();
+  const { data: existing, error: lookupError } = await admin.rpc("auth_user_id_by_email", { p_email: email });
+  if (lookupError) return dbFailure(lookupError);
+  let userId = existing;
+  if (!userId) {
+    const { data, error } = await admin.auth.admin.inviteUserByEmail(email);
+    if (error || !data.user) return failure("settings.inviteFailed");
+    userId = data.user.id;
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("org_members")
+    .insert({ org_id: m.orgId, user_id: userId, role: parsed.data.role, display_name: parsed.data.name });
+  if (error) return error.code === "23505" ? failure("settings.alreadyMember") : dbFailure(error);
+  revalidatePath("/ajustes");
+  return { ok: true };
+}
+
+/** Owners only (RLS); the database keeps at least one owner. */
+export async function setRole(userId: string, _: ActionState, form: FormData): Promise<ActionState> {
+  const m = await requireMembership();
+  if (m.role !== "owner") return failure("errors.forbidden");
+  const role = z.enum(ROLES).safeParse(form.get("role"));
+  if (!role.success) return failure("common.invalid");
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("org_members")
+    .update({ role: role.data })
+    .eq("org_id", m.orgId)
+    .eq("user_id", userId)
+    .select("user_id");
+  if (error) return dbFailure(error);
+  if (!data.length) return failure("errors.forbidden");
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+/** Takes someone off the org; their account and what they recorded stay. Owners only (RLS). */
+export async function removeMember(userId: string): Promise<ActionState> {
+  const m = await requireMembership();
+  if (m.role !== "owner") return failure("errors.forbidden");
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("org_members").delete().eq("org_id", m.orgId).eq("user_id", userId).select("user_id");
+  if (error) return dbFailure(error);
+  if (!data.length) return failure("errors.forbidden");
+  revalidatePath("/ajustes");
   return { ok: true };
 }

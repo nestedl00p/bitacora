@@ -5,8 +5,7 @@ import type { FuelUnit } from "./fuel";
 /** A Supabase client acting as the signed-in member, so RLS decides what each write may touch. */
 export type Db = SupabaseClient<Database>;
 
-// Written out until the field_roles migration is in the generated types.
-export type Role = "owner" | "staff" | "mechanic" | "operator";
+export type Role = Database["public"]["Enums"]["member_role"];
 
 /** What an action needs to know about who is calling. The web's Membership is one. */
 export interface Member {

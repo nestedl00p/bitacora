@@ -4,15 +4,30 @@ import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { ActionButton } from "@/components/action-button";
 import { BillingTermsFields } from "@/components/billing-terms-fields";
-import { Badge, Card, Chevron, Field, LinkButton, PageTitle, SectionTitle } from "@/components/ui";
+import { Badge, Card, Chevron, Field, LinkButton, PageTitle, SectionTitle, Select } from "@/components/ui";
 import { loadAgentOverview } from "@/lib/agents/usage";
 import { formatDate } from "@/lib/format";
 import { MAINTENANCE_ONLY } from "@/lib/modules";
 import { requireMembership, requireUser } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
-import { removePin, saveBillingDefaults, setFuelUnit, setPhotoCheck, setPin } from "./actions";
+import { addMember, removeMember, removePin, saveBillingDefaults, setFuelUnit, setPhotoCheck, setPin, setRole } from "./actions";
 
 export const metadata: Metadata = { title: "Ajustes" };
+
+const ROLES = ["owner", "staff", "mechanic", "operator"] as const;
+
+/** The four roles, each with what it can do. */
+function RoleSelect({ label, defaultValue, t }: { label: string; defaultValue: string; t: Awaited<ReturnType<typeof getTranslations<"settings">>> }) {
+  return (
+    <Select label={label} name="role" defaultValue={defaultValue} required>
+      {ROLES.map((role) => (
+        <option key={role} value={role}>
+          {t(`roles.${role}`)}: {t(`roleHints.${role}`)}
+        </option>
+      ))}
+    </Select>
+  );
+}
 
 export default async function SettingsPage() {
   const [m, user] = await Promise.all([requireMembership(), requireUser()]);
@@ -158,10 +173,46 @@ export default async function SettingsPage() {
                       </div>
                     </details>
                   )}
+                  {m.role === "owner" && !self && (
+                    <details className="group">
+                      <summary className="inline-flex min-h-10 cursor-pointer list-none items-center gap-1 text-sm font-semibold text-accent hover:underline [&::-webkit-details-marker]:hidden">
+                        {t("changeRole")}
+                        <span aria-hidden className="transition-transform group-open:rotate-180">
+                          ▾
+                        </span>
+                      </summary>
+                      <div className="mt-2 flex flex-wrap items-start gap-3">
+                        <ActionButton action={setRole.bind(null, member.user_id)} label={t("saveRole")} variant="primary">
+                          <RoleSelect label={t("memberRole")} defaultValue={member.role} t={t} />
+                        </ActionButton>
+                        <ActionButton
+                          action={removeMember.bind(null, member.user_id)}
+                          label={t("removeMember")}
+                          variant="danger"
+                          confirm={t("removeMemberConfirm", { name: member.display_name ?? "—" })}
+                        />
+                      </div>
+                    </details>
+                  )}
                 </li>
               );
             })}
           </ul>
+          {m.role === "owner" && (
+            <details className="group mt-2 border-t border-border pt-3">
+              <summary className="inline-flex min-h-10 cursor-pointer list-none items-center gap-1 font-semibold text-accent hover:underline [&::-webkit-details-marker]:hidden">
+                {t("addMember")}
+                <span aria-hidden className="transition-transform group-open:rotate-180">
+                  ▾
+                </span>
+              </summary>
+              <ActionButton action={addMember} label={t("memberAdd")} variant="primary" className="mt-2">
+                <Field label={t("memberName")} name="name" maxLength={80} required autoComplete="off" />
+                <Field label={t("memberEmail")} name="email" type="email" required autoComplete="off" hint={t("memberAddHint")} />
+                <RoleSelect label={t("memberRole")} defaultValue="mechanic" t={t} />
+              </ActionButton>
+            </details>
+          )}
         </Card>
 
         {!MAINTENANCE_ONLY && (
