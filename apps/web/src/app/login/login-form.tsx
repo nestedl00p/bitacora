@@ -23,6 +23,17 @@ export function LoginForm({ mode }: { mode: "signin" | "signup" }) {
           required
         />
         <ErrorText>{state.error}</ErrorText>
+        {mode === "signup" && (
+          <p className="text-sm text-muted">
+            {t.rich("privacyNotice", {
+              link: (chunks) => (
+                <Link href="/privacidad" className="font-semibold text-accent hover:underline">
+                  {chunks}
+                </Link>
+              ),
+            })}
+          </p>
+        )}
         <Button type="submit" disabled={pending}>
           {mode === "signin" ? t("signIn") : t("signUp")}
         </Button>

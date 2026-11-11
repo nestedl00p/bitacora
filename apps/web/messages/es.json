@@ -3,6 +3,108 @@
     "name": "Bitácora",
     "tagline": "Alquiler de maquinaria, paros y cobros en un solo lugar"
   },
+  "landing": {
+    "metaDescription": "Flota, paros, horómetros, mantenimiento y cobros para patios de alquiler de maquinaria pesada. El personal reporta desde el patio con un código QR, aun sin señal.",
+    "metaDescriptionMaintenance": "Flota, paros, horómetros y mantenimiento para patios de maquinaria pesada. El personal reporta desde el patio con un código QR, aun sin señal.",
+    "signIn": "Iniciar sesión",
+    "signUp": "Crear cuenta",
+    "privacy": "Privacidad",
+    "eyebrow": "Para patios de alquiler de maquinaria pesada",
+    "title": "Cada máquina, cada hora, cada cobro.",
+    "titleMaintenance": "Cada máquina, cada hora, cada servicio.",
+    "subtitle": "Bitácora junta la flota, los paros, el mantenimiento y los cobros en un solo lugar. El personal reporta desde el patio con un código QR, y tú ves qué servicio toca y qué te deben.",
+    "subtitleMaintenance": "Bitácora junta la flota, los paros, las lecturas de horómetro y el mantenimiento en un solo lugar. El personal reporta desde el patio con un código QR, y tú ves qué servicio toca y cuánto cuesta cada máquina.",
+    "cta": "Crear cuenta",
+    "ctaSecondary": "Ya tengo cuenta",
+    "heroNote": "En español, en dólares y pensado para leerse bajo el sol.",
+    "mock": {
+      "label": "Vista previa de Bitácora: la página que abre el código QR de una máquina y la lista de pendientes",
+      "org": "Alquileres del Valle",
+      "machine": "Excavadora 3",
+      "category": "Excavadoras · CAT320-0003",
+      "status": "Alquilada",
+      "meter": "Horómetro 4,262.5 h",
+      "reading": "Lectura de horómetro",
+      "down": "Máquina detenida",
+      "up": "Máquina operando",
+      "attention": "Atención",
+      "item1": "Servicio 250 h",
+      "item1Detail": "Excavadora 3 · 7.5 h restantes",
+      "item2": "Paro abierto",
+      "item2Detail": "Retroexcavadora 1 · desde las 9:40",
+      "item3": "Lectura por revisar",
+      "item3Detail": "Excavadora 4 · salto imposible"
+    },
+    "featuresTitle": "Lo que pasa en el patio, en un solo lugar",
+    "featuresIntro": "Sin cuadernos, sin hojas sueltas y sin llamadas para preguntar cómo va cada máquina.",
+    "features": {
+      "qr": {
+        "title": "Reportes con QR, sin cuenta",
+        "body": "Cada máquina lleva su etiqueta. El operador la escanea, marca su PIN y reporta un paro, una lectura o una carga de combustible. Sin señal, el reporte espera en el teléfono y se envía al volver."
+      },
+      "readings": {
+        "title": "Horómetro con foto",
+        "body": "Lecturas al inicio y al final del turno, con foto del tablero. Las que no cuadran, como un salto imposible o uso fuera de turno, quedan marcadas para revisar."
+      },
+      "maintenance": {
+        "title": "Mantenimiento que avisa",
+        "body": "Servicios de 250, 500, 1000 y 4000 h con su lista de repuestos. Bitácora calcula cuánto falta para cada uno y te avisa antes de que se pase."
+      },
+      "attention": {
+        "title": "Lo pendiente, en una lista",
+        "body": "Servicios por vencer, lecturas por revisar, paros abiertos, hallazgos del mecánico y gastos sin CCF. Atención te dice qué resolver hoy."
+      },
+      "billing": {
+        "title": "Contratos y cobros",
+        "body": "Cada contrato se cobra con tu política de tarifas, descontando los paros. Emite el cobro de cada período con su número y lleva lo que te deben, con PDF y CSV para el contador."
+      },
+      "whatsapp": {
+        "title": "Paros confirmados por WhatsApp",
+        "body": "Cuando una máquina alquilada se detiene, el cliente lo confirma con un botón. Si no está de acuerdo, te enteras al momento y su nota queda por escrito."
+      },
+      "costs": {
+        "title": "Costos por máquina",
+        "body": "Servicios, reparaciones, repuestos y combustible contra lo que genera cada máquina en el año. Sabes cuál deja margen y cuál solo da gastos."
+      },
+      "payments": {
+        "title": "Gastos con comprobante",
+        "body": "Registra el dinero que entregas y en qué se gastó, con la foto del CCF. El saldo de cada persona queda claro, y el contador recibe su CSV."
+      },
+      "assistants": {
+        "title": "Asistentes que preparan, tú decides",
+        "body": "Leen reportes por WhatsApp, revisan los cobros antes de emitirlos y escriben tu resumen de la mañana. Lo que proponen queda como borrador hasta que lo apruebas."
+      }
+    },
+    "stepsTitle": "Empieza en una tarde",
+    "steps": {
+      "fleet": {
+        "title": "Registra tu flota",
+        "body": "Agrega tus máquinas, sus categorías y el programa de servicios de cada una."
+      },
+      "labels": {
+        "title": "Pega las etiquetas",
+        "body": "Imprime la hoja de códigos QR y pega uno en cada máquina. Cada persona del patio crea su PIN."
+      },
+      "report": {
+        "title": "El patio reporta, tú decides",
+        "body": "Paros, lecturas y combustible llegan solos. Revisas Atención y sabes qué servicio toca y qué cobrar.",
+        "bodyMaintenance": "Paros, lecturas y combustible llegan solos. Revisas Atención y sabes qué servicio toca y cuánto cuesta cada máquina."
+      }
+    },
+    "fieldTitle": "Hecho para el patio, no para la oficina",
+    "fieldIntro": "Bitácora se usa con el teléfono en la mano, a pleno sol y muchas veces sin señal.",
+    "field": {
+      "offline": "Funciona sin señal: los reportes esperan en el teléfono y se envían solos.",
+      "contrast": "Botones grandes y alto contraste, para usarse bajo el sol.",
+      "history": "Cada cambio queda en el historial: quién, qué y cuándo.",
+      "isolation": "Cada empresa ve solo sus datos, y cada persona solo lo que su rol permite."
+    },
+    "finalTitle": "Pon tu patio al día",
+    "finalBody": "Crea tu cuenta y registra tu primera máquina hoy.",
+    "footerTagline": "Flota, paros, mantenimiento y cobros para patios de maquinaria.",
+    "footerTaglineMaintenance": "Flota, paros y mantenimiento para patios de maquinaria.",
+    "rights": "© {year} Bitácora"
+  },
   "auth": {
     "signInTitle": "Iniciar sesión",
     "signUpTitle": "Crear cuenta",
@@ -20,7 +122,9 @@
     "setPasswordIntro": "Con ella entras a Bitácora desde ahora.",
     "setPassword": "Guardar y entrar",
     "setPasswordFailed": "No se pudo guardar la contraseña: {message}",
-    "linkExpired": "El enlace ya no es válido. Pide a quien te invitó que te agregue de nuevo."
+    "linkExpired": "El enlace ya no es válido. Pide a quien te invitó que te agregue de nuevo.",
+    "privacyNotice": "Al crear tu cuenta aceptas la <link>política de privacidad</link>.",
+    "privacy": "Política de privacidad"
   },
   "onboarding": {
     "title": "Tu empresa",
