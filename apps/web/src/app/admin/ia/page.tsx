@@ -3,23 +3,15 @@ import { money } from "@bitacora/billing";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
-import { notFound } from "next/navigation";
-import { Brand, Card, PageTitle } from "@/components/ui";
-import { requireUser } from "@/lib/session";
+import { Card, PageTitle } from "@/components/ui";
+import { requireAdmin } from "@/lib/admin";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const metadata: Metadata = { title: "Costo de IA" };
 
 // The platform's view of AI cost per org and month, for pricing and margins (build plan,
-// Phase 8). Only the emails in ADMIN_EMAILS see it; it reads every org with the service role.
-
-const isAdmin = (email: string | null) =>
-  !!email &&
-  (process.env.ADMIN_EMAILS ?? "")
-    .split(",")
-    .map((e) => e.trim().toLowerCase())
-    .filter(Boolean)
-    .includes(email.toLowerCase());
+// Phase 8). Part of the backoffice: only the emails in ADMIN_EMAILS see it; it reads every org
+// with the service role.
 
 /** First day of this month and the two before it, "YYYY-MM-01". */
 function recentMonths(now = new Date()): string[] {
@@ -30,8 +22,7 @@ function recentMonths(now = new Date()): string[] {
 }
 
 export default async function AdminAiPage({ searchParams }: { searchParams: Promise<{ mes?: string }> }) {
-  const user = await requireUser();
-  if (!isAdmin(user.email)) notFound();
+  await requireAdmin();
   const t = await getTranslations("agents.admin");
   const months = recentMonths();
   const { mes } = await searchParams;
@@ -54,8 +45,7 @@ export default async function AdminAiPage({ searchParams }: { searchParams: Prom
   const total = rows.reduce((s, r) => s + r.cost, 0);
 
   return (
-    <main className="mx-auto max-w-3xl space-y-4 px-4 py-6">
-      <Brand size="sm" />
+    <div className="max-w-3xl space-y-4">
       <PageTitle>{t("title")}</PageTitle>
       <nav className="flex gap-1.5" aria-label={t("month")}>
         {months.map((mo) => (
@@ -106,6 +96,6 @@ export default async function AdminAiPage({ searchParams }: { searchParams: Prom
           </tfoot>
         </table>
       </Card>
-    </main>
+    </div>
   );
 }

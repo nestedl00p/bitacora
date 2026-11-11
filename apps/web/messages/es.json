@@ -1480,5 +1480,130 @@
     "deleteExpense": "Borrar gasto",
     "deleteTransfer": "Borrar envío",
     "payer": "Quién pagó"
+  },
+  "suspended": {
+    "title": "Acceso en pausa",
+    "body": "El acceso de {org} a Bitácora está en pausa. Tus datos siguen guardados. Escríbenos para reactivarlo.",
+    "signOut": "Cerrar sesión"
+  },
+  "backoffice": {
+    "badge": "Backoffice",
+    "nav": {
+      "label": "Backoffice",
+      "clients": "Clientes",
+      "ai": "Costo de IA",
+      "app": "Ir a la app"
+    },
+    "title": "Clientes",
+    "newClient": "Nuevo cliente",
+    "tiles": {
+      "clients": "Clientes",
+      "onboarding": "En puesta en marcha",
+      "active": "Activos",
+      "revenue": "Ingreso mensual"
+    },
+    "stage": "Etapa",
+    "allStages": "Todos",
+    "stages": {
+      "invited": "Invitado",
+      "setup": "En instalación",
+      "active": "Activo",
+      "suspended": "Suspendido"
+    },
+    "search": "Buscar por nombre",
+    "empty": "Aún no hay clientes. Da de alta al primero.",
+    "noMatches": "Ningún cliente coincide.",
+    "cols": {
+      "client": "Cliente",
+      "stage": "Etapa",
+      "plan": "Plan",
+      "machines": "Máquinas",
+      "users": "Usuarios",
+      "lastActivity": "Última actividad"
+    },
+    "since": "Cliente desde el {date}",
+    "createdBy": "alta por {who}",
+    "never": "Sin actividad",
+    "unlimited": "sin límite",
+    "planOption": "{name} · {price}/mes · máquinas: {machines} · usuarios: {users}",
+    "overPlan": "Este cliente pasa los límites de su plan. Puede seguir trabajando, pero no agregar máquinas ni personas hasta subir de plan.",
+    "fuel": {
+      "l": "Litros",
+      "gal": "Galones (US)"
+    },
+    "fields": {
+      "orgName": "Nombre de la empresa",
+      "plan": "Plan",
+      "timezone": "Zona horaria",
+      "fuelUnit": "Unidad de combustible",
+      "ownerName": "Nombre del dueño",
+      "ownerEmail": "Correo del dueño",
+      "contactPhone": "Teléfono de contacto",
+      "notes": "Notas internas"
+    },
+    "notesHint": "Solo se ven en el backoffice. El cliente nunca las ve.",
+    "onboard": {
+      "title": "Nuevo cliente",
+      "intro": "Crea la empresa con su plan, las cuatro políticas de cobro de ejemplo y los feriados de El Salvador, y deja al dueño listo para entrar.",
+      "company": "Empresa",
+      "owner": "Dueño",
+      "internal": "Para nosotros",
+      "submit": "Dar de alta",
+      "ownerHint": "Si aún no tiene cuenta, le llega un correo para crear su contraseña. Si ya tiene, se agrega como dueño de inmediato.",
+      "invalid": "Revisa el nombre de la empresa, el plan y el nombre y correo del dueño.",
+      "doneInvited": "Cliente creado. Al dueño le llegó un correo para crear su contraseña.",
+      "doneExisting": "Cliente creado. El dueño ya tenía cuenta: lo verá al iniciar sesión."
+    },
+    "setup": {
+      "title": "Puesta en marcha · {done} de {total}",
+      "done": "listo",
+      "pending": "pendiente",
+      "mark": "Marcar",
+      "unmark": "Desmarcar",
+      "markedOn": "Marcado el {date}",
+      "steps": {
+        "ownerSignedIn": "El dueño inició sesión",
+        "machines": "Máquinas cargadas",
+        "team": "Equipo agregado",
+        "firstReport": "Primer reporte de campo",
+        "labels": "Etiquetas QR entregadas",
+        "setupFee": "Cuota de instalación cobrada"
+      },
+      "hints": {
+        "ownerSignedIn": "Aceptó la invitación y creó su contraseña.",
+        "machines": "Al menos una máquina activa en Flota.",
+        "team": "Alguien más además del dueño.",
+        "firstReport": "Una lectura de horómetro o un paro.",
+        "labels": "Las etiquetas impresas llegaron al plantel.",
+        "setupFee": "Importación de Excel y etiquetas."
+      }
+    },
+    "members": {
+      "title": "Equipo · {count}",
+      "pending": "Aún no entra",
+      "lastSeen": "Entró el {date}",
+      "link": "Crear enlace de acceso",
+      "copy": "Copiar",
+      "copied": "Copiado",
+      "linkHint": "Sirve una sola vez y vence en una hora. Envíaselo tú; al abrirlo crea su contraseña.",
+      "linkNotPending": "Esta persona ya entró alguna vez; puede recuperar su contraseña desde el inicio de sesión.",
+      "linkFailed": "No se pudo crear el enlace. Inténtalo de nuevo."
+    },
+    "details": {
+      "title": "Datos y plan",
+      "planHint": "Bajar de plan no quita nada: solo impide agregar máquinas o personas por encima del límite."
+    },
+    "notes": {
+      "title": "Contacto y notas"
+    },
+    "access": {
+      "title": "Acceso",
+      "suspend": "Suspender acceso",
+      "restore": "Reactivar acceso",
+      "suspendConfirm": "¿Suspender el acceso de {name}? Su equipo no podrá entrar al panel hasta que lo reactives.",
+      "suspendHint": "Suspender cierra el panel web para todo el equipo y deja de contarlo en el ingreso mensual. No borra nada. Los reportes por código QR y la app del teléfono siguen funcionando.",
+      "restoreHint": "Reactivar le devuelve el panel a todo el equipo, con todo como estaba.",
+      "suspendedSince": "Acceso suspendido desde el {date}."
+    }
   }
 }

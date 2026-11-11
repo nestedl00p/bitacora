@@ -44,7 +44,7 @@ You need Node 22 or newer, this repo cloned with `npm install` done, and an Anth
    | `ANTHROPIC_API_KEY` | your Anthropic API key |
    | `CRON_SECRET` | a random string, e.g. the output of `openssl rand -hex 32` |
    | `WHATSAPP_DRY_RUN` | `1` |
-   | `ADMIN_EMAILS` | `owner@demo.test` (who can open `/admin/ia`) |
+   | `ADMIN_EMAILS` | `owner@demo.test` (who can open the backoffice at `/admin`) |
    | `APP_MODE` | optional: `maintenance` shows only fleet, downtime, readings, maintenance, parts, payments and costs (no contracts, billing, WhatsApp or agents) |
 
 4. Click **Deploy**. When it finishes, note the address (`https://<name>.vercel.app`).

@@ -757,14 +757,14 @@ isOneToOne: false
                   ]
                 },"orgs": {
                   Row: {
-                    "agents_enabled": (string)[],"billing_cadence": Database["public"]['Enums']["billing_cadence"],"country": string,"created_at": string,"currency": string,"default_policy_id": string | null,"fuel_unit": string,"id": string,"locale": string,"name": string,"payment_plan_max_days": number,"payment_plan_max_installments": number,"payment_terms_days": number,"photo_check": boolean,"plan_id": string,"timezone": string,"whatsapp_enabled": boolean
+                    "agents_enabled": (string)[],"billing_cadence": Database["public"]['Enums']["billing_cadence"],"country": string,"created_at": string,"currency": string,"default_policy_id": string | null,"fuel_unit": string,"id": string,"locale": string,"name": string,"payment_plan_max_days": number,"payment_plan_max_installments": number,"payment_terms_days": number,"photo_check": boolean,"plan_id": string,"suspended_at": string | null,"timezone": string,"whatsapp_enabled": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "agents_enabled"?: (string)[],"billing_cadence"?: Database["public"]['Enums']["billing_cadence"],"country"?: string,"created_at"?: string,"currency"?: string,"default_policy_id"?: string | null,"fuel_unit"?: string,"id"?: string,"locale"?: string,"name": string,"payment_plan_max_days"?: number,"payment_plan_max_installments"?: number,"payment_terms_days"?: number,"photo_check"?: boolean,"plan_id"?: string,"timezone"?: string,"whatsapp_enabled"?: boolean
+                    "agents_enabled"?: (string)[],"billing_cadence"?: Database["public"]['Enums']["billing_cadence"],"country"?: string,"created_at"?: string,"currency"?: string,"default_policy_id"?: string | null,"fuel_unit"?: string,"id"?: string,"locale"?: string,"name": string,"payment_plan_max_days"?: number,"payment_plan_max_installments"?: number,"payment_terms_days"?: number,"photo_check"?: boolean,"plan_id"?: string,"suspended_at"?: string | null,"timezone"?: string,"whatsapp_enabled"?: boolean
                   }
                   Update: {
-                    "agents_enabled"?: (string)[],"billing_cadence"?: Database["public"]['Enums']["billing_cadence"],"country"?: string,"created_at"?: string,"currency"?: string,"default_policy_id"?: string | null,"fuel_unit"?: string,"id"?: string,"locale"?: string,"name"?: string,"payment_plan_max_days"?: number,"payment_plan_max_installments"?: number,"payment_terms_days"?: number,"photo_check"?: boolean,"plan_id"?: string,"timezone"?: string,"whatsapp_enabled"?: boolean
+                    "agents_enabled"?: (string)[],"billing_cadence"?: Database["public"]['Enums']["billing_cadence"],"country"?: string,"created_at"?: string,"currency"?: string,"default_policy_id"?: string | null,"fuel_unit"?: string,"id"?: string,"locale"?: string,"name"?: string,"payment_plan_max_days"?: number,"payment_plan_max_installments"?: number,"payment_terms_days"?: number,"photo_check"?: boolean,"plan_id"?: string,"suspended_at"?: string | null,"timezone"?: string,"whatsapp_enabled"?: boolean
                   }
                   Relationships: [
                     {
@@ -1193,6 +1193,42 @@ isOneToOne: false
           Functions: {
             "add_contract_machine":
 { Args: { "p_contract": string,"p_machine": string,"p_on_rent": string,"p_rate_overrides"?: Json,"p_replaces"?: string }; Returns: string
+                           },
+"admin_add_member":
+{ Args: { "p_actor": string,"p_display_name": string,"p_org": string,"p_role": Database["public"]['Enums']["member_role"],"p_user": string }; Returns: undefined
+                           },
+"admin_create_org":
+{ Args: { "p_actor": string,"p_contact_phone"?: string,"p_fuel_unit": string,"p_name": string,"p_notes"?: string,"p_owner": string,"p_owner_name": string,"p_plan": string,"p_policies"?: Json,"p_timezone": string }; Returns: string
+                           },
+"admin_org_backoffice":
+{ Args: { "p_org": string }; Returns: {
+              "contact_phone": string,"created_by": string,"labels_delivered_at": string,"notes": string,"setup_fee_paid_at": string
+            }[]
+                           },
+"admin_org_members":
+{ Args: { "p_org": string }; Returns: {
+              "added_at": string,"display_name": string,"email": string,"last_sign_in_at": string,"role": Database["public"]['Enums']["member_role"],"user_id": string
+            }[]
+                           },
+"admin_org_stats":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "active_machines": number,"contracts": number,"field_reports": number,"last_activity_at": string,"members": number,"org_id": string,"owners_signed_in": number
+            }[]
+                           },
+"admin_remove_member":
+{ Args: { "p_actor": string,"p_org": string,"p_user": string }; Returns: undefined
+                           },
+"admin_save_notes":
+{ Args: { "p_actor": string,"p_contact_phone": string,"p_notes": string,"p_org": string }; Returns: undefined
+                           },
+"admin_set_milestone":
+{ Args: { "p_actor": string,"p_done": boolean,"p_org": string,"p_step": string }; Returns: undefined
+                           },
+"admin_set_org_suspended":
+{ Args: { "p_actor": string,"p_org": string,"p_suspended": boolean }; Returns: undefined
+                           },
+"admin_update_org":
+{ Args: { "p_actor": string,"p_fuel_unit": string,"p_name": string,"p_org": string,"p_plan": string,"p_timezone": string }; Returns: undefined
                            },
 "agent_budget":
 { Args: { "p_agent": string,"p_org": string }; Returns: Json
