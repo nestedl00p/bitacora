@@ -21,6 +21,7 @@ apps/web              Next.js 16 (App Router), Spanish UI via next-intl, Supabas
   src/lib/reminders   The hourly reminders job (pure planner + loader)
   src/lib/billing     Billing runs: draft/refresh, periods, PDF summary, CSV export
   src/lib/agents      Agent host over Supabase, data ports, WhatsApp jobs, billing reviews, collections
+  src/app/admin       The backoffice: onboarding and managing companies, AI cost (ADMIN_EMAILS only)
 packages/agents       Agent runtime, the seven agents and their eval sets (no database)
 packages/billing      Pure billing engine (no database)
 packages/maintenance  Pure service-due math and reading checks
@@ -86,6 +87,23 @@ Mantenimiento → Pagos records the money sent to whoever is in charge of buying
 - The yearly cost report doesn't count a linked payment twice: the repair, parts and fuel costs already include it. Payments for a machine that aren't linked to anything count as its other expenses; general expenses count in the total only. Pagos has a CSV of the year's expenses, with CCF numbers, for the accountant.
 
 Screenshots are in [docs/screenshots/payments](docs/screenshots/payments).
+
+## Backoffice
+
+`/admin` is where the platform's own staff onboard a company and look after it. Only the emails in `ADMIN_EMAILS` (comma separated) get in; everyone else gets a 404. Locally that's `owner@demo.test`.
+
+- **Clientes** (`/admin`): every company with its stage, plan, machines and users against the plan's limits, and the last time someone there did something. Filter by stage or search by name. The tiles count companies still being set up and the monthly plan revenue (suspended companies left out).
+- **Nuevo cliente**: the company's name, plan, time zone and fuel unit, and the owner's name and email. It creates the company with the four preset policies and the holidays, like self-serve sign-up does. An owner without an account gets the invitation email to set a password; one who has an account is added straight away.
+- **A company's page**:
+  - *Puesta en marcha*: four steps read from its data (the owner signed in, machines loaded, someone besides the owner added, a first reading or stop reported) and two ticked by hand (QR labels delivered, setup fee paid).
+  - *Equipo*: add or remove people. For someone who hasn't signed in yet, make a one-time link to send them by hand when the invitation email got lost. It works once and lasts as long as the project's email links do (an hour by default).
+  - *Datos y plan*: rename, change plan, time zone or fuel unit. Moving to a smaller plan removes nothing; it stops new machines and people past the limit.
+  - *Contacto y notas*: a phone and notes the company never sees.
+  - *Acceso*: suspend or restore. A suspended company's members land on a page that says access is paused. **This closes the web dashboard only**: the QR reporter and the phone app keep working.
+
+A stage is worked out, not set: *Invitado* until an owner signs in, *En instalación* until there are machines and a first field report, then *Activo*. *Suspendido* wins over all three.
+
+The backoffice reads and writes with the service role, so `requireAdmin()` (`apps/web/src/lib/admin.ts`) at the top of every page and action is the only gate. Changes to a company go through the `admin_*` database functions, which only the service role can call and which write `admin:<email>` as the actor in the audit log. There is no delete: a company's policy versions and issued bills are immutable, so suspend instead.
 
 ## Local development
 
@@ -202,7 +220,7 @@ The build plan didn't settle these. Each one is easy to change.
 2. In Ajustes → Asistentes, an owner turns on the agents their plan includes. Each one is off until then, because each call costs money. The demo org (Flota) has all of them on.
 3. Field reports and customer questions arrive through the WhatsApp webhook, so WhatsApp must be live (Phase 6). Staff need their WhatsApp number on their member profile; customers on their customer record.
 4. Live, `/api/cron/agents` runs every minute (WhatsApp messages whose run didn't finish, and finished review batches) and `/api/cron/reviews` hourly (draft billing runs to review). The demo runs both once a day; see [DEPLOY.md](DEPLOY.md).
-5. Set `ADMIN_EMAILS` to the emails that may open `/admin/ia` (AI cost per org and month, every org).
+5. Set `ADMIN_EMAILS` to the emails that may open the [backoffice](#backoffice); `/admin/ia` there has the AI cost per org and month, every org.
 
 Try it locally: the demo org runs every agent; Miguel's number is `+50370008888` and El Roble's is `+50370000001`. POST a signed text message from either number to `/api/whatsapp` (as in Phase 6). With a key set, the agent answers within seconds; the reply shows in the dev server log (dry run) and the draft in Atención.
 

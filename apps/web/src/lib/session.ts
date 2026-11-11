@@ -41,7 +41,8 @@ export interface Membership {
 }
 
 /**
- * The org the user is working in. Sends users without an org to onboarding.
+ * The org the user is working in. Sends users without an org to onboarding, and users whose
+ * only orgs are suspended to /suspendida.
  * Authorization still happens in the database (RLS); this only picks what to show.
  */
 export const requireMembership = cache(async (): Promise<Membership> => {
@@ -51,14 +52,18 @@ export const requireMembership = cache(async (): Promise<Membership> => {
     "membership",
     supabase
       .from("org_members")
-      .select("org_id, role, display_name, orgs(name, timezone, fuel_unit, plans(id, name, max_machines, max_users))")
+      .select("org_id, role, display_name, orgs(name, timezone, fuel_unit, suspended_at, plans(id, name, max_machines, max_users))")
       .eq("user_id", user.id)
       .order("created_at"),
   );
   if (!data || data.length === 0) redirect("/onboarding");
 
   const preferred = (await cookies()).get(ORG_COOKIE)?.value;
-  const m = data.find((r) => r.org_id === preferred) ?? data[0]!;
+  // A company the backoffice suspended is closed to its members; someone who also belongs to
+  // another one keeps working there.
+  const open = data.filter((r) => !r.orgs?.suspended_at);
+  if (open.length === 0) redirect("/suspendida");
+  const m = open.find((r) => r.org_id === preferred) ?? open[0]!;
   const org = m.orgs!;
   return {
     orgId: m.org_id,
