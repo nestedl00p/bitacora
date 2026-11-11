@@ -3,7 +3,9 @@ import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 import { SUPABASE_KEY, SUPABASE_URL } from "./env";
 
-const PUBLIC_PATHS = ["/login", "/auth"];
+/** Open to signed-out visitors: the landing page ("/" exactly), sign-in and the privacy policy. */
+const PUBLIC_PATHS = ["/login", "/auth", "/privacidad"];
+const isPublic = (pathname: string) => pathname === "/" || PUBLIC_PATHS.some((p) => pathname.startsWith(p));
 
 /**
  * The QR reporter and its PWA files are used in the field without an account (a staff PIN
@@ -34,7 +36,7 @@ export async function updateSession(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
   const signedIn = !!data?.claims;
 
-  if (!signedIn && !PUBLIC_PATHS.some((p) => pathname.startsWith(p))) {
+  if (!signedIn && !isPublic(pathname)) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = "";
