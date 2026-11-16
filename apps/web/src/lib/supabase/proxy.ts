@@ -38,8 +38,10 @@ export async function updateSession(request: NextRequest) {
 
   if (!signedIn && !isPublic(pathname)) {
     const url = request.nextUrl.clone();
+    const { search } = request.nextUrl;
     url.pathname = "/login";
-    url.search = "";
+    // Back to the page they asked for once they sign in (a link from the phone app, mostly).
+    url.search = `?next=${encodeURIComponent(pathname + search)}`;
     return NextResponse.redirect(url);
   }
   return response;

@@ -34,6 +34,13 @@ supabase/tests        pgTAP tests
 
 To put the app online on Vercel and Supabase with the demo data, follow [DEPLOY.md](DEPLOY.md).
 
+## App feedback
+
+While the phone app is being tested, any member sends feedback from `/comentarios` (Ajustes → Comentarios de la app): something that failed, an idea or anything else, and optionally the screen. Below the form they see what they sent, its status (Enviado, Visto, Resuelto) and the team's answer.
+
+- **From the app**: open `/comentarios?version=1.0.3&pantalla=Lectura&dispositivo=Pixel 8` (all three optional; `feedbackLink` in `apps/web/src/lib/feedback.ts` builds it). Opened without `dispositivo`, the phone is taken from the browser. A signed-out tester signs in and lands back on the form. The app can also insert into `app_feedback` itself: members may insert rows for their own org under their own user, and nothing else.
+- **Reading it**: `/admin/comentarios` lists every org's feedback for the emails in `ADMIN_EMAILS`, by status, with who sent it, the screen, version and phone. Set the status and write an answer there.
+
 ## Maintenance-only release
 
 Set `APP_MODE=maintenance` (in `apps/web/.env.local`, or in Vercel's environment variables) to ship fleet, downtime, hour-meter readings and maintenance before contracts and billing are in use. The Contratos and Cobros tabs, the copilot, and the billing, WhatsApp, agents, policies and holidays sections of Ajustes are hidden, and their pages redirect to Mantenimiento. Atención lists only service due, readings to review, missing readings and open downtime, and downtime has no customer confirmation. Nothing in the database changes: unset it to turn everything back on. Screenshots are in [docs/screenshots/maintenance-only](docs/screenshots/maintenance-only).

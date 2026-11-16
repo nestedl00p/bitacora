@@ -6,12 +6,14 @@ import { useActionState } from "react";
 import { Button, Card, ErrorText, Field } from "@/components/ui";
 import { signIn, signUp } from "./actions";
 
-export function LoginForm({ mode }: { mode: "signin" | "signup" }) {
+/** `next` is the page a signed-out visitor asked for; signing in goes back to it. */
+export function LoginForm({ mode, next }: { mode: "signin" | "signup"; next?: string }) {
   const t = useTranslations("auth");
   const [state, action, pending] = useActionState(mode === "signin" ? signIn : signUp, {});
   return (
     <Card className="p-5">
       <form action={action} className="space-y-4">
+        {next && <input type="hidden" name="next" value={next} />}
         <h1 className="text-xl font-bold tracking-tight">{mode === "signin" ? t("signInTitle") : t("signUpTitle")}</h1>
         <Field label={t("email")} name="email" type="email" autoComplete="email" required />
         <Field

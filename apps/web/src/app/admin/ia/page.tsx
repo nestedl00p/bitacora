@@ -5,6 +5,7 @@ import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Brand, Card, PageTitle } from "@/components/ui";
+import { isAdmin } from "@/lib/admin";
 import { requireUser } from "@/lib/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -12,14 +13,6 @@ export const metadata: Metadata = { title: "Costo de IA" };
 
 // The platform's view of AI cost per org and month, for pricing and margins (build plan,
 // Phase 8). Only the emails in ADMIN_EMAILS see it; it reads every org with the service role.
-
-const isAdmin = (email: string | null) =>
-  !!email &&
-  (process.env.ADMIN_EMAILS ?? "")
-    .split(",")
-    .map((e) => e.trim().toLowerCase())
-    .filter(Boolean)
-    .includes(email.toLowerCase());
 
 /** First day of this month and the two before it, "YYYY-MM-01". */
 function recentMonths(now = new Date()): string[] {

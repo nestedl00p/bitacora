@@ -1584,5 +1584,47 @@
     "deleteExpense": "Borrar gasto",
     "deleteTransfer": "Borrar envío",
     "payer": "Quién pagó"
+  },
+  "feedback": {
+    "title": "Comentarios de la app",
+    "back": "Ajustes",
+    "intro": "Estamos probando la app del teléfono. Cuéntanos qué falló, qué te costó o qué le falta. Lo lee el equipo de Bitácora.",
+    "kind": "¿Qué nos quieres contar?",
+    "kinds": {
+      "bug": "Algo falló",
+      "idea": "Una idea",
+      "other": "Otra cosa"
+    },
+    "message": "Tu comentario",
+    "messagePlaceholder": "Qué estabas haciendo, qué esperabas y qué pasó.",
+    "screen": "¿En qué pantalla? (opcional)",
+    "screenPlaceholder": "Por ejemplo: Lectura de horómetro",
+    "send": "Enviar comentario",
+    "sending": "Enviando…",
+    "sent": "Recibido. Gracias por ayudarnos a mejorar la app.",
+    "invalid": "Escribe tu comentario (hasta 4,000 caracteres).",
+    "yours": "Tus comentarios",
+    "statuses": {
+      "new": "Enviado",
+      "seen": "Visto",
+      "done": "Resuelto"
+    },
+    "reply": "Respuesta de Bitácora",
+    "settingsHint": "¿Algo falló en la app del teléfono o tienes una idea? Cuéntanos.",
+    "settingsLink": "Comentar",
+    "admin": {
+      "title": "Comentarios de la app",
+      "status": "Estado",
+      "all": "Todos",
+      "empty": "No hay comentarios aquí.",
+      "capped": "Se muestran los {count} más recientes.",
+      "unknownSender": "Cuenta borrada",
+      "screen": "Pantalla",
+      "version": "Versión",
+      "device": "Dispositivo",
+      "reply": "Respuesta",
+      "replyHint": "La ve quien envió el comentario, en su página de comentarios.",
+      "save": "Guardar"
+    }
   }
 }

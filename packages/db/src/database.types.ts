@@ -31,6 +31,26 @@ isOneToOne: false
       referencedColumns: ["org_id","id"]
     }
                   ]
+                },"app_feedback": {
+                  Row: {
+                    "app_version": string | null,"created_at": string,"device": string | null,"id": string,"kind": string,"message": string,"org_id": string,"replied_at": string | null,"reply": string | null,"screen": string | null,"status": string,"user_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "app_version"?: string | null,"created_at"?: string,"device"?: string | null,"id"?: string,"kind": string,"message": string,"org_id": string,"replied_at"?: string | null,"reply"?: string | null,"screen"?: string | null,"status"?: string,"user_id"?: string | null
+                  }
+                  Update: {
+                    "app_version"?: string | null,"created_at"?: string,"device"?: string | null,"id"?: string,"kind"?: string,"message"?: string,"org_id"?: string,"replied_at"?: string | null,"reply"?: string | null,"screen"?: string | null,"status"?: string,"user_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "app_feedback_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "orgs"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"agent_batches": {
                   Row: {
                     "agent": string,"created_at": string,"ended_at": string | null,"id": string,"requests": NonNullable<Json>,"status": string

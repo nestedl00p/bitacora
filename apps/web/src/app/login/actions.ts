@@ -3,6 +3,7 @@
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { safeNext } from "@/lib/safe-next";
 import { createClient } from "@/lib/supabase/server";
 
 export interface FormState {
@@ -21,7 +22,7 @@ export async function signIn(_: FormState, form: FormData): Promise<FormState> {
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
   if (error) return { error: t("invalidCredentials") };
-  redirect("/");
+  redirect(safeNext(form.get("next")?.toString()) ?? "/");
 }
 
 export async function signUp(_: FormState, form: FormData): Promise<FormState> {

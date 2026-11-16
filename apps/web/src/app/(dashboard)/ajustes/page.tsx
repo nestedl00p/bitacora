@@ -35,6 +35,7 @@ export default async function SettingsPage() {
   const tp = await getTranslations("policies");
   const tc = await getTranslations("common");
   const tb = await getTranslations("billing");
+  const tf = await getTranslations("feedback");
   const supabase = await createClient();
 
   const [machines, members, policies, org, holidays] = await Promise.all([
@@ -105,6 +106,11 @@ export default async function SettingsPage() {
             </Card>
           </>
         )}
+
+        <Card className="space-y-2">
+          <SectionTitle action={<LinkButton href="/comentarios">{tf("settingsLink")}</LinkButton>}>{tf("title")}</SectionTitle>
+          <p className="text-sm text-muted">{tf("settingsHint")}</p>
+        </Card>
 
         <Card className="space-y-2">
           <SectionTitle>{t("fuelUnit")}</SectionTitle>
